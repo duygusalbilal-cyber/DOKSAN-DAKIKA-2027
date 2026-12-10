@@ -3,6 +3,11 @@ export interface Player {
   clubId: number;
   name: string;
   age: number;
+  birthDate?: string;
+  nationality?: string;
+  source?: string;
+  sourceId?: string;
+  simulated?: boolean;
   position: string;
   ability: number;
   potential: number;
@@ -131,13 +136,21 @@ function poisson(lambda:number, rng:()=>number):number {
   return k-1;
 }
 
+export function squadStrength(c:Career,clubId:number){
+  const squad=c.players.filter(p=>p.clubId===clubId)
+    .sort((a,b)=>Number(b.position==="KL")-Number(a.position==="KL")||b.ability-a.ability);
+  const lineup=[...squad.filter(p=>p.position==="KL").slice(0,1),...squad.filter(p=>p.position!=="KL").slice(0,10)];
+  return lineup.length?lineup.reduce((sum,p)=>sum+p.ability,0)/lineup.length:
+    c.clubs.find(club=>club.id===clubId)?.strength??50;
+}
+
 export function playWeek(c:Career,rng=Math.random):Career {
   if(c.week>=c.fixtures.length)return c;
   const next:Career=JSON.parse(JSON.stringify(c));
   for(const m of next.fixtures[next.week]){
     const h=c.clubs.find(x=>x.id===m.home)!;
     const a=c.clubs.find(x=>x.id===m.away)!;
-    const diff=(h.strength-a.strength)/30;
+    const diff=((h.id===c.clubId?h.strength:squadStrength(c,h.id))-(a.id===c.clubId?a.strength:squadStrength(c,a.id)))/30;
     m.hg=poisson(Math.max(.25,1.5+diff),rng);
     m.ag=poisson(Math.max(.25,1.15-diff),rng);
   }
@@ -172,7 +185,7 @@ export function nextSeason(c:Career):Career {
   if(c.week<c.fixtures.length)return c;
   return {
     ...c,season:c.season+1,week:0,
-    players:c.players.map(p=>({...p,age:p.age+1})),
+    players:c.players.map(p=>({...p,age:p.sourceId&&!p.birthDate?p.age:p.age+1})),
     fixtures:schedule(c.clubs.map(x=>x.id))
   };
 }

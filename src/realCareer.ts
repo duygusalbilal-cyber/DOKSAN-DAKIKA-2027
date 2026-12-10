@@ -14,12 +14,12 @@ export interface RealCareer extends Career {
 
 export function realSchedule(ids:number[]):Match[][] {
   if(ids.length<2 || new Set(ids).size!==ids.length)
-    throw Error("Invalid league");
+    throw Error("Geçersiz lig");
 
   if(ids.length%2===0)return schedule(ids);
 
   const bye=-1;
-  if(ids.includes(bye))throw Error("Invalid club ID");
+  if(ids.includes(bye))throw Error("Geçersiz kulüp kimliği");
 
   return schedule([...ids,bye]).map(round=>
     round.filter(m=>m.home!==bye && m.away!==bye)
@@ -34,18 +34,18 @@ export function createRealCareer(
 ):RealCareer {
   const d=validateDatabase(database);
 
-  if(!manager.trim())throw Error("Manager name required");
+  if(!manager.trim())throw Error("Teknik direktör adı gerekli");
 
   const league=d.leagues.find(l=>l.id===leagueId);
-  if(!league)throw Error("League not found");
+  if(!league)throw Error("Lig bulunamadı");
 
   const sourceClubs=d.clubs.filter(c=>c.leagueId===leagueId);
 
   if(sourceClubs.length<2)
-    throw Error("At least two clubs required");
+    throw Error("En az iki kulüp gerekli");
 
   const selected=sourceClubs.findIndex(c=>c.id===selectedClubId);
-  if(selected<0)throw Error("Club not found");
+  if(selected<0)throw Error("Kulüp bulunamadı");
 
   const ids=new Map(sourceClubs.map((c,i)=>[c.id,i]));
 
@@ -61,12 +61,16 @@ export function createRealCareer(
   const sourcePlayers=d.players.filter(p=>ids.has(p.clubId));
 
   for(const c of sourceClubs){
-    if(sourcePlayers.filter(p=>p.clubId===c.id).length<11)
-      throw Error("Incomplete squad: "+c.name);
+    const squad=sourcePlayers.filter(p=>p.clubId===c.id);
+    if(squad.length<11||!squad.some(p=>p.position==="KL"))
+      throw Error("En az 11 oyuncu ve bir kaleci gerekli: "+c.name);
   }
 
   const players:Player[]=sourcePlayers.map((p,id)=>{
     let age=0;
+    let seed=0;
+    for(const char of p.id)seed=(Math.imul(seed,31)+char.charCodeAt(0))>>>0;
+    const ability=52+seed%25;
 
     if(p.birthDate){
       const born=new Date(p.birthDate+"T00:00:00Z");
@@ -82,9 +86,13 @@ export function createRealCareer(
       name:p.name,
       age:Math.max(0,age),
       position:p.position,
-      ability:65,
-      potential:65,
-      value:0
+      birthDate:p.birthDate,
+      nationality:p.nationality,
+      source:p.source,
+      sourceId:p.id,
+      ability,
+      potential:Math.min(99,ability+4+(seed>>>8)%13),
+      value:Math.round(ability**3*4)
     };
   });
 

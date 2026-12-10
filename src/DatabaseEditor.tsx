@@ -85,6 +85,7 @@ export default function DatabaseEditor(){
       }
       if(tab==="Kulupler"){
         await commit({...d,clubs:upsert(d.clubs,{
+          ...d.clubs.find(club=>club.id===id),
           id,name,leagueId:form.leagueId??"",
           city:form.city??"",stadium:form.stadium??""
         })});

@@ -2,6 +2,8 @@ name: DD27 Build and Test
 
 on:
   push:
+    branches: [main, "codex/**"]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -28,7 +30,19 @@ jobs:
           python scripts/convert_football.py
 
       - name: Install dependencies
-        run: npm install
+        shell: pwsh
+        run: |
+          if (!(Test-Path package-lock.json)) {
+            npm install --package-lock-only
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          npm ci
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DD27-Dependency-Lock
+          path: package-lock.json
+          if-no-files-found: error
 
       - name: Test simulation
         run: npm test

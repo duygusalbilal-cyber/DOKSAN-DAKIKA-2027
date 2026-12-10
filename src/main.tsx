@@ -8,13 +8,14 @@ import type {RealCareer} from "./realCareer";
 import {backupCareer} from "./storage";
 import DatabaseEditor from "./DatabaseEditor";
 import "./database.css";
-import React,{useEffect,useState} from "react";
+import React,{useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {
   createWorld,newCareer,playWeek,standings,nextSeason
 } from "./engine";
 import type {Career} from "./engine";
-import {saveCareer,loadCareer} from "./storage";
+import {saveCareer,loadCareer,listCareers,validateCareer} from "./storage";
+import type {CareerSlot} from "./storage";
 import "./style.css";
 
 const world=createWorld();
@@ -25,6 +26,10 @@ const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
 function App(){
   const [realSetup,setRealSetup]=useState(false);
   const [career,setCareer]=useState<Career|null>(null);
+  const [slot,setSlot]=useState<CareerSlot>();
+  const [library,setLibrary]=useState<CareerSlot[]|null>(null);
+  const [inMatch,setInMatch]=useState(false);
+  const saving=useRef(false);
   const [loading,setLoading]=useState(true);
   const [manager,setManager]=useState("");
   const [clubId,setClubId]=useState(0);
@@ -33,37 +38,83 @@ function App(){
   const [busy,setBusy]=useState(false);
 
   useEffect(()=>{
-    loadCareer().then(setCareer)
-      .catch(()=>setStatus("Kayıt okunamadı."))
+    loadCareer().then(saved=>{
+      if(saved){setCareer(validateCareer(saved.career));setSlot(saved);}
+    }).catch(()=>setStatus("Kayıt okunamadı. Kariyer listesinden yedek açabilirsiniz."))
       .finally(()=>setLoading(false));
   },[]);
 
-  async function commit(c:Career){
+  async function commit(c:Career, newSlot=false):Promise<boolean>{
+    if(saving.current)return false;
+    saving.current=true;
     setBusy(true);
     try{
-      await saveCareer(c);
-      setCareer(c);
+      const saved=await saveCareer(c,newSlot?undefined:slot);
+      setSlot(saved);
+      setCareer(saved.career);
       setStatus("Kariyer kaydedildi.");
-    }catch{
-      setStatus("Kayıt başarısız. Tekrar deneyin.");
-    }finally{setBusy(false);}
+      return true;
+    }catch(e){
+      setStatus(e instanceof Error?e.message:"Kayıt başarısız. Tekrar deneyin.");
+      return false;
+    }finally{saving.current=false;setBusy(false);}
+  }
+
+  async function openLibrary(){
+    try{setLibrary(await listCareers());}
+    catch{setStatus("Kariyer listesi okunamadı.");}
+  }
+
+  function exportCareer(c:Career){
+    const url=URL.createObjectURL(new Blob([JSON.stringify(c)],{type:"application/json"}));
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="DD27-kariyer.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  async function importCareer(file:File){
+    try{
+      if(file.size>50*1024*1024)throw Error("Kariyer dosyası 50 MB sınırını aşıyor.");
+      if(await commit(validateCareer(JSON.parse(await file.text())),true)){
+        setPage("Merkez");setLibrary(null);
+      }
+    }catch(e){setStatus(String(e));}
   }
 
   if(loading)return <main>Oyun yükleniyor...</main>;
+
+  if(library)return <main className="career-library">
+    <h1>Kariyer kayıtları</h1>
+    <button disabled={busy} onClick={()=>setLibrary(null)}>Geri dön</button>
+    <button disabled={busy} onClick={()=>{setCareer(null);setSlot(undefined);setPage("Merkez");setLibrary(null);}}>Yeni kariyer</button>
+    <label>Kariyer içe aktar <input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{
+      const file=e.target.files?.[0];if(file)void importCareer(file);e.target.value="";
+    }}/></label>
+    <p role="status">{status}</p>
+    {library.map(saved=><div className="match" key={saved.id}>
+      <span>{saved.career?.manager??"Okunamayan kayıt"} · {saved.career?.season} · Hafta {(saved.career?.week??0)+1} {saved.id.startsWith("backup-")?"· Yedek":""}</span>
+      <button disabled={busy} onClick={async ()=>{
+        try{
+          const c=validateCareer(saved.career);
+          if(saved.id.startsWith("backup-")){
+            if(!await commit(c,true))return;
+          }else{setCareer(c);setSlot(saved);}
+          setPage("Merkez");setLibrary(null);
+        }catch(e){setStatus(String(e));}
+      }}>{saved.id.startsWith("backup-")?"Yeni kayıt olarak geri yükle":"Yükle"}</button>
+      <button disabled={busy} onClick={()=>exportCareer(saved.career)}>Dışa aktar</button>
+    </div>)}
+  </main>;
 
   if(realSetup)return <RealCareerSetup
     busy={busy}
     onBack={()=>setRealSetup(false)}
     onStart={async next=>{
-      setBusy(true);
-      try{
-        if(career)await backupCareer(career);
-        await saveCareer(next);
-        setCareer(next);
-        setPage("Merkez");
-        setStatus("Yeni kariyer kaydedildi.");
-        setRealSetup(false);
-      }finally{setBusy(false);}
+      if(!await commit(next,true))throw Error("Yeni kariyer kaydedilemedi. Tekrar deneyin.");
+      setPage("Merkez");
+      setRealSetup(false);
     }}/>;
 
   if(!career)return <div className="welcome">
@@ -73,8 +124,9 @@ function App(){
       <h1>DOKSAN DAKİKA <em>2027</em></h1>
       <p>Futbol sahada oynanır. Tarih kulübede yazılır.</p>
       <h2>Yeni kariyer</h2>
+      <button disabled={busy} onClick={()=>void openLibrary()}>Kariyer kayıtları</button>
       <button onClick={()=>setRealSetup(true)}>
-        Gercek futbol kariyeri
+        Gerçek futbol kariyeri
       </button>
       <p className="muted">Kurgusal deneme kariyeri</p>
       <label>Teknik direktör adı</label>
@@ -94,6 +146,7 @@ function App(){
   </div>;
 
   const c=career;
+  const persist=async (next:Career)=>{await commit(next);};
   const real=c as Partial<RealCareer>;
   const leagueTitle=real.databaseMode==="real"
     ?real.leagueName:"Türkiye Ulusal Ligi";
@@ -112,12 +165,13 @@ function App(){
       <small>YÖNETİM MERKEZİ</small>
       {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
-          onClick={()=>setPage(p)}>{p}</button>
+          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}>{p}</button>
       )}
-      <button className="nav" disabled={busy}
+      <button className="nav" disabled={busy||inMatch}
         onClick={()=>setRealSetup(true)}>
-        Yeni gercek kariyer
+        Yeni gerçek kariyer
       </button>
+      <button className="nav" disabled={busy||inMatch} onClick={()=>void openLibrary()}>Kariyer kayıtları</button>
       <div className="version">Geliştirme sürümü 0.5.0</div>
     </aside>
 
@@ -126,13 +180,18 @@ function App(){
         <div><small>TEKNİK DİREKTÖR</small><h2>{c.manager}</h2></div>
         <div className="headerRight">
           <span>{c.season}/{c.season+1} · Hafta {Math.min(c.week+1,c.fixtures.length)}</span>
-          <button disabled={busy} onClick={()=>{try{void commit(c.week===c.fixtures.length?nextSeason(c):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
+          <button disabled={busy||inMatch} onClick={()=>void commit(c)}>Kaydet</button>
+          <button disabled={busy||inMatch} onClick={async ()=>{
+            try{await backupCareer(c);setStatus("Kariyer yedeği oluşturuldu.");}
+            catch{setStatus("Yedek oluşturulamadı.");}
+          }}>Yedekle</button>
+          <button disabled={busy||inMatch} onClick={()=>{try{void commit(c.week===c.fixtures.length?nextSeason(c):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
         </div>
       </header>
       <div className="status" role="status">{status}</div>
-      {page==="Taktik"&&<CyberTactics c={c} commit={commit} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
-      {["Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={commit} busy={busy}/>}
-      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy}/>}
+      {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
+      {["Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy}/>}
+      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">
@@ -172,7 +231,7 @@ function App(){
           <thead><tr>{["Futbolcu","Yaş","Mevki","Yetenek","Potansiyel","Değer"].map(x=>
             <th key={x}>{x}</th>)}</tr></thead>
           <tbody>{squad.map(p=><tr key={p.id}>
-            <td>{p.name}</td><td>{p.age}</td><td>{p.position}</td>
+            <td>{p.name}</td><td>{p.age||"Bilinmiyor"}</td><td>{p.position}</td>
             <td className="green">{p.ability}</td><td>{p.potential}</td>
             <td>{money(p.value)}</td>
           </tr>)}</tbody>
@@ -220,7 +279,7 @@ function App(){
         <p className="muted">
           {real.databaseMode==="real"
             ?`${real.countryName} - ${real.leagueName}`
-            :"Kurgusal kulup - Ulusal Lig"}
+            :"Kurgusal kulüp - Ulusal Lig"}
         </p>
       </section>}
     </main>
