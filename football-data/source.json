@@ -1,0 +1,35 @@
+{
+  "generated_at": "2026-12-08T19:53:43+00:00",
+  "files": {
+    "squad": {
+      "path": "squad/2026-27.0ee0b822.parquet",
+      "sha256": "0ee0b822e6c37105663640ad81a4eddac499615c6a8c05e7ed8c6d750625ee27",
+      "rows": 34794
+    },
+    "club_season": {
+      "path": "club_season/2026-27.2e82f49b.parquet",
+      "sha256": "2e82f49b34dc03200b4e32ce2401f39ba846d451463a6ecc15e9c5accbd44dd5",
+      "rows": 1216
+    },
+    "club": {
+      "path": "club/club.76281d3e.parquet",
+      "sha256": "76281d3eeb74f08c384ad8b9fef63d21ceb5bf4e11959699d54796fc023a1712",
+      "rows": 43637
+    },
+    "competition": {
+      "path": "competition/competition.4d0f257c.parquet",
+      "sha256": "4d0f257c77f218fb4eb8e675e2e6ba08471c92e6a79ae245ce856fe4d991d175",
+      "rows": 151
+    },
+    "country": {
+      "path": "country/country.c2d43633.parquet",
+      "sha256": "c2d43633b4ed0f7ee4538120738d706a1ec1973bc62760896be0004ad9ad60bd",
+      "rows": 116
+    },
+    "birth": {
+      "path": "birth/birth.dda2bcd3.parquet",
+      "sha256": "dda2bcd38f74d6f96c7cfd56dce750ba26f426b4b6ba2f05543100fe394b1323",
+      "rows": 68278
+    }
+  }
+}

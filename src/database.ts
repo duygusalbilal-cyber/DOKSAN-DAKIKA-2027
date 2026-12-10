@@ -1,3 +1,4 @@
+import bundledFootball from "./bundledFootball";
 export interface Country {
   id: string;
   name: string;
@@ -188,7 +189,7 @@ export async function readDatabase(): Promise<Database> {
         .objectStore("data").get("master");
       r.onsuccess=()=>{
         try {
-          resolve(r.result ? validateDatabase(r.result) : emptyDatabase());
+          resolve(r.result && r.result.clubs?.length ? validateDatabase(r.result) : validateDatabase(bundledFootball));
         } catch(e) { reject(e); }
       };
       r.onerror=()=>reject(r.error);

@@ -1,0 +1,1 @@
+Football data: OpenFootballBase (https://github.com/florentfougeres/OpenFootballBase-Data), Wikipedia contributors (CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/), Wikidata (CC0). Adapted to DD27, season 2026/27; incomplete leagues excluded; departed players excluded; fields normalized. Source revisions in player records.
