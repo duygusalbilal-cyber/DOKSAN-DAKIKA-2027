@@ -1,3 +1,5 @@
+import ManagementPanel from "./ManagementPanel";
+import {advance} from "./management";
 import RealCareerSetup from "./RealCareerSetup";
 import type {RealCareer} from "./realCareer";
 import {backupCareer} from "./storage";
@@ -105,7 +107,7 @@ function App(){
       <div className="brand"><b>90′</b><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
-      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Veritabanı"].map(p=>
+      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
           onClick={()=>setPage(p)}>{p}</button>
       )}
@@ -113,7 +115,7 @@ function App(){
         onClick={()=>setRealSetup(true)}>
         Yeni gercek kariyer
       </button>
-      <div className="version">Geliştirme sürümü 0.3.0</div>
+      <div className="version">Geliştirme sürümü 0.4.0</div>
     </aside>
 
     <main>
@@ -121,12 +123,11 @@ function App(){
         <div><small>TEKNİK DİREKTÖR</small><h2>{c.manager}</h2></div>
         <div className="headerRight">
           <span>{c.season}/{c.season+1} · Hafta {Math.min(c.week+1,c.fixtures.length)}</span>
-          <button disabled={busy} onClick={()=>commit(
-            c.week===c.fixtures.length?nextSeason(c):playWeek(c)
-          )}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
+          <button disabled={busy} onClick={()=>{try{void commit(c.week===c.fixtures.length?nextSeason(c):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
         </div>
       </header>
       <div className="status" role="status">{status}</div>
+      {["Taktik","Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={commit} busy={busy}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">
@@ -139,7 +140,7 @@ function App(){
             ["Lig sırası",rank+"."],
             ["Transfer bütçesi",money(club.budget)],
             ["Kadro",squad.length+" oyuncu"],
-            ["Oynanan hafta",c.week+"/34"]
+            ["Oynanan hafta",c.week+"/"+c.fixtures.length]
           ].map(([label,value])=><div className="panel" key={label}>
             <small>{label}</small><h2>{value}</h2>
           </div>)}
@@ -147,7 +148,7 @@ function App(){
         <section className="panel">
           <small>SIRADAKİ KARŞILAŞMA</small>
           {current?<h2>{name(current.home)} — {name(current.away)}</h2>
-            :<h2>Sezon tamamlandı</h2>}
+            :<h2>{c.week>=c.fixtures.length?"Sezon tamamlandı":"Bay hafta"}</h2>}
         </section>
         <section className="panel">
           <h2>Son hafta sonuçları</h2>

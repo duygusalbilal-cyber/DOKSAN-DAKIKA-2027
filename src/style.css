@@ -77,3 +77,4 @@ header{align-items:flex-start}
 .real-setup .hero{margin-bottom:18px}
 .real-setup .panel{margin-top:16px}
 .real-setup button{margin:5px 0}
+.pitch{background:#174b32;border:2px solid #72a88a;border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px}.pitch span{background:#10291e;padding:10px;border-radius:8px}.pick{display:flex;align-items:center;gap:12px;padding:8px}.pick input{width:auto}aside{overflow-y:auto}
