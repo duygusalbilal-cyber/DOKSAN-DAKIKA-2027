@@ -1,0 +1,194 @@
+/* Vite rewrites these two local files to relative, fingerprinted assets. */
+:root {
+  --club-accent: #76e0ad;
+  --club-shade: #152b29;
+  --stadium-photo: url("./assets/stadium-night.jpg");
+  --turf-photo: url("./assets/stadium-turf.jpg");
+}
+
+.stadium-shell,
+.welcome,
+.career-library,
+.real-setup {
+  min-height: 100vh;
+  background-color: #081117;
+  background-image: linear-gradient(180deg, #071019b5, #07101972 38%, #071019dc 83%), var(--stadium-photo);
+  background-position: center, center 45%;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.stadium-shell {
+  --green: var(--club-accent);
+  --muted: #c2cdd4;
+  --line: #a2c4cf38;
+  color: #f4f8fa;
+}
+
+.stadium-shell>aside {
+  background: linear-gradient(105deg, color-mix(in srgb, var(--club-shade) 70%, #0b151c) 0%, #111d26e8 62%);
+  border-bottom: 2px solid var(--club-accent);
+  box-shadow: 0 7px 24px #0006;
+  backdrop-filter: blur(16px);
+  gap: 5px;
+  padding: 8px clamp(10px,2vw,24px);
+}
+
+.stadium-shell .brand span { line-height: 1.2; letter-spacing: .08em; }
+.stadium-shell>aside .club {
+  display: flex; align-items: center; gap: 7px; margin-right: 8px;
+  color: #fff; font-size: .88rem; white-space: nowrap;
+}
+.club-mark {
+  width: 17px; height: 19px; display: inline-block;
+  clip-path: polygon(5% 4%,95% 4%,91% 61%,50% 100%,9% 61%);
+  background: linear-gradient(117deg,var(--club-accent) 47%,color-mix(in srgb,var(--club-shade) 75%,#fff) 49%,var(--club-shade) 85%);
+}
+
+.stadium-shell .nav {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px;
+  border: 1px solid transparent; border-radius: 7px; white-space: nowrap;
+  transition: background-color 180ms, border-color 180ms, transform 180ms;
+}
+.stadium-shell .nav:not(:disabled):hover { background: #d4e8ff25; transform: translateY(-1px); }
+.stadium-shell .nav.active {
+  color: #fff; background: color-mix(in srgb,var(--club-shade) 70%,#313d47);
+  border-color: color-mix(in srgb,var(--club-accent) 55%,transparent);
+  box-shadow: inset 0 -2px var(--club-accent), 0 3px 9px #0005;
+}
+.stadium-shell .nav-icon {
+  display: inline-grid; place-items: center; flex: none; width: 23px; height: 23px; margin: 0;
+  color: #18242d; border: 1px solid #edfbff9c; border-radius: 6px;
+  background: linear-gradient(155deg,#f2fbff 3%,#b4c3d0 37%,#778c9c 52%,#b4c0c9 80%,#526573);
+  box-shadow: inset 0 1px 1px #fff9, inset 0 -2px 2px #1726307d, 0 2px 4px #0009;
+}
+.stadium-shell .nav-icon svg { width: 16px; height: 16px; filter: drop-shadow(0 1px #ffffff80); }
+.stadium-shell .nav.active .nav-icon {
+  background: linear-gradient(150deg,#fff 3%,var(--club-accent) 47%,color-mix(in srgb,var(--club-accent) 55%,#282b30) 96%);
+}
+
+.stadium-shell main { width: min(100%,1650px); margin: 0 auto; padding: clamp(10px,1.6vw,22px); }
+.stadium-shell main>header {
+  padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: #111c26ae; backdrop-filter: blur(12px);
+}
+.stadium-shell .status:empty { min-height: 0; margin-bottom: 10px; }
+.stadium-shell .status:not(:empty) { min-height: 24px; padding-top: 3px; color: #e0f4e9; }
+.stadium-shell .headerRight>button:last-child,
+.stadium-shell .stadium-action {
+  background: linear-gradient(155deg,color-mix(in srgb,var(--club-accent) 74%,white),var(--club-accent) 48%,color-mix(in srgb,var(--club-accent) 81%,#1b252e));
+  color: #111820; box-shadow: inset 0 1px #fff8, 0 3px 9px #0005;
+}
+.stadium-shell main button {
+  transition: transform 150ms, box-shadow 150ms, filter 150ms;
+}
+.stadium-shell main button:not(:disabled):hover { transform: translateY(-1px); }
+.stadium-shell main button:not(:disabled):active { transform: translateY(1px); }
+.stadium-shell button:focus-visible,
+.stadium-shell select:focus-visible,
+.stadium-shell input:focus-visible { outline: 2px solid var(--club-accent); outline-offset: 2px; }
+
+.stadium-shell .panel,
+.welcome .start,
+.career-library .panel,
+.real-setup .panel {
+  background: linear-gradient(145deg,#172632df,#0c1924b8);
+  border: 1px solid #abc6d34a;
+  border-radius: 12px;
+  box-shadow: inset 0 1px #e4f5ff12, 0 8px 24px #03080d55;
+  backdrop-filter: blur(9px) saturate(1.05);
+}
+.welcome .start { padding: clamp(20px,4vw,34px); }
+.stadium-shell .hero.stadium-hero {
+  position: relative; display: grid; grid-template-columns: minmax(0,1.5fr) minmax(240px,1fr);
+  align-items: end; gap: 20px; min-height: clamp(216px,26vw,314px); padding: clamp(16px,2.6vw,36px);
+  border: 1px solid #c7dce46b; border-left: 4px solid var(--club-accent);
+  border-radius: 13px;
+  background-image: linear-gradient(90deg,#081019df 5%,#101b24b5 28%,#09131a21 72%), var(--stadium-photo);
+  background-position: center, center 52%; background-size: cover;
+  box-shadow: 0 14px 35px #03070d78; overflow: hidden;
+  animation: stadium-enter 260ms ease-out both;
+}
+.stadium-hero-brand { display: flex; align-items: center; gap: clamp(10px,2vw,22px); min-width: 0; }
+.stadium-hero-brand .dd27-brand-icon { flex: none; width: clamp(52px,8vw,100px); margin: 0; filter: drop-shadow(0 4px 8px #0009); }
+.stadium-shell .stadium-hero h1 { margin: 3px 0; font-size: clamp(27px,4vw,56px); color: #fff; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.stadium-shell .stadium-hero small { color: var(--club-accent); font-weight: 800; letter-spacing: .08em; }
+.stadium-shell .stadium-hero p { color: #e0edf2; margin: 0; }
+.next-match {
+  background: #08141cc4; padding: 12px 15px; border-radius: 10px; border: 1px solid #d8efff40;
+  backdrop-filter: blur(7px); min-width: 0;
+}
+.stadium-shell .next-match h2 { margin: 5px 0 9px; font-size: clamp(15px,1.5vw,21px); }
+.stadium-shell .next-match h2 span { color: var(--club-accent); }
+.stadium-shell .next-match .stadium-action { padding: 6px 12px; }
+.stadium-shell .stats .panel { padding: 11px 14px; }
+.stadium-shell .stats h2 { color: #fff; margin: 4px 0 0; font-size: clamp(17px,2vw,26px); }
+.stadium-shell .stats small { color: #c6e0e9; }
+.stadium-shell tbody tr:nth-child(even) { background: #88b2c815; }
+.stadium-shell tbody tr.selected { background: color-mix(in srgb,var(--club-accent) 25%,#0e1921); color: #fff; }
+.stadium-shell td:first-child .text-button, .stadium-shell .cyber-roster td:nth-child(2) button {
+  font-size: clamp(.87rem,1.15vw,1.02rem); font-weight: 680;
+}
+
+.stadium-shell .cyber-field,
+.broadcast-pitch {
+  background-color: #165437;
+  background-image: linear-gradient(150deg,#d3ffc115,#001b1480),var(--turf-photo);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid #c3f0dd80; border-radius: 10px;
+  box-shadow: inset 0 0 30px #001f1580, 0 6px 16px #0005;
+}
+.stadium-shell .cyber-field { min-height: clamp(440px,44vw,570px); }
+.tactics-lines { position: absolute; width: 100%; height: 100%; inset: 0; color: #ecfff1cc; pointer-events: none; }
+.stadium-shell .cyber-player { min-width: 40px; max-width: 25%; }
+.stadium-shell .cyber-player:hover { transform: translate(-50%,-50%) scale(1.06); }
+.stadium-shell .tactics-name {
+  background: #0a1d18d9; color: #fff; padding: 2px 5px; border-radius: 4px;
+  font-size: clamp(.72rem,1.05vw,.92rem); font-weight: 750;
+}
+.stadium-shell .cyber-player small { font-size: .72rem; background: #102b20bf; border-radius: 4px; padding: 0 4px; }
+.stadium-shell .cyber-player.chosen { outline: 2px solid var(--club-accent); outline-offset: 2px; }
+.tactics-shirt { filter: drop-shadow(0 2px 2px #000b); }
+
+.stadium-shell .stadium-strip { background: linear-gradient(115deg,#0d2029b3,color-mix(in srgb,var(--club-shade) 52%,#132630)); }
+.stadium-shell .live-score {
+  display: grid; gap: 8px; padding: 12px; background: linear-gradient(140deg,#142632,#060e17);
+  border: 1px solid #89b1c662; border-top: 3px solid var(--club-accent); border-radius: 10px;
+  box-shadow: 0 8px 22px #0006;
+}
+.broadcast-clock {
+  display: flex; align-items: center; justify-content: center; gap: 7px; color: #d9edf8;
+  font-size: .86rem; font-variant-numeric: tabular-nums;
+}
+.live-indicator { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff7577; box-shadow: 0 0 9px #ff5357; }
+.broadcast-board { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: 8px; }
+.broadcast-team {
+  display: grid; place-content: center; gap: 3px; text-align: center; padding: 10px 6px;
+  background: linear-gradient(145deg,#314657,#142431); border: 1px solid #cde8fb40; border-radius: 5px;
+  color: #fff; font-size: clamp(.86rem,2vw,1.24rem); font-weight: 770; overflow-wrap: anywhere;
+}
+.broadcast-team small { color: #cad9e5; font-size: .64rem; letter-spacing: .08em; }
+.stadium-shell .live-score strong {
+  display: grid; place-items: center; min-width: clamp(68px,12vw,148px); padding: 6px 8px;
+  color: var(--club-accent); background: #030c14; border: 1px solid #94b6c467; border-radius: 5px;
+  font-size: clamp(22px,5vw,50px); font-variant-numeric: tabular-nums;
+}
+.broadcast-pitch { display: block; width: 100%; max-height: 470px; margin: 0 auto; }
+@keyframes stadium-enter { from { opacity: .72; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 750px) {
+  .stadium-shell,.welcome,.career-library,.real-setup { background-attachment: scroll; }
+  .stadium-shell>aside { position: sticky; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+  .stadium-shell>aside .brand { display: flex; flex: none; }
+  .stadium-shell>aside .brand span,.stadium-shell>aside .club { display: none; }
+  .stadium-shell>aside .nav { flex: none; }
+  .stadium-shell .hero.stadium-hero { grid-template-columns: 1fr; min-height: 240px; gap: 12px; background-position: center, 58% 50%; }
+  .stadium-shell .headerRight { gap: 5px; }
+  .stadium-shell .headerRight span { width: 100%; text-align: right; }
+  .stadium-shell .cyber-field { min-height: 402px; }
+  .stadium-shell .cyber-split { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stadium-shell *, .stadium-shell *::before, .stadium-shell *::after { animation-duration: 0s; transition-duration: 0s; }
+}

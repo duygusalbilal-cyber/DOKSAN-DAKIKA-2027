@@ -1,4 +1,4 @@
-const CACHE = "dd27-v4";
+const CACHE = "dd27-v5";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -7,7 +7,17 @@ self.addEventListener("install", event => {
     const html = await page.clone().text();
     const assets = [...html.matchAll(/(?:src|href)=["']([^"']*assets\/[^"']+)["']/g)]
       .map(match => new URL(match[1], self.registration.scope));
-    await cache.addAll(["./", "./brand.css", "./brand.js", "./icon.ico", "./icon-192.png", "./icon-512.png", "./manifest.webmanifest", ...assets]);
+    const images = new Set();
+    await Promise.all(assets.filter(url=>url.pathname.endsWith(".css")).map(async url=>{
+      const style=await fetch(url);
+      if(!style.ok)throw Error("Game style unavailable");
+      const css=await style.text();
+      for(const match of css.matchAll(/url\(\s*["']?([^\s"')]+)["']?\s*\)/g)){
+        const image=new URL(match[1],url);
+        if(image.origin===self.location.origin)images.add(image.href);
+      }
+    }));
+    await cache.addAll(["./", "./brand.css", "./brand.js", "./icon.ico", "./icon-192.png", "./icon-512.png", "./manifest.webmanifest", ...assets, ...images]);
     await cache.put("./index.html", page);
     await self.skipWaiting();
   })());

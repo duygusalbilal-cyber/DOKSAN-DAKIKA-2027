@@ -5,7 +5,7 @@ const {chromium} = require(process.env.DD27_SMOKE_DRIVER);
 
 const root = path.resolve("dist");
 const types = {".js":"text/javascript", ".css":"text/css", ".html":"text/html",
-  ".png":"image/png", ".ico":"image/x-icon", ".json":"application/json", ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"};
+  ".png":"image/png", ".jpg":"image/jpeg", ".ico":"image/x-icon", ".json":"application/json", ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"};
 
 const server = createServer(async (request,response) => {
   const name = new URL(request.url,"http://localhost").pathname;
@@ -51,6 +51,12 @@ async function verify(){
     await page.getByRole("button",{name:"Kariyer oluştur"}).click();
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
     await page.locator("aside .dd27-brand-icon--menu").waitFor();
+    const imageCache=await page.evaluate(async()=>{
+      const cache=await caches.open("dd27-v5");
+      const names=(await cache.keys()).map(request=>request.url);
+      return ["stadium-night","stadium-turf"].every(name=>names.some(url=>url.includes(name)));
+    });
+    if(!imageCache)throw Error("The stadium and turf are missing from the offline cache.");
     await context.setOffline(true);
     await page.reload();
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();

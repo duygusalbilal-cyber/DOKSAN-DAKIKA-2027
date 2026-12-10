@@ -39,7 +39,7 @@ jobs:
         run: npm run build
 
       - name: Install web smoke-test driver
-        run: npm install --prefix "${{ runner.temp }}/dd27-smoke" playwright@1.55.0
+        run: npm install --prefix "${{ runner.temp }}/dd27-smoke" playwright@1.55.0 pngjs@7.0.0
 
       - name: Verify offline web startup
         env:
@@ -51,25 +51,18 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
-      - name: Verify packaged Windows startup
-        shell: pwsh
-        run: |
-          $exe = (Resolve-Path release/DOKSAN-DAKIKA-2027.exe).Path
-          $started = Get-Date
-          $launcher = Start-Process -FilePath $exe -WindowStyle Normal -PassThru
-          try {
-            for ($i = 0; $i -lt 45; $i++) {
-              $game = Get-Process | Where-Object {
-                $_.MainWindowTitle -eq 'DOKSAN DAKİKA 2027' -and $_.StartTime -ge $started
-              } | Select-Object -First 1
-              if ($game) { break }
-              Start-Sleep -Seconds 1
-            }
-            if (!$game) { throw 'The packaged game window did not appear.' }
-          } finally {
-            if ($game) { $game.CloseMainWindow() | Out-Null }
-            if (!$launcher.HasExited) { Stop-Process -Id $launcher.Id -ErrorAction SilentlyContinue }
-          }
+      - name: Verify visuals in the packaged Windows EXE
+        env:
+          DD27_SMOKE_DRIVER: ${{ runner.temp }}/dd27-smoke/node_modules/playwright
+        run: node scripts/windows-visual.cjs
+
+      - name: Upload packaged Windows screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DD27-Windows-Screenshots
+          path: visual-proof/
+          if-no-files-found: ignore
 
       - name: Upload Windows EXE
         uses: actions/upload-artifact@v4

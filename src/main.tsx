@@ -1,3 +1,4 @@
+import {clubTheme,StadiumIcon} from "./stadiumTheme";
 import {migrateCareerRatings} from "./realCareer";
 import BrandLogo from "./BrandLogo";
 import {ComparePlayers,MatchReport,Profile,SeasonView,SquadView} from "./CareerViews";
@@ -11,7 +12,7 @@ import type {RealCareer} from "./realCareer";
 import {backupCareer} from "./storage";
 import DatabaseEditor from "./DatabaseEditor";
 import "./database.css";
-import React,{useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {
   createWorld,newCareer,playWeek,standings,nextSeason
@@ -20,10 +21,9 @@ import type {Career} from "./engine";
 import {saveCareer,loadCareer,listCareers,validateCareer} from "./storage";
 import type {CareerSlot} from "./storage";
 import "./style.css";
+import "./stadiumTheme.css";
 
 const world=createWorld();
-const pageIcons:Record<string,string>={Merkez:"⌂",Kadro:"▤",Karşılaştırma:"⇆","Puan Durumu":"≡",Takvim:"▦",Sezon:"★",Kulüp:"◆",
-  Taktik:"◇",Antrenman:"↗",Transfer:"⇄",Finans:"€",Haberler:"✉","Maç Merkezi":"⚽",Altyapı:"+",Veritabanı:"▥"};
 const recoveryKey=(saved:CareerSlot)=>`dd27-match:${saved.id}:${saved.revision}`;
 const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
   style:"currency",currency:"EUR",maximumFractionDigits:0
@@ -183,14 +183,14 @@ function App(){
   const competition=(id?:string)=>c.tournaments?.find(t=>t.id===id)?.name;
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
 
-  return <div className="shell" style={{"--club-accent":club.color} as React.CSSProperties}>
+  return <div className="shell stadium-shell" style={clubTheme(club.name,club.color)}>
     <aside>
       <div className="brand"><BrandLogo placement="menu" decorative/><span>DOKSAN DAKİKA<br/>2027</span></div>
-      <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
+      <div className="club"><span className="club-mark" aria-hidden="true"/> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
       {["Merkez","Kadro","Karşılaştırma","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
-          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}><span aria-hidden="true" className="nav-icon">{pageIcons[p]}</span>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
+          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}><StadiumIcon name={p}/>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
       )}
       <button className="nav" disabled={busy||inMatch}
         onClick={()=>setRealSetup(true)}>
@@ -219,11 +219,17 @@ function App(){
       {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} onOpenRecords={()=>void openLibrary()} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
-        <section className="hero">
-          <BrandLogo placement="career"/>
-          <small>STADIUM EDITION</small>
-          <h1>Zaferin ilk adımı<br/> <em>kulübede başlar.</em></h1>
-          <p>{club.name} yönetim paneline hoş geldiniz.</p>
+        <section className="hero stadium-hero">
+          <div className="stadium-hero-brand">
+            <BrandLogo placement="career" decorative/>
+            <div><small>STADIUM EDITION</small><h1>{club.name}</h1><p>{leagueTitle}</p></div>
+          </div>
+          <div className="next-match">
+            <small>SIRADAKİ KARŞILAŞMA</small>
+            {current?<h2>{name(current.home)} <span>—</span> {name(current.away)}</h2>:
+              <h2>{c.week>=c.fixtures.length?"Sezon tamamlandı":"Bay hafta"}</h2>}
+            {current&&<button className="stadium-action" onClick={()=>setPage("Maç Merkezi")}>Maça git <span aria-hidden="true">↗</span></button>}
+          </div>
         </section>
         <div className="stats">
           {[
@@ -235,11 +241,6 @@ function App(){
             <small>{label}</small><h2>{value}</h2>
           </div>)}
         </div>
-        <section className="panel">
-          <small>SIRADAKİ KARŞILAŞMA</small>
-          {current?<h2>{name(current.home)} — {name(current.away)}</h2>
-            :<h2>{c.week>=c.fixtures.length?"Sezon tamamlandı":"Bay hafta"}</h2>}
-        </section>
         <section className="panel">
           <h2>Son hafta sonuçları</h2>
           {c.week===0?<p>Henüz maç oynanmadı.</p>:
