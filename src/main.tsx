@@ -45,6 +45,8 @@ function App(){
   const [clubId,setClubId]=useState(0);
   const [page,setPage]=useState("Merkez");
   const [status,setStatus]=useState("");
+  const [light,setLight]=useState(()=>{try{return localStorage.getItem("dd27-theme")==="light";}catch{return false;}});
+  const [celebration,setCelebration]=useState(false);
   const [busy,setBusy]=useState(false);
 
   useEffect(()=>{
@@ -183,7 +185,7 @@ function App(){
   const competition=(id?:string)=>c.tournaments?.find(t=>t.id===id)?.name;
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
 
-  return <div className="shell stadium-shell" style={clubTheme(club.name,club.color)}>
+  return <div className={`shell stadium-shell ${light?"light-stand":""}`} style={clubTheme(club.name,club.color)}>
     <aside>
       <div className="brand"><BrandLogo placement="menu" decorative/><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span className="club-mark" aria-hidden="true"/> {club.name}</div>
@@ -205,12 +207,17 @@ function App(){
         <div><small>TEKNİK DİREKTÖR</small><h2>{c.manager}</h2></div>
         <div className="headerRight">
           <span>{c.season}/{c.season+1} · Hafta {Math.min(c.week+1,c.fixtures.length)}</span>
+          <button aria-pressed={light} onClick={()=>{setLight(!light);try{localStorage.setItem("dd27-theme",light?"dark":"light");}catch{}}}>{light?"Koyu tema":"Açık tema"}</button>
           <button disabled={busy||inMatch} onClick={()=>void commit(c)}>Kaydet</button>
           <button disabled={busy||inMatch} onClick={async ()=>{
             try{await backupCareer(c);setStatus("Kariyer yedeği oluşturuldu.");}
             catch{setStatus("Yedek oluşturulamadı.");}
           }}>Yedekle</button>
-          <button disabled={busy||inMatch||management(c).unemployed} onClick={()=>{try{void commit(c.week===c.fixtures.length?settleSeason(nextSeason(c)):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
+          <button disabled={busy||inMatch||management(c).unemployed} onClick={async ()=>{try{
+            const rollover=c.week===c.fixtures.length;
+            const next=rollover?settleSeason(nextSeason(c)):advance(c);
+            if(await commit(next)&&rollover&&next.seasonArchive?.at(-1)?.champions.some(winner=>winner.clubId===next.clubId))setCelebration(true);
+          }catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
         </div>
       </header>
       <div className="status" role="status">{status}</div>
@@ -303,6 +310,11 @@ function App(){
         </p>
       </section>}
     </main>
+    {celebration&&<div className="profile-overlay"><section className="panel profile cup-celebration" role="dialog" aria-modal="true" aria-label="Şampiyonluk kutlaması">
+      <div aria-hidden="true" className="cup-award">★</div><h1>{club.name} şampiyon</h1>
+      {c.seasonArchive?.at(-1)?.champions.filter(winner=>winner.clubId===c.clubId).map(winner=><p key={winner.competition}>{winner.competition}</p>)}
+      <button autoFocus onClick={()=>setCelebration(false)}>Yeni sezona devam</button>
+    </section></div>}
     {profile&&<Profile c={c}
       player={profile.kind==="player"?c.players.find(p=>p.id===profile.id):undefined}
       club={profile.kind==="club"?c.clubs.find(x=>x.id===profile.id):undefined}

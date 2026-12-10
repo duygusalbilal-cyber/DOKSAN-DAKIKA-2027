@@ -11,6 +11,8 @@ export interface Player {
   nationality?: string;
   source?: string;
   sourceId?: string;
+  shirtNumber?: number;
+  preferredFoot?: "left"|"right"|"both";
   performance?: PerformanceEvidence;
   ratingVersion?: 1;
   development?: number;
@@ -81,6 +83,7 @@ export interface SeasonResult {
   season:number;
   champions:{competition:string;clubId:number}[];
   leaders:SeasonPlayerStats[];
+  awards?:{title:string;playerId:number}[];
   fixtures:Match[][];
 }
 
@@ -318,7 +321,21 @@ function createTournaments(c:Career):Tournament[]{
    const leader=standings(c,top[0].id)[0];
    return leader?[leader.id]:[];
  });
- if(nations.length>=2)tournaments.push({id:"cup:international",name:"Uluslararası Kulüp Kupası",teams:nations,byes:[]});
+ const european=new Set(["TUR","ENG","FRA","DEU","ITA","ESP","NLD","BEL","PRT","AUT","CHE","SCO","GRC","CZE","POL","UKR","NOR","SWE","DNK","CRO","SRB","ROU","HUN","CYP","ISR","FIN","ISL","IRL","WAL","NIR","SVK","SVN","BGR"]);
+ const europeanTiers=(c.leagues??[]).filter(league=>league.tier===1&&european.has(league.countryId));
+ const inEurope=new Set(europeanTiers.flatMap(league=>standings(c,league.id).map(club=>club.id)));
+ const regionals=[
+   ["champions","Şampiyonlar Ligi",0],["europa","Avrupa Ligi",1],["conference","Konferans Ligi",2]
+ ] as const;
+ for(const [id,name,rank] of regionals){
+   const teams=europeanTiers.flatMap(league=>{
+     const club=standings(c,league.id)[rank];
+     return club?[club.id]:[];
+   });
+   if(teams.length>=2)tournaments.push({id:`cup:europe:${id}`,name,teams,byes:[]});
+ }
+ const world=nations.filter(id=>!inEurope.has(id));
+ if(world.length>=2)tournaments.push({id:"cup:international",name:"Uluslararası Kulüp Kupası",teams:world,byes:[]});
  for(const {upper,lower} of promotionPairs(c)){
    const a=standings(c,upper.id),b=standings(c,lower.id);
    if(a.length>=4&&b.length>=4)tournaments.push({
@@ -376,7 +393,11 @@ export function nextSeason(c:Career):Career {
       placement.set(rule.challenged,rule.lower);
     }
   }
-  const clubs=c.clubs.map(club=>placement.has(club.id)?{...club,leagueId:placement.get(club.id)}:club);
+  const leaders=seasonLeaders(c.fixtures);
+ const award=(title:string,eligible:SeasonPlayerStats|undefined)=>eligible?[{title,playerId:eligible.playerId}]:[];
+ const awards=[...award("Gol kralı",leaders.find(row=>row.goals>0)),
+   ...award("Asist kralı",leaders.slice().sort((a,b)=>b.assists-a.assists).find(row=>row.assists>0))];
+ const clubs=c.clubs.map(club=>placement.has(club.id)?{...club,leagueId:placement.get(club.id)}:club);
   return {
     ...c,season:c.season+1,week:0,clubs,tournaments:undefined,
     players:c.players.map(p=>{
@@ -389,6 +410,6 @@ export function nextSeason(c:Career):Career {
       return p.ratingVersion?{...player,value:marketValue(player)}:player;
     }),
     fixtures:c.leagues?leagueFixtures(clubs):schedule(clubs.map(x=>x.id)),
-    seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders:seasonLeaders(c.fixtures),fixtures:c.fixtures}]
+    seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders,awards,fixtures:c.fixtures}]
   };
 }

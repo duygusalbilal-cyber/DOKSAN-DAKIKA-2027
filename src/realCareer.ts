@@ -116,7 +116,7 @@ export function createRealCareer(
 export function scoutPlayer(p:RealPlayer,id:number,clubId:number,tier:number):Player{
   const age=ageAtSnapshot(p.birthDate);
   return {id,clubId,name:p.name,age,position:p.position,birthDate:p.birthDate,
-    nationality:p.nationality,source:p.source,sourceId:p.id,...evaluatePlayer(age,p.position,tier,p.performance)};
+    nationality:p.nationality,source:p.source,sourceId:p.id,shirtNumber:p.shirtNumber,...evaluatePlayer(age,p.position,tier,p.performance)};
 }
 
 function ageAtSnapshot(birthDate:string){
@@ -127,7 +127,7 @@ function ageAtSnapshot(birthDate:string){
 
 export function migrateCareerRatings(career:Career,database=sourceDatabase()):Career{
   const real=career as Partial<RealCareer>;
-  if(real.databaseMode!=="real"||career.players.every(p=>p.ratingVersion||p.simulated))return career;
+  if(real.databaseMode!=="real")return career;
   const source=new Map(database.players.map(p=>[p.id,p]));
   const clubs=new Map(database.clubs.map(c=>[c.id,c]));
   const tiers=new Map(database.leagues.map(l=>[l.id,l.tier]));
@@ -146,11 +146,20 @@ export function migrateCareerRatings(career:Career,database=sourceDatabase()):Ca
       nationality:p.nationality||found?.nationality,source:p.source||found?.source};
     return {...upgraded,value:marketValue(upgraded)};
   };
-  return {...career,players:career.players.map(p=>{
-    if(p.ratingVersion||p.simulated)return p;
+  let changed=false;
+  const players=career.players.map(p=>{
+    if(p.simulated)return p;
     const id=p.sourceId??real.sourcePlayerIds?.[p.id];
     const found=id?source.get(id):undefined;
+    const sourceClub=found?real.sourceClubIds?.[p.clubId]===found.clubId:false;
+    const shirtNumber=p.shirtNumber??(sourceClub?found?.shirtNumber:undefined);
+    if(p.ratingVersion){
+      if(shirtNumber===p.shirtNumber)return p;
+      changed=true;return {...p,shirtNumber};
+    }
+    changed=true;
     const leagueId=(found?clubs.get(found.clubId)?.leagueId:undefined)??career.clubs.find(c=>c.id===p.clubId)?.leagueId;
-    return updated(p,found,(leagueId?tiers.get(leagueId):undefined)??1);
-  })};
+    return {...updated(p,found,(leagueId?tiers.get(leagueId):undefined)??1),shirtNumber};
+  });
+  return changed?{...career,players}:career;
 }

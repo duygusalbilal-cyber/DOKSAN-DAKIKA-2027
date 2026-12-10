@@ -34,6 +34,7 @@ export interface RealPlayer {
   position: string;
   source: string;
   sourceIdentity?: string;
+  shirtNumber?: number;
   performance?: PerformanceEvidence;
 }
 

@@ -1,10 +1,10 @@
 import type {Career,Match} from "./engine";
 
-export function matchVenue(c:Career,m:Match,fans=65){
+export function matchVenue(c:Career,m:Match,fans=65,upgrade=0){
   const home=c.clubs.find(club=>club.id===m.home);
   const away=c.clubs.find(club=>club.id===m.away);
   const knownCapacity=home?.stadiumCapacity;
-  const capacity=Math.max(500,Math.min(150000,knownCapacity??15000));
+  const capacity=Math.max(500,Math.min(150000,(knownCapacity??15000)+upgrade*2200));
   const attraction=((home?.strength??55)+(away?.strength??55)-110)/450;
   const occupancy=Math.min(.99,Math.max(.22,.36+fans/180+attraction+(m.competition?.startsWith("cup:")?.08:0)));
   const attendance=Math.round(capacity*occupancy);

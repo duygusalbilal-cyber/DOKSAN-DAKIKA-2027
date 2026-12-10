@@ -127,7 +127,7 @@ for code,teams in sorted(groups.items()):
    b=births.get(p['player_qid'],'')
    try: datetime.date.fromisoformat(b)
    except ValueError: b=''
-   out['players'].append(dict(id=key(cid,pid),clubId=cid,name=s(p['player']),birthDate=b,nationality=s(p['nationality']),position={'GK':'KL','DF':'DF','MF':'OS','FW':'FV'}.get(p['position'],'?'),sourceIdentity=qid,performance=player_evidence(qid,code),source=f"OpenFootballBase / https://{s(p['source_lang']) or 'en'}.wikipedia.org/w/index.php?oldid={p['source_revid']}"))
+   out['players'].append(dict(id=key(cid,pid),clubId=cid,name=s(p['player']),birthDate=b,nationality=s(p['nationality']),position={'GK':'KL','DF':'DF','MF':'OS','FW':'FV'}.get(p['position'],'?'),sourceIdentity=qid,**({'shirtNumber':p['shirt_number']} if isinstance(p.get('shirt_number'),int) and 0<=p['shirt_number']<=99 else {}),performance=player_evidence(qid,code),source=f"OpenFootballBase / https://{s(p['source_lang']) or 'en'}.wikipedia.org/w/index.php?oldid={p['source_revid']}"))
 if not out['leagues']:
  raise ValueError('No playable leagues')
 counts={key:len(out[key]) for key in ['countries','leagues','clubs','players']}
@@ -142,7 +142,7 @@ ratings_coverage=dict(snapshot=rating_meta['generated_at'],release=rating_meta['
  market=coverage_count('marketEstimate'),
  noCurrentOrCareer=sum(not any(k in player['performance'] for k in ('currentApps','currentGoals','currentAssists','careerApps','seniorCaps','priorLineupApps'))
                        for player in out['players']))
-coverage=dict(snapshot=meta['generated_at'],counts=counts,duplicateSourceIdentities=duplicate_players,ratings=ratings_coverage,
+coverage=dict(snapshot=meta['generated_at'],counts=counts,duplicateSourceIdentities=duplicate_players,ratings=ratings_coverage,shirtNumbers=sum('shirtNumber' in p for p in out['players']),
               leaguesWithoutGoalkeeper=sum(bool(item['noGoalkeeper']) for item in report),
               leagues=report)
 payload=json.dumps(out,ensure_ascii=False,separators=(',',':'),allow_nan=False)

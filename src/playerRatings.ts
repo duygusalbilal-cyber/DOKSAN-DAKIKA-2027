@@ -29,7 +29,7 @@ export const descriptions = {
   defending:"Defans", marking:"Markaj", tackling:"Top kapma", heading:"Hava topları",
   positioning:"Pozisyon alma", decisions:"Karar verme", composure:"Soğukkanlılık",
   leadership:"Liderlik", teamwork:"Takım oyunu", reflexes:"Refleks", goalkeeping:"Kalecilik",
-  penalties:"Penaltı", freeKicks:"Frikik", corners:"Korner", weakFoot:"Zayıf ayak"
+  penalties:"Penaltı", freeKicks:"Frikik", corners:"Korner", weakFoot:"Zayıf ayak",agility:"Çeviklik",shotPower:"Şut gücü",longShots:"Uzak şut",vision:"Vizyon"
 } as const;
 
 export type Attribute=keyof typeof descriptions;
@@ -96,12 +96,13 @@ export function attributesFor(player:Player):Attributes{
   const quick=clamp((25-years)*.7,-9,5);
   const finishing=player.position==="KL"?0:Math.min(7,(e.currentGoals??0)/Math.max(4,e.currentApps??0)*14);
   const assists=Math.min(6,(e.currentAssists??0)/Math.max(4,e.currentApps??0)*17);
-  const bonus:Partial<Record<Attribute,number>>={
+  const derived={agility:((base.pace??0)+(base.dribbling??0))/2+quick*.6,shotPower:((base.strength??0)+(base.shooting??0))/2,longShots:((base.shooting??0)+(base.technique??0))/2,vision:((base.passing??0)+(base.creativity??0))/2+assists*.5};
+ const bonus:Partial<Record<Attribute,number>>={
     pace:quick,acceleration:quick*1.15,stamina:quick*.55,shooting:finishing*.7,finishing,
     passing:assists*.6,longPassing:assists*.4,creativity:assists,decisions:experience,composure:experience*.8,
     leadership:experience+Math.min(7,(e.coveredCaptaincies??0)*1.2+(e.priorCaptaincies??0)*.55),teamwork:experience*.5,positioning:experience*.7
   };
-  return Object.fromEntries(keys.map(key=>[key,rating(player.ability+(base[key]??0)+(bonus[key]??0))])) as Attributes;
+  return Object.fromEntries(keys.map(key=>[key,rating(player.ability+(base[key]??0)+((derived as Partial<Record<Attribute,number>>)[key]??0)+(bonus[key]??0))])) as Attributes;
 }
 
 export function roleFit(player:Player,position:string){

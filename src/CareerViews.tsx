@@ -37,6 +37,22 @@ const evidenceRows=[
  ["careerApps","Kaynakta bulunan kariyer lig maçı"],["seniorCaps","A millî maç"]
 ] as const satisfies ReadonlyArray<readonly [keyof PerformanceEvidence,string]>;
 
+export function PlayerRadar({player}:{player:Player}){
+ const attributes=attributesFor(player),isKeeper=player.position==="KL";
+ const axes=isKeeper?([["Refleks","reflexes"],["Kalecilik","goalkeeping"],["Pozisyon","positioning"],["Uzun pas","longPassing"],["Karar","decisions"],["Soğukkanlılık","composure"]] as const):
+   ([["Hız","pace"],["Bitiricilik","finishing"],["Pas","passing"],["Fizik","strength"],["Defans","defending"],["Teknik","technique"]] as const);
+ const point=(index:number,value:number)=>{
+   const angle=index*Math.PI/3-Math.PI/2;
+   return [125+Math.cos(angle)*value,108+Math.sin(angle)*value];
+ };
+ const ring=(level:number)=>axes.map((_,i)=>point(i,level).join(",")).join(" ");
+ return <svg className="player-radar" viewBox="0 0 250 215" role="img" aria-label={`${player.name} simülasyon özellikleri radar grafiği`}>
+   {[20,40,60,75].map(level=><polygon key={level} points={ring(level)} fill="none" stroke="currentColor" opacity=".23"/>)}
+   <polygon points={axes.map(([,key],i)=>point(i,attributes[key]*.75).join(",")).join(" ")} fill="var(--club-accent,#7fdab8)" fillOpacity=".35" stroke="var(--club-accent,#7fdab8)" strokeWidth="2"/>
+   {axes.map(([label],i)=>{const [x,y]=point(i,94);return <text key={label} x={x} y={y+4} textAnchor="middle" fontSize="9" fill="currentColor">{label}</text>;})}
+ </svg>;
+}
+
 export function PlayerEvidence({player}:{player:Player}){
  const e=player.performance;
  return <section>
@@ -105,6 +121,7 @@ export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player
      {player.simulated&&<p>Oyun tarafından üretilen altyapı oyuncusu</p>}
      <dl><dt>Kulüp</dt><dd>{c.clubs.find(x=>x.id===player.clubId)?.name??(player.retired?"Emekli":"Serbest")}</dd>
        <dt>Yaş ve doğum tarihi</dt><dd>{player.age||"Bilinmiyor"} · {player.birthDate||"Bilinmiyor"}</dd>
+       <dt>Forma numarası ve baskın ayak</dt><dd>{player.shirtNumber??"Bilinmiyor"} · {player.preferredFoot==="left"?"Sol":player.preferredFoot==="right"?"Sağ":player.preferredFoot==="both"?"İki ayak":"Bilinmiyor"}</dd>
        <dt>Milliyet ve mevki</dt><dd>{player.nationality||"Bilinmiyor"} · {player.position}</dd>
        {player.source&&<><dt>Futbol verisi kaynağı</dt><dd>{player.source}</dd></>}
        <dt>Değerlendirme düzeyi</dt><dd>{ratingBand(player.ability)}</dd>
@@ -114,7 +131,7 @@ export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player
        <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??weeklyWage(player))}/hafta · {m.contracts?.[player.id]?.until??"Bitiş belirlenmedi"}</dd></>}
      </dl><p className="muted">Yetenek, özellikler, kondisyon, moral ve finans değerleri oyun içi simülasyondur.</p>
      <button onClick={()=>onCompare(player.id)}>Oyuncuyla karşılaştır</button>
-     <AttributeTable first={player}/>
+     <PlayerRadar player={player}/><AttributeTable first={player}/>
      <PlayerEvidence player={player}/>
      <h2>Kariyer simülasyonu istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.appearances??0} maç · {stat.line?.minutes??0} dk · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist · {stat.line?.yellow??0} sarı · {stat.line?.red??0} kırmızı</p>)}
      <p>Sezon içi maç sakatlık kaydı {marks.length}</p>
@@ -146,6 +163,7 @@ export function SeasonView({c,onClub,onPlayer}:{c:Career;onClub:(id:number)=>voi
    <h2>Şampiyonluk arşivi</h2>{!(c.seasonArchive??[]).length&&<p>Henüz tamamlanmış sezon yok.</p>}
    {(c.seasonArchive??[]).slice().reverse().map(archive=><details key={archive.season}>
      <summary>{archive.season}/{archive.season+1}</summary>
+     {archive.awards?.map(award=><p key={award.title}>{award.title} · <button className="text-button" onClick={()=>onPlayer(award.playerId)}>{c.players.find(x=>x.id===award.playerId)?.name??"Futbolcu"}</button></p>)}
      {archive.champions.map(winner=><p key={winner.competition}>{winner.competition} · <button className="text-button" onClick={()=>onClub(winner.clubId)}>{c.clubs.find(x=>x.id===winner.clubId)?.name}</button></p>)}
    </details>)}
  </section>;
@@ -161,7 +179,7 @@ export function MatchReport({c,match,onPlayer}:{c:Career;match:Match;onPlayer:(i
  const ratings=Object.entries(report.minutes??{}).map(([id,minutes])=>({
    id:+id,minutes,value:performance(report.players[+id],minutes)
  })).sort((a,b)=>b.value-a.value);
- const labels={goal:"Gol",penalty:"Penaltı golü",yellow:"Sarı kart",red:"Kırmızı kart",injury:"Sakatlık"};
+ const labels={goal:"Gol",penalty:"Penaltı golü",yellow:"Sarı kart",red:"Kırmızı kart",injury:"Sakatlık",offside:"Ofsayt",save:"Kurtarış",corner:"Korner",freeKick:"Frikik",header:"Kafa vuruşu"};
  return <details className="match-report" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>Maç raporunu aç</summary>
    <div className="live-stats">{([["Şut",report.shots],["İsabet",report.target],["Pas",report.passes],["Faul",report.fouls],
      ["xG",report.xg.map(value=>value.toFixed(2))]] as const).map(([label,values])=>

@@ -119,6 +119,14 @@ async function verify(){
     await page.getByRole("button",{name:"Duraklat",exact:true}).click();
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({...screenshotOptions,path:path.join(output,"04-canli-skor.png")});
+    if(await page.locator("[data-pitch-player]").count()!==22)throw Error("The pitch does not show 22 tracked footballers.");
+    await page.setViewportSize({width:1280,height:720});
+    const compact=await page.getByRole("button",{name:"Sonucu kaydet",exact:true}).boundingBox();
+    if(!compact||compact.y+compact.height>720)throw Error("Desktop match controls require scrolling.");
+    await page.screenshot({...screenshotOptions,path:path.join(output,"08-canli-mac-1280.png")});
+    await page.setViewportSize({width:390,height:844});
+    await page.screenshot({...screenshotOptions,path:path.join(output,"09-canli-mac-mobil.png")});
+    await page.setViewportSize({width:1440,height:900});
     page.once("dialog",dialog=>dialog.accept());
     await page.getByRole("button",{name:"Maçı bırak",exact:true}).click();
 
