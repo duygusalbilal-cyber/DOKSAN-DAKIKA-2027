@@ -1,3 +1,6 @@
+import RealCareerSetup from "./RealCareerSetup";
+import type {RealCareer} from "./realCareer";
+import {backupCareer} from "./storage";
 import DatabaseEditor from "./DatabaseEditor";
 import "./database.css";
 import React,{useEffect,useState} from "react";
@@ -15,6 +18,7 @@ const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
 }).format(v);
 
 function App(){
+  const [realSetup,setRealSetup]=useState(false);
   const [career,setCareer]=useState<Career|null>(null);
   const [loading,setLoading]=useState(true);
   const [manager,setManager]=useState("");
@@ -42,6 +46,21 @@ function App(){
 
   if(loading)return <main>Oyun yükleniyor...</main>;
 
+  if(realSetup)return <RealCareerSetup
+    busy={busy}
+    onBack={()=>setRealSetup(false)}
+    onStart={async next=>{
+      setBusy(true);
+      try{
+        if(career)await backupCareer(career);
+        await saveCareer(next);
+        setCareer(next);
+        setPage("Merkez");
+        setStatus("Yeni kariyer kaydedildi.");
+        setRealSetup(false);
+      }finally{setBusy(false);}
+    }}/>;
+
   if(!career)return <div className="welcome">
     <div className="start panel">
       <div className="logo">90′</div>
@@ -49,6 +68,10 @@ function App(){
       <h1>DOKSAN DAKİKA <em>2027</em></h1>
       <p>Futbol sahada oynanır. Tarih kulübede yazılır.</p>
       <h2>Yeni kariyer</h2>
+      <button onClick={()=>setRealSetup(true)}>
+        Gercek futbol kariyeri
+      </button>
+      <p className="muted">Kurgusal deneme kariyeri</p>
       <label>Teknik direktör adı</label>
       <input value={manager} maxLength={60}
         onChange={e=>setManager(e.target.value)}
@@ -66,6 +89,9 @@ function App(){
   </div>;
 
   const c=career;
+  const real=c as Partial<RealCareer>;
+  const leagueTitle=real.databaseMode==="real"
+    ?real.leagueName:"Türkiye Ulusal Ligi";
   const club=c.clubs.find(x=>x.id===c.clubId)!;
   const table=standings(c);
   const rank=table.findIndex(x=>x.id===c.clubId)+1;
@@ -83,14 +109,18 @@ function App(){
         <button key={p} className={page===p?"nav active":"nav"}
           onClick={()=>setPage(p)}>{p}</button>
       )}
-      <div className="version">Geliştirme sürümü 0.2.0</div>
+      <button className="nav" disabled={busy}
+        onClick={()=>setRealSetup(true)}>
+        Yeni gercek kariyer
+      </button>
+      <div className="version">Geliştirme sürümü 0.3.0</div>
     </aside>
 
     <main>
       <header>
         <div><small>TEKNİK DİREKTÖR</small><h2>{c.manager}</h2></div>
         <div className="headerRight">
-          <span>{c.season}/{c.season+1} · Hafta {Math.min(c.week+1,34)}</span>
+          <span>{c.season}/{c.season+1} · Hafta {Math.min(c.week+1,c.fixtures.length)}</span>
           <button disabled={busy} onClick={()=>commit(
             c.week===c.fixtures.length?nextSeason(c):playWeek(c)
           )}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
@@ -144,7 +174,7 @@ function App(){
       </section>}
 
       {page==="Puan Durumu"&&<section className="panel">
-        <h1>Türkiye Ulusal Ligi</h1>
+        <h1>{leagueTitle}</h1>
         <div className="tablewrap"><table>
           <thead><tr>{["#","Kulüp","O","G","B","M","AV","P"].map(x=>
             <th key={x}>{x}</th>)}</tr></thead>
@@ -160,7 +190,11 @@ function App(){
       {page==="Fikstür"&&<section className="panel">
         <h1>Sezon fikstürü</h1>
         {c.fixtures.map((round,i)=>{
-          const m=round.find(x=>x.home===c.clubId||x.away===c.clubId)!;
+          const m=round.find(x=>x.home===c.clubId||x.away===c.clubId);
+          if(!m)return <div className="match" key={i}>
+            <small>{i+1}. hafta</small>
+            <span>Bay hafta</span>
+          </div>;
           return <div className="match" key={i}>
             <small>{i+1}. hafta</small>
             <span>{name(m.home)}</span>
@@ -176,7 +210,11 @@ function App(){
         <p>Takım gücü: {club.strength}/100</p>
         <p>Transfer bütçesi: {money(club.budget)}</p>
         <p>Kadro değeri: {money(squad.reduce((s,p)=>s+p.value,0))}</p>
-        <p className="muted">Kurgusal kulüp · Ulusal Lig</p>
+        <p className="muted">
+          {real.databaseMode==="real"
+            ?`${real.countryName} - ${real.leagueName}`
+            :"Kurgusal kulup - Ulusal Lig"}
+        </p>
       </section>}
     </main>
   </div>;

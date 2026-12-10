@@ -84,7 +84,15 @@ export function createWorld() {
 }
 
 export function schedule(ids:number[]): Match[][] {
-  if (ids.length%2) throw Error("Çift sayıda takım gerekli");
+  if(ids.length<2 || new Set(ids).size!==ids.length)
+    throw Error("Invalid league");
+  if(ids.length%2){
+    let bye=-1;
+    while(ids.includes(bye))bye--;
+    return schedule([...ids,bye]).map(round=>
+      round.filter(m=>m.home!==bye&&m.away!==bye)
+    );
+  }
   const rotation = [...ids];
   const rounds: Match[][] = [];
   for(let r=0;r<ids.length-1;r++){

@@ -35,3 +35,17 @@ export async function loadCareer():Promise<Career|null>{
     });
   }finally{db.close();}
 }
+export async function backupCareer(c:Career){
+  const db=await openDB();
+  try{
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction("careers","readwrite");
+      tx.objectStore("careers").put(
+        c,"backup-"+crypto.randomUUID()
+      );
+      tx.oncomplete=()=>resolve();
+      tx.onerror=()=>reject(tx.error);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close();}
+}

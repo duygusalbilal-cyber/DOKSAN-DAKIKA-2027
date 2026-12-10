@@ -69,3 +69,11 @@ header{align-items:flex-start}
 .panel{padding:15px}
 .match{font-size:12px;gap:6px}
 }
+.real-setup{
+  max-width:1100px;
+  margin:auto;
+  padding:24px;
+}
+.real-setup .hero{margin-bottom:18px}
+.real-setup .panel{margin-top:16px}
+.real-setup button{margin:5px 0}
