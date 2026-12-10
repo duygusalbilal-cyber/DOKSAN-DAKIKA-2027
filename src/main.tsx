@@ -287,6 +287,6 @@ function App(){
 }
 
 createRoot(document.getElementById("root")!).render(<App/>);
-if(location.protocol==="https:" && "serviceWorker" in navigator){
+if(window.isSecureContext&&location.protocol!=="file:" && "serviceWorker" in navigator){
   navigator.serviceWorker.register("./sw.js").catch(console.error);
 }

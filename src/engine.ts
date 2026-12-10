@@ -1,3 +1,5 @@
+import type {MatchSummary} from "./liveMatch";
+
 export interface Player {
   id: number;
   clubId: number;
@@ -30,6 +32,7 @@ export interface Match {
   away: number;
   hg?: number;
   ag?: number;
+  report?: MatchSummary;
 }
 
 export interface Career {

@@ -1,29 +1,36 @@
-const CACHE = "dd27-v2";
+const CACHE = "dd27-v3";
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll([
-    "./", "./index.html", "./icon.svg", "./manifest.webmanifest"
-  ])));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const page = await fetch("./index.html", {cache:"reload"});
+    if (!page.ok) throw Error("Game shell unavailable");
+    const html = await page.clone().text();
+    const assets = [...html.matchAll(/(?:src|href)=["']([^"']*assets\/[^"']+)["']/g)]
+      .map(match => new URL(match[1], self.registration.scope));
+    await cache.addAll(["./", "./icon.svg", "./manifest.webmanifest", ...assets]);
+    await cache.put("./index.html", page);
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(k => k.startsWith("dd27-") && k !== CACHE)
-      .map(k => caches.delete(k)))
-  ));
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key=>key.startsWith("dd27-")&&key!==CACHE).map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  if (new URL(event.request.url).origin !== self.location.origin) return;
-  event.respondWith(fetch(event.request).then(response => {
-    if (response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE).then(c => c.put(event.request, copy));
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request,response.clone());
+      return response;
+    } catch {
+      return await cache.match(event.request) ||
+        (event.request.mode==="navigate" ? await cache.match("./index.html") : null) ||
+        Response.error();
     }
-    return response;
-  }).catch(async () => {
-    return await caches.match(event.request) ||
-      (event.request.mode === "navigate"
-        ? await caches.match("./index.html")
-        : null) ||
-      Response.error();
-  }));
+  })());
 });
