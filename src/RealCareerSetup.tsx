@@ -83,12 +83,13 @@ export default function RealCareerSetup({
 
     <div className="panel">
       <h2>Teknik direktör profili</h2>
-      <input value={manager} maxLength={60}
+      <label htmlFor="real-manager">Teknik direktör adı</label>
+      <input id="real-manager" value={manager} maxLength={60}
         placeholder="Adınız ve soyadınız"
         onChange={e=>setManager(e.target.value)}/>
 
-      <label>Ülke</label>
-      <select value={country} onChange={e=>{
+      <label htmlFor="real-country">Ülke</label>
+      <select id="real-country" value={country} onChange={e=>{
         setCountry(e.target.value);
         setLeague("");setClub("");
       }}>
@@ -100,8 +101,8 @@ export default function RealCareerSetup({
         )}
       </select>
 
-      <label>Lig / Grup</label>
-      <select value={league} onChange={e=>{
+      <label htmlFor="real-league">Lig / grup</label>
+      <select id="real-league" value={league} onChange={e=>{
         setLeague(e.target.value);setClub("");
       }}>
         <option value="">Lig seçiniz</option>
@@ -112,8 +113,8 @@ export default function RealCareerSetup({
         )}
       </select>
 
-      <label>Kulüp</label>
-      <select value={club}
+      <label htmlFor="real-club">Kulüp</label>
+      <select id="real-club" value={club}
         onChange={e=>setClub(e.target.value)}>
         <option value="">Kulüp seçiniz</option>
         {clubs.map(c=>

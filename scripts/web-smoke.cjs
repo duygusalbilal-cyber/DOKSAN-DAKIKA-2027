@@ -55,6 +55,7 @@ async function verify(){
     const finish=page.getByRole("button",{name:"Sonucu kaydet",exact:true});
     await page.waitForFunction(()=>[...document.querySelectorAll("button")].some(button=>
       button.textContent==="Sonucu kaydet"&&!button.disabled));
+    await page.waitForFunction(()=>Object.keys(localStorage).some(key=>key.startsWith("dd27-match:")));
     await page.reload();
     await finish.waitFor();
     await finish.click();
@@ -73,7 +74,14 @@ async function verify(){
     await page.getByRole("button",{name:"Kariyer kayıtları",exact:true}).click();
     await page.getByRole("button",{name:"Yeni kariyer",exact:true}).click();
     await page.getByRole("button",{name:"Gerçek futbol kariyeri",exact:true}).click();
-    await page.getByRole("button",{name:"Veritabanı editörü",exact:true}).click();
+    await page.getByLabel("Teknik direktör adı",{exact:true}).fill("CI Gerçek Kariyer");
+    await page.getByLabel("Ülke",{exact:true}).selectOption("TUR");
+    await page.getByLabel("Lig / grup",{exact:true}).selectOption("TUR-SL");
+    const club=page.getByLabel("Kulüp",{exact:true});
+    await club.selectOption({index:1});
+    await page.getByRole("button",{name:"Kariyeri başlat",exact:true}).click();
+    await page.getByRole("heading",{name:"CI Gerçek Kariyer",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Veritabanı",exact:true}).click();
     await page.getByText(/Paket kapsamı [1-9]/).waitFor();
   } finally {
     if(browser)await browser.close();

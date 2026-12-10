@@ -1,6 +1,7 @@
 import {useState} from "react";
 import {recentForm,seasonLeaders,simulatedAttributes,standings} from "./engine";
-import type {Career,Club,Player} from "./engine";
+import type {Career,Club,Match,Player} from "./engine";
+import {performance} from "./liveMatch";
 import {management} from "./management";
 
 const money=(v:number)=>v.toLocaleString("tr-TR")+" €";
@@ -51,7 +52,7 @@ export function Profile({c,player,club,close}:{c:Career;player?:Player;club?:Clu
        {player.clubId===c.clubId&&<><dt>Kondisyon ve moral</dt><dd>{Math.round(m.fitness[player.id]??100)}% · {m.morale}/100</dd>
        <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??player.ability*45)}/hafta · {m.contracts?.[player.id]?.until??"Bitiş belirlenmedi"}</dd></>}
      </dl><p className="muted">Yetenek, özellikler, kondisyon, moral ve finans değerleri oyun içi simülasyondur.</p>
-     <h2>Sezon istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist</p>)}
+     <h2>Sezon istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.appearances??0} maç · {stat.line?.minutes??0} dk · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist · {stat.line?.yellow??0} sarı · {stat.line?.red??0} kırmızı</p>)}
      <p>Sezon içi maç sakatlık kaydı {marks.length}</p>
      <h2>Transfer geçmişi</h2>
      {(m.transferHistory??[]).filter(item=>item.playerId===player.id).map((item,index)=><p key={index}>
@@ -69,7 +70,7 @@ export function Profile({c,player,club,close}:{c:Career;player?:Player;club?:Clu
 export function SeasonView({c,onClub,onPlayer}:{c:Career;onClub:(id:number)=>void;onPlayer:(id:number)=>void}){
  const [league,setLeague]=useState(c.clubs.find(x=>x.id===c.clubId)?.leagueId??"");
  const [ranking,setRanking]=useState("goals");
- const leaders=seasonLeaders(c.fixtures).sort((a,b)=>ranking==="assists"?b.assists-a.assists||b.goals-a.goals:b.goals-a.goals||b.assists-a.assists);
+ const leaders=seasonLeaders(c.fixtures).filter(row=>row.goals>0||row.assists>0).sort((a,b)=>ranking==="assists"?b.assists-a.assists||b.goals-a.goals:b.goals-a.goals||b.assists-a.assists);
  return <section className="panel"><h1>Sezon merkezi</h1>
    {!!c.leagues?.length&&<label>Lig<select value={league} onChange={e=>setLeague(e.target.value)}>{c.leagues.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
    <h2>Puan durumu</h2><ol>{standings(c,league||undefined).map(x=><li key={x.id}><button className="text-button" onClick={()=>onClub(x.id)}>{x.name}</button> · {x.pts} puan</li>)}</ol>
@@ -84,4 +85,28 @@ export function SeasonView({c,onClub,onPlayer}:{c:Career;onClub:(id:number)=>voi
      {archive.champions.map(winner=><p key={winner.competition}>{winner.competition} · <button className="text-button" onClick={()=>onClub(winner.clubId)}>{c.clubs.find(x=>x.id===winner.clubId)?.name}</button></p>)}
    </details>)}
  </section>;
+}
+
+
+export function MatchReport({c,match,onPlayer}:{c:Career;match:Match;onPlayer:(id:number)=>void}){
+ const [open,setOpen]=useState(false);
+ const report=match.report;
+ if(!report)return null;
+ if(!open)return <details className="match-report" onToggle={e=>setOpen(e.currentTarget.open)}><summary>Maç raporunu aç</summary></details>;
+ const names=new Map(c.players.map(p=>[p.id,p.name]));
+ const ratings=Object.entries(report.minutes??{}).map(([id,minutes])=>({
+   id:+id,minutes,value:performance(report.players[+id],minutes)
+ })).sort((a,b)=>b.value-a.value);
+ const labels={goal:"Gol",penalty:"Penaltı golü",yellow:"Sarı kart",red:"Kırmızı kart",injury:"Sakatlık"};
+ return <details className="match-report" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>Maç raporunu aç</summary>
+   <div className="live-stats">{([["Şut",report.shots],["İsabet",report.target],["Pas",report.passes],["Faul",report.fouls],
+     ["xG",report.xg.map(value=>value.toFixed(2))]] as const).map(([label,values])=>
+     <div key={label}><b>{values[0]}</b><span>{label}</span><b>{values[1]}</b></div>)}</div>
+   {ratings[0]&&<p>Maçın oyuncusu <button className="text-button" onClick={()=>onPlayer(ratings[0].id)}>{names.get(ratings[0].id)}</button> · {ratings[0].value.toFixed(1)}</p>}
+   <ol>{report.timeline.map((event,index)=><li key={index}>{event.minute}′ · {labels[event.kind]} · {names.get(event.player)}
+     {event.assist===undefined?"":` · Asist ${names.get(event.assist)??""}`}</li>)}</ol>
+   <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Dakika</th><th>Puan</th></tr></thead>
+     <tbody>{ratings.map(row=><tr key={row.id}><td><button className="text-button" onClick={()=>onPlayer(row.id)}>{names.get(row.id)}</button></td>
+     <td>{row.minutes}</td><td>{row.value.toFixed(1)}</td></tr>)}</tbody></table></div>
+ </details>;
 }

@@ -75,7 +75,7 @@ export interface Tournament {
 export interface SeasonResult {
   season:number;
   champions:{competition:string;clubId:number}[];
-  leaders:{playerId:number;goals:number;assists:number}[];
+  leaders:SeasonPlayerStats[];
   fixtures:Match[][];
 }
 
@@ -269,13 +269,34 @@ export function leagueFixtures(clubs:Club[]):Match[][]{
   return rounds;
 }
 
+export interface SeasonPlayerStats {
+  playerId:number;
+  goals:number;
+  assists:number;
+  appearances?:number;
+  minutes?:number;
+  yellow?:number;
+  red?:number;
+}
+
 export function seasonLeaders(fixtures:Match[][]){
-  const totals=new Map<number,{playerId:number;goals:number;assists:number}>();
-  for(const match of fixtures.flat())for(const [id,line] of Object.entries(match.report?.players??{})){
-    const playerId=Number(id);
-    const player=totals.get(playerId)??{playerId,goals:0,assists:0};
-    player.goals+=line.goals;player.assists+=line.assists;
-    totals.set(playerId,player);
+  const totals=new Map<number,SeasonPlayerStats>();
+  for(const match of fixtures.flat()){
+    const report=match.report;
+    if(!report)continue;
+    const played=new Set([...Object.keys(report.players),...Object.keys(report.minutes??{})]);
+    for(const id of played){
+      const playerId=Number(id);
+      const player=totals.get(playerId)??{playerId,goals:0,assists:0};
+      const line=report.players[playerId];
+      const minutes=report.minutes?.[playerId]??0;
+      player.goals+=line?.goals??0;player.assists+=line?.assists??0;
+      player.appearances=(player.appearances??0)+Number(minutes>0);
+      player.minutes=(player.minutes??0)+minutes;
+      player.yellow=(player.yellow??0)+(line?.yellow??0);
+      player.red=(player.red??0)+Number(line?.red??false);
+      totals.set(playerId,player);
+    }
   }
   return [...totals.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists);
 }
@@ -339,7 +360,7 @@ export function extendCompetitions(c:Career):Career{
 
 export function nextSeason(c:Career):Career {
   if(c.week<c.fixtures.length)return c;
-  const champions=(c.leagues??[{id:"fictional",name:"Türkiye Ulusal Ligi",countryId:"",tier:1}])
+  const champions=(c.leagues??[{id:"fictional",name:(c as Career & {leagueName?:string}).leagueName??"Türkiye Ulusal Ligi",countryId:"",tier:1}])
     .flatMap(league=>{
       const champion=standings(c,c.leagues?league.id:undefined)[0];
       return champion?[{competition:league.name,clubId:champion.id}]:[];

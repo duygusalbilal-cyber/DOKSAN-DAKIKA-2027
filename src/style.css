@@ -126,3 +126,7 @@ header{align-items:flex-start}
   .shell .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .match{flex-wrap:wrap}
 }
+
+.nav-icon{display:inline-block;margin-right:5px;color:var(--club-accent);font-size:14px;min-width:12px;text-align:center}
+.match-report{padding:5px 10px 8px;background:#203136}
+.match-report summary{cursor:pointer;color:var(--green)}

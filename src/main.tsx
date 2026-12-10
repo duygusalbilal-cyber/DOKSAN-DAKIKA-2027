@@ -1,4 +1,4 @@
-import {Profile,SeasonView,SquadView} from "./CareerViews";
+import {MatchReport,Profile,SeasonView,SquadView} from "./CareerViews";
 import CyberTactics from "./CyberTactics";
 import "./cyber.css";
 import MatchCentre,{readPendingMatch} from "./MatchCentre";
@@ -20,6 +20,8 @@ import type {CareerSlot} from "./storage";
 import "./style.css";
 
 const world=createWorld();
+const pageIcons:Record<string,string>={Merkez:"⌂",Kadro:"▤","Puan Durumu":"≡",Takvim:"▦",Sezon:"★",Kulüp:"◆",
+  Taktik:"◇",Antrenman:"↗",Transfer:"⇄",Finans:"€",Haberler:"✉","Maç Merkezi":"⚽",Altyapı:"+",Veritabanı:"▥"};
 const recoveryKey=(saved:CareerSlot)=>`dd27-match:${saved.id}:${saved.revision}`;
 const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
   style:"currency",currency:"EUR",maximumFractionDigits:0
@@ -175,7 +177,7 @@ function App(){
       <small>YÖNETİM MERKEZİ</small>
       {["Merkez","Kadro","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
-          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
+          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}><span aria-hidden="true" className="nav-icon">{pageIcons[p]}</span>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
       )}
       <button className="nav" disabled={busy||inMatch}
         onClick={()=>setRealSetup(true)}>
@@ -260,12 +262,12 @@ function App(){
             <small>{i+1}. hafta</small>
             <span>Bay hafta</span>
           </div>;
-          return <div className="match" key={i}>
+          return <div key={i}><div className="match">
             <small>{i+1}. hafta {competition(m.competition)}</small>
             <span>{name(m.home)}</span>
             <b>{m.hg===undefined?"—":`${m.hg} - ${m.ag}`}{m.winner!==undefined&&m.hg===m.ag?` · ${name(m.winner)} penaltılarla`:""}</b>
             <span>{name(m.away)}</span>
-          </div>;
+          </div><MatchReport c={c} match={m} onPlayer={onPlayer}/></div>;
         })}
       </section>}
 
