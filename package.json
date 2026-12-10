@@ -35,6 +35,7 @@
     ],
     "win": {
       "target": "portable",
+      "icon": "public/icon.ico",
       "artifactName": "DOKSAN-DAKIKA-2027.exe"
     }
   }

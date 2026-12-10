@@ -5,11 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080f0c">
 <meta name="description" content="Doksan Dakika 2027 futbol yönetim simülasyonu">
+<link rel="icon" href="./icon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./brand.css">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>DOKSAN DAKİKA 2027</title>
 </head>
 <body>
+<div id="dd27-splash" aria-busy="true">
+  <img src="./icon-512.png" alt="Doksan Dakika 2027" width="512" height="512" fetchpriority="high">
+  <p id="dd27-startup-status" role="status">Oyun dosyaları yükleniyor…</p>
+  <div class="dd27-track" aria-hidden="true"></div>
+</div>
 <div id="root"></div>
+<script src="./brand.js"></script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

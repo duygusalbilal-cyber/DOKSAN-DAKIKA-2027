@@ -1,3 +1,4 @@
+import BrandLogo from "./BrandLogo";
 import {useEffect,useState} from "react";
 import {readDatabase} from "./database";
 import type {Database} from "./database";
@@ -62,11 +63,13 @@ export default function RealCareerSetup({
 
   return <main className="real-setup">
     <div className="hero">
+      <BrandLogo placement="career"/>
       <small>DD27 WORLD DATABASE</small>
       <h1>Gerçek futbol <em>kariyeri</em></h1>
       <p>2026 / 2027</p>
     </div>
 
+    {!db&&!error&&<p role="status">Futbol veritabanı yükleniyor…</p>}
     <div className="stats">
       {[
         ["Ülke",db?.countries.length??0],

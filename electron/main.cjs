@@ -2,11 +2,13 @@ const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
 
 app.whenReady().then(() => {
+  app.setAppUserModelId("com.doksandakika.manager2027");
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 850,
     minHeight: 600,
+    icon: path.join(__dirname, "../dist/icon.ico"),
     backgroundColor: "#080f0c",
     autoHideMenuBar: true,
     title: "DOKSAN DAKİKA 2027",

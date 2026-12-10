@@ -5,7 +5,7 @@ const {chromium} = require(process.env.DD27_SMOKE_DRIVER);
 
 const root = path.resolve("dist");
 const types = {".js":"text/javascript", ".css":"text/css", ".html":"text/html",
-  ".json":"application/json", ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"};
+  ".png":"image/png", ".ico":"image/x-icon", ".json":"application/json", ".webmanifest":"application/manifest+json", ".svg":"image/svg+xml"};
 
 const server = createServer(async (request,response) => {
   const name = new URL(request.url,"http://localhost").pathname;
@@ -29,11 +29,28 @@ async function verify(){
     const page=await context.newPage();
     const url=`http://127.0.0.1:${server.address().port}/`;
     await page.goto(url);
+    const splash=page.locator("#dd27-splash");
+    await splash.waitFor({state:"visible"});
+    await splash.waitFor({state:"detached"});
     await page.getByRole("heading",{name:"Yeni kariyer"}).waitFor();
+    await page.locator(".dd27-brand-icon--welcome").waitFor();
+    const manifest=await page.evaluate(async()=>await (await fetch("./manifest.webmanifest")).json());
+    for(const size of [192,512]){
+      const icon=manifest.icons.find(item=>item.sizes===`${size}x${size}`);
+      if(!icon)throw Error(`Missing ${size}px PWA icon.`);
+      const dimensions=await page.evaluate(async src=>{
+        const image=new Image();
+        image.src=src;
+        await image.decode();
+        return [image.naturalWidth,image.naturalHeight];
+      },icon.src);
+      if(dimensions.some(dimension=>dimension!==size))throw Error("PWA icon dimensions do not match the manifest.");
+    }
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
     await page.getByPlaceholder("Adınız ve soyadınız").fill("CI Teknik Direktörü");
     await page.getByRole("button",{name:"Kariyer oluştur"}).click();
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
+    await page.locator("aside .dd27-brand-icon--menu").waitFor();
     await context.setOffline(true);
     await page.reload();
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
@@ -74,6 +91,7 @@ async function verify(){
     await page.getByRole("button",{name:"Kariyer kayıtları",exact:true}).click();
     await page.getByRole("button",{name:"Yeni kariyer",exact:true}).click();
     await page.getByRole("button",{name:"Gerçek futbol kariyeri",exact:true}).click();
+    await page.locator(".real-setup .dd27-brand-icon--career").waitFor();
     await page.getByLabel("Teknik direktör adı",{exact:true}).fill("CI Gerçek Kariyer");
     await page.getByLabel("Ülke",{exact:true}).selectOption("TUR");
     await page.getByLabel("Lig / grup",{exact:true}).selectOption("TUR-SL");
@@ -83,6 +101,40 @@ async function verify(){
     await page.getByRole("heading",{name:"CI Gerçek Kariyer",exact:true}).waitFor();
     await page.getByRole("button",{name:"Veritabanı",exact:true}).click();
     await page.getByText(/Paket kapsamı [1-9]/).waitFor();
+
+    const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+    await mobile.addInitScript(()=>{
+      const open=IDBFactory.prototype.open;
+      IDBFactory.prototype.open=function(name,...args){
+        const request=open.call(this,name,...args);
+        if(name!=="doksan-dakika-2027")return request;
+        return new Proxy(request,{
+          get(target,key){return Reflect.get(target,key,target);},
+          set(target,key,value){
+            if(key==="onsuccess"){
+              window.releaseCareerLoad=()=>value.call(target);
+              target.onsuccess=()=>{window.careerLoadOpened=true;};
+              return true;
+            }
+            return Reflect.set(target,key,value,target);
+          }
+        });
+      };
+    });
+    const mobilePage=await mobile.newPage();
+    await mobilePage.goto(url);
+    const mobileSplash=mobilePage.locator("#dd27-splash");
+    await mobilePage.getByText("Kariyer kayıtları okunuyor…",{exact:true}).waitFor();
+    await mobilePage.waitForFunction(()=>window.careerLoadOpened&&performance.now()>3000);
+    if(!await mobileSplash.isVisible()||await mobileSplash.getAttribute("aria-busy")!=="true"){
+      throw Error("The splash closed while the career store was still loading.");
+    }
+    const mobileWidth=await mobileSplash.evaluate(node=>node.getBoundingClientRect().width);
+    if(mobileWidth!==390)throw Error("The splash does not fit the mobile viewport.");
+    await mobilePage.evaluate(()=>window.releaseCareerLoad());
+    await mobileSplash.waitFor({state:"detached"});
+    await mobilePage.getByRole("heading",{name:"Yeni kariyer"}).waitFor();
+    await mobile.close();
   } finally {
     if(browser)await browser.close();
     server.close();

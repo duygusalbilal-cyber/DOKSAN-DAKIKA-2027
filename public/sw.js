@@ -1,4 +1,4 @@
-const CACHE = "dd27-v3";
+const CACHE = "dd27-v4";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -7,7 +7,7 @@ self.addEventListener("install", event => {
     const html = await page.clone().text();
     const assets = [...html.matchAll(/(?:src|href)=["']([^"']*assets\/[^"']+)["']/g)]
       .map(match => new URL(match[1], self.registration.scope));
-    await cache.addAll(["./", "./icon.svg", "./manifest.webmanifest", ...assets]);
+    await cache.addAll(["./", "./brand.css", "./brand.js", "./icon.ico", "./icon-192.png", "./icon-512.png", "./manifest.webmanifest", ...assets]);
     await cache.put("./index.html", page);
     await self.skipWaiting();
   })());

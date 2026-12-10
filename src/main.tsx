@@ -1,3 +1,4 @@
+import BrandLogo from "./BrandLogo";
 import {MatchReport,Profile,SeasonView,SquadView} from "./CareerViews";
 import CyberTactics from "./CyberTactics";
 import "./cyber.css";
@@ -45,6 +46,9 @@ function App(){
   const [busy,setBusy]=useState(false);
 
   useEffect(()=>{
+    window.dispatchEvent(new CustomEvent("dd27:startup",{
+      detail:{message:"Kariyer kayıtları okunuyor…",ready:false}
+    }));
     loadCareer().then(saved=>{
       if(saved){
         setCareer(validateCareer(saved.career));setSlot(saved);
@@ -53,6 +57,12 @@ function App(){
     }).catch(()=>setStatus("Kayıt okunamadı. Kariyer listesinden yedek açabilirsiniz."))
       .finally(()=>setLoading(false));
   },[]);
+
+  useEffect(()=>{
+    if(!loading)window.dispatchEvent(new CustomEvent("dd27:startup",{
+      detail:{message:"Oyun hazır",ready:true}
+    }));
+  },[loading]);
 
   async function commit(c:Career, newSlot=false):Promise<boolean>{
     if(saving.current)return false;
@@ -96,6 +106,7 @@ function App(){
   if(loading)return <main>Oyun yükleniyor...</main>;
 
   if(library)return <main className="career-library">
+    <BrandLogo placement="career"/>
     <h1>Kariyer kayıtları</h1>
     <button disabled={busy} onClick={()=>setLibrary(null)}>Geri dön</button>
     <button disabled={busy} onClick={()=>{setCareer(null);setSlot(undefined);setInMatch(false);setPage("Merkez");setLibrary(null);}}>Yeni kariyer</button>
@@ -130,7 +141,7 @@ function App(){
 
   if(!career)return <div className="welcome">
     <div className="start panel">
-      <div className="logo">90′</div>
+      <BrandLogo placement="welcome" decorative/>
       <small>YENİ NESİL FUTBOL SİMÜLASYONU</small>
       <h1>DOKSAN DAKİKA <em>2027</em></h1>
       <p>Futbol sahada oynanır. Tarih kulübede yazılır.</p>
@@ -172,7 +183,7 @@ function App(){
 
   return <div className="shell" style={{"--club-accent":club.color} as React.CSSProperties}>
     <aside>
-      <div className="brand"><b>90′</b><span>DOKSAN DAKİKA<br/>2027</span></div>
+      <div className="brand"><BrandLogo placement="menu" decorative/><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
       {["Merkez","Kadro","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
@@ -207,6 +218,7 @@ function App(){
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">
+          <BrandLogo placement="career"/>
           <small>KARİYER MERKEZİ</small>
           <h1>Zaferin ilk adımı<br/> <em>kulübede başlar.</em></h1>
           <p>{club.name} yönetim paneline hoş geldiniz.</p>
