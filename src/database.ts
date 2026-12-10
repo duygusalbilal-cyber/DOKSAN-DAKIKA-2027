@@ -16,6 +16,9 @@ export interface RealClub {
   name: string;
   city: string;
   stadium: string;
+  president?: string;
+  stadiumCapacity?: number;
+  source?: string;
 }
 
 export interface RealPlayer {

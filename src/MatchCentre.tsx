@@ -1,0 +1,11 @@
+import {useEffect,useState} from 'react';
+import {advance} from './management';
+import type {Career} from './engine';
+export default function MatchCentre({c,commit,busy}:{c:Career;commit:(c:Career)=>Promise<void>;busy:boolean}){
+ const [preview,setPreview]=useState<Career|null>(null),[minute,setMinute]=useState(0),[paused,setPaused]=useState(false),[error,setError]=useState('');
+ const match=preview?.fixtures[c.week]?.find(m=>m.home===c.clubId||m.away===c.clubId);
+ const name=(id:number)=>c.clubs.find(x=>x.id===id)?.name??'';
+ useEffect(()=>{if(!preview||paused||minute>=90)return;const t=setTimeout(()=>setMinute(m=>Math.min(90,m+1)),120);return ()=>clearTimeout(t)},[preview,paused,minute]);
+ const goals=(n:number,offset:number)=>Array.from({length:n},(_,i)=>Math.min(90,Math.floor((i+1)*90/(n+1))+offset)).filter(t=>t<=minute).length;
+ return <section className="panel"><h1>Maç merkezi</h1><p className="muted">Simülasyon sonucu üzerinden 2D maç özeti; fizik tabanlı canlı motor değildir.</p>{!preview?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{setPreview(advance(c));setMinute(0);setPaused(false);setError('')}catch(e){setError(String(e))}}}>Maçı başlat</button>:<><h2>{match?`${name(match.home)} ${goals(match.hg??0,0)} – ${goals(match.ag??0,3)} ${name(match.away)}`:'Bay hafta'}</h2><h2>{minute}′</h2><svg viewBox="0 0 600 360" style={{width:'100%',maxHeight:400}}><rect width="600" height="360" fill="#17643d"/><g fill="none" stroke="#d9f4df" strokeWidth="2"><rect x="15" y="15" width="570" height="330"/><path d="M300 15V345 M15 100H100V260H15 M585 100H500V260H585"/><circle cx="300" cy="180" r="48"/></g>{Array.from({length:11},(_,i)=><g key={i}><circle cx={35+Math.floor(i/3)*65} cy={65+i%3*110} r="9" fill="#54aaff"/><circle cx={565-Math.floor(i/3)*65} cy={65+i%3*110} r="9" fill="#ffce55"/></g>)}<circle cx={300+180*Math.sin(minute*.31)} cy={180+90*Math.cos(minute*.47)} r="5" fill="white"/></svg><p>{minute===90?'Maç sona erdi.':paused?'Duraklatıldı.':'Maç özeti oynatılıyor.'}</p><button disabled={minute===90} onClick={()=>setPaused(p=>!p)}>{paused?'Devam':'Duraklat'}</button> <button disabled={busy||minute!==90} onClick={async()=>{await commit(preview);setPreview(null)}}>Sonucu kaydet</button></>}<p role="alert">{error}</p></section>
+}

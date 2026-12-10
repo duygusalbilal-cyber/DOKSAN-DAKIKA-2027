@@ -52,6 +52,7 @@ export function createRealCareer(
   const clubs:Club[]=sourceClubs.map((c,id)=>({
     id,
     name:c.name,
+    stadium:c.stadium, president:c.president, stadiumCapacity:c.stadiumCapacity,
     strength:65,
     budget:5000000,
     color:"#26e88a"

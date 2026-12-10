@@ -15,6 +15,9 @@ export interface Club {
   strength: number;
   budget: number;
   color: string;
+  stadium?: string;
+  president?: string;
+  stadiumCapacity?: number;
 }
 
 export interface Match {

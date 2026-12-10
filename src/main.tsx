@@ -1,3 +1,4 @@
+import MatchCentre from "./MatchCentre";
 import ManagementPanel from "./ManagementPanel";
 import {advance} from "./management";
 import RealCareerSetup from "./RealCareerSetup";
@@ -107,7 +108,7 @@ function App(){
       <div className="brand"><b>90′</b><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
-      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Veritabanı"].map(p=>
+      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
           onClick={()=>setPage(p)}>{p}</button>
       )}
@@ -115,7 +116,7 @@ function App(){
         onClick={()=>setRealSetup(true)}>
         Yeni gercek kariyer
       </button>
-      <div className="version">Geliştirme sürümü 0.4.0</div>
+      <div className="version">Geliştirme sürümü 0.5.0</div>
     </aside>
 
     <main>
@@ -128,6 +129,7 @@ function App(){
       </header>
       <div className="status" role="status">{status}</div>
       {["Taktik","Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={commit} busy={busy}/>}
+      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">
@@ -208,6 +210,7 @@ function App(){
       {page==="Kulüp"&&<section className="panel">
         <h1>{club.name}</h1>
         <p>Teknik direktör: {c.manager}</p>
+        <p>Stadyum: {club.stadium||"Bilinmiyor"}</p><p>Başkan: {club.president||"Bilinmiyor"}</p><p>Kapasite: {club.stadiumCapacity??"Bilinmiyor"}</p>
         <p>Takım gücü: {club.strength}/100</p>
         <p>Transfer bütçesi: {money(club.budget)}</p>
         <p>Kadro değeri: {money(squad.reduce((s,p)=>s+p.value,0))}</p>
