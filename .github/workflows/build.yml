@@ -1,0 +1,47 @@
+name: DD27 Build and Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Test simulation
+        run: npm test
+
+      - name: Build web application
+        run: npm run build
+
+      - name: Build Windows EXE
+        run: npm run desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DD27-Windows
+          path: release/DOKSAN-DAKIKA-2027.exe
+          if-no-files-found: error
+
+      - name: Upload web application
+        uses: actions/upload-artifact@v4
+        with:
+          name: DD27-Web
+          path: dist/
+          if-no-files-found: error
