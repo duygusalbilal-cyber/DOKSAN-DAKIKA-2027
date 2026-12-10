@@ -99,6 +99,12 @@ async function verify(){
     await club.selectOption({index:1});
     await page.getByRole("button",{name:"Kariyeri başlat",exact:true}).click();
     await page.getByRole("heading",{name:"CI Gerçek Kariyer",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Karşılaştırma",exact:true}).click();
+    await page.getByRole("heading",{name:"Oyuncu karşılaştırma",exact:true}).waitFor();
+    await page.getByRole("rowheader",{name:"Hızlanma",exact:true}).waitFor();
+    await page.getByRole("rowheader",{name:"Gelişim potansiyeli",exact:true}).waitFor();
+    await page.getByRole("button",{name:"Maç Merkezi",exact:true}).click();
+    await page.locator(".stadium-strip").getByText(/seyirci · Simülasyon/).waitFor();
     await page.getByRole("button",{name:"Veritabanı",exact:true}).click();
     await page.getByText(/Paket kapsamı [1-9]/).waitFor();
 

@@ -77,14 +77,8 @@ export function createRealCareer(
 
   const tiers=new Map(sourceClubs.map(club=>[club.id,leagues.find(x=>x.id===club.leagueId)?.tier??1]));
   const original=new Map(sourceDatabase().players.map(p=>[p.id,p]));
-  const players:Player[]=sourcePlayers.map((p,id)=>{
-    const age=ageAtSnapshot(p.birthDate);
-    return {
-      id,clubId:ids.get(p.clubId)!,name:p.name,age,position:p.position,
-      birthDate:p.birthDate,nationality:p.nationality,source:p.source,sourceId:p.id,
-      ...evaluatePlayer(age,p.position,tiers.get(p.clubId)??1,original.get(p.id)?.performance??p.performance)
-    };
-  });
+  const players:Player[]=sourcePlayers.map((p,id)=>scoutPlayer(
+    {...p,performance:original.get(p.id)?.performance??p.performance},id,ids.get(p.clubId)!,tiers.get(p.clubId)??1));
   const byClub=new Map<number,Player[]>();
   for(const p of players){
     const list=byClub.get(p.clubId)??[];list.push(p);byClub.set(p.clubId,list);
@@ -117,6 +111,12 @@ export function createRealCareer(
     sourceClubIds:sourceClubs.map(c=>c.id),
     sourcePlayerIds:sourcePlayers.map(p=>p.id)
   };
+}
+
+export function scoutPlayer(p:RealPlayer,id:number,clubId:number,tier:number):Player{
+  const age=ageAtSnapshot(p.birthDate);
+  return {id,clubId,name:p.name,age,position:p.position,birthDate:p.birthDate,
+    nationality:p.nationality,source:p.source,sourceId:p.id,...evaluatePlayer(age,p.position,tier,p.performance)};
 }
 
 function ageAtSnapshot(birthDate:string){

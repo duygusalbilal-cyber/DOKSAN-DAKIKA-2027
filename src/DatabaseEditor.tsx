@@ -1,3 +1,5 @@
+import {AttributeTable,ComparePlayers,PlayerEvidence} from "./CareerViews";
+import {scoutPlayer} from "./realCareer";
 import {useEffect,useState} from "react";
 import {
   emptyDatabase,readDatabase,writeDatabase,
@@ -12,6 +14,8 @@ export default function DatabaseEditor(){
   const [tab,setTab]=useState<Tab>("Ülkeler");
   const [form,setForm]=useState<Record<string,string>>({});
   const [edit,setEdit]=useState("");
+  const [profile,setProfile]=useState<string>();
+  const [comparison,setComparison]=useState(false);
   const [query,setQuery]=useState("");
   const [offset,setOffset]=useState(0);
   const [importMode,setImportMode]=useState("merge");
@@ -151,6 +155,12 @@ export default function DatabaseEditor(){
 
   const tabs:Tab[]=["Ülkeler","Ligler","Kulüpler","Futbolcular","Transferler"];
 
+  const profileIndex=profile===undefined?-1:d.players.findIndex(p=>p.id===profile);
+  const tiers=new Map(d.leagues.map(l=>[l.id,l.tier]));
+  const clubTiers=new Map(d.clubs.map(c=>[c.id,tiers.get(c.leagueId)??1]));
+  const evaluate=(player:Database["players"][number],i:number)=>scoutPlayer(player,i,-1,clubTiers.get(player.clubId)??1);
+  const selectedPlayer=profileIndex<0?undefined:evaluate(d.players[profileIndex],profileIndex);
+
   const rows = tab==="Ülkeler"?d.countries:
     tab==="Ligler"?d.leagues:
     tab==="Kulüpler"?d.clubs:
@@ -271,7 +281,7 @@ export default function DatabaseEditor(){
       ).slice(offset,offset+100).map(x=>
         <div className="db-row" key={x.id}>
           <div>
-            <b>{x.name}</b>
+            {"clubId" in x?<button className="text-button" onClick={()=>{setComparison(false);setProfile(x.id);}}>{x.name}</button>:<b>{x.name}</b>}
             {"clubId" in x&&typeof x.clubId==="string"&&<small>{clubName(x.clubId)}</small>}
           </div>
           <button disabled={busy} onClick={()=>{
@@ -301,5 +311,16 @@ export default function DatabaseEditor(){
         <button disabled={offset+100>=(tab==="Transferler"?d.transfers.filter(t=>(d.players.find(p=>p.id===t.playerId)?.name??"").toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr"))).length:rows.filter(row=>row.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr"))).length)} onClick={()=>setOffset(offset+100)}>Sonraki</button>
       </div>
     </div>
+    {selectedPlayer&&<div className="profile-overlay" onClick={()=>setProfile(undefined)}>
+      <section role="dialog" aria-modal="true" aria-label={selectedPlayer.name} className="panel profile"
+        onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape")setProfile(undefined);}}>
+        <button autoFocus onClick={()=>setProfile(undefined)}>Kapat</button>
+        {comparison?<ComparePlayers players={d.players.map(evaluate)} initialId={selectedPlayer.id}/>:
+          <><h1>{selectedPlayer.name}</h1>
+          <p>{clubName(d.players[profileIndex].clubId)} · {selectedPlayer.position} · {selectedPlayer.age||"Yaş bilinmiyor"}</p>
+          <button onClick={()=>setComparison(true)}>Oyuncuyla karşılaştır</button>
+          <AttributeTable first={selectedPlayer}/><PlayerEvidence player={selectedPlayer}/></>}
+      </section>
+    </div>}
   </section>;
 }

@@ -117,7 +117,9 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
  const result=match?(match.home===c.clubId?match.hg!-match.ag!:match.ag!-match.hg!):0;
 
  const wages=squad.reduce((s,p)=>s+(m.contracts?.[p.id]?.wage??weeklyWage(p)),0), staffWages=Object.values(m.staff??{}).reduce((sum,level)=>sum+(level??0)*1500,0), gate=match?.home===c.clubId?matchVenue(c,match,m.fans).gate:0;
- const tvRate=c.players.some(p=>p.clubId===c.clubId&&p.ratingVersion)?Math.round(15000+wages*.82):25000;
+ const strength=squad.map(p=>p.ability).sort((a,b)=>b-a).slice(0,11);
+ const sportingLevel=strength.reduce((sum,value)=>sum+value,0)/Math.max(1,strength.length);
+ const tvRate=squad.some(p=>p.ratingVersion)?Math.round(12000*2**((sportingLevel-52)/7.2)):25000;
  const broadcast=match?tvRate:0, prize=match&&result>0?Math.round(tvRate*.38):0, income=gate+broadcast+prize+(m.sponsor??0);
  const clamp=(value:number)=>Math.max(0,Math.min(100,value));
 

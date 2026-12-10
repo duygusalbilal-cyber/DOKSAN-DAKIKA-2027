@@ -148,6 +148,16 @@ export function validateDatabase(value: unknown): Database {
     check(typeof p.nationality==="string", "Geçersiz milliyet");
     check(["KL","DF","OS","FV","?"].includes(p.position), "Geçersiz mevki");
     check(typeof p.source==="string", "Geçersiz kaynak");
+    if(p.performance!==undefined){
+      check(p.performance&&typeof p.performance==="object"&&!Array.isArray(p.performance),"Geçersiz performans verisi");
+      for(const [field,value] of Object.entries(p.performance)){
+        if(field==="sources"){
+          check(Array.isArray(value)&&value.every(url=>typeof url==="string"),"Geçersiz performans kaynağı");
+        }else{
+          check(typeof value==="number"&&Number.isFinite(value)&&value>=0,"Geçersiz performans istatistiği");
+        }
+      }
+    }
   }
 
   for (const t of d.transfers) {

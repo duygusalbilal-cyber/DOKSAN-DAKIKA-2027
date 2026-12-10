@@ -67,7 +67,7 @@ for r in rows('match_goal'):
 for r in rows('top_scorer'):
  qid=s(r['player_qid'])
  if qid in wanted and season_start(r['season'])==2026 and isinstance(r['goals'],int):
-  key=(qid,r['competition']); goals[key]=max(goals[key],r['goals'])
+  scorer_key=(qid,r['competition']); goals[scorer_key]=max(goals[scorer_key],r['goals'])
 sources=defaultdict(list)
 for r in rows('stat_source'):
  qid=s(r['player_qid']); lang=s(r['source_lang']); revision=r['source_revid']

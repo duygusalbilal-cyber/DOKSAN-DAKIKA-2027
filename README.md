@@ -16,6 +16,12 @@ Paket yalnızca repodaki Parquet dosyalarından üretilir. Dönüştürme sıras
 
 Kaynakta bulunmayan futbolcu özellikleri, finans, oyun içi transferler ve akademi oyuncuları simülasyon verisidir. Paket doğrulanmış bir gerçek transfer geçmişi içermez.
 
+## Stadium Edition
+
+Paketli kadrolar 8 Aralık 2026 anlık görüntüsünü korur. Performans girdileri 10 Aralık 2026 tarihli OpenFootballBase Data 1.46.1 sürümünden gelir. Girdiler sabit SHA-256 özetleriyle doğrulanır ve mümkün olduğunda Wikidata oyuncu kimliğiyle eşleştirilir. Maç kadroları, kaynakta dakika bulunan maçlarla sınırlıdır. Yıllık takvimle oynanan ligler için 2026 verisi kullanılır.
+
+Sezon, kariyer ve kaynakta verilen piyasa tahmini profilde ayrı gösterilir. Bütün 1–99 güç, potansiyel ve teknik özellik puanları oyun modelinin değerlendirmesidir. Özellikle hız, zayıf ayak ve duran top becerileri için veri paketi doğrudan saha ölçümü içermez. Güvenilir bireysel gözlem azaldığında model aynı yaş, mevki ve lig bağlamındaki profillere aynı tahmini verebilir. Kapsam ölçümleri web artefaktındaki `football-coverage.json` dosyasına yazılır.
+
 ## Derleme ve doğrulama
 
 `DD27 Build and Test` iş akışı bağımlılıkları kilit dosyasından yükler, futbol verisini dönüştürür, Vitest ve TypeScript kontrollerini çalıştırır. Ardından web paketi ve Windows EXE üretilir. İş akışı web uygulamasını çevrimdışı açar ve paketlenmiş Windows penceresinin açıldığını doğrular.
