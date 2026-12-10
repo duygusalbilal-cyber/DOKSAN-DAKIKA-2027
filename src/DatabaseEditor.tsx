@@ -254,7 +254,7 @@ export default function DatabaseEditor(){
         <div className="db-row" key={x.id}>
           <div>
             <b>{x.name}</b>
-            {"clubId" in x&&<small>{clubName(x.clubId)}</small>}
+            {"clubId" in x&&typeof x.clubId==="string"&&<small>{clubName(x.clubId)}</small>}
           </div>
           <button disabled={busy} onClick={()=>{
             setEdit(x.id);
