@@ -144,6 +144,7 @@ ratings_coverage=dict(snapshot=rating_meta['generated_at'],release=rating_meta['
                        for player in out['players']))
 coverage=dict(snapshot=meta['generated_at'],counts=counts,duplicateSourceIdentities=duplicate_players,ratings=ratings_coverage,shirtNumbers=sum('shirtNumber' in p for p in out['players']),
               leaguesWithoutGoalkeeper=sum(bool(item['noGoalkeeper']) for item in report),
+              turkey=[{k:item[k] for k in ('league','name','clubs','playable')} for item in report if item['country']=='TUR'],
               leagues=report)
 payload=json.dumps(out,ensure_ascii=False,separators=(',',':'),allow_nan=False)
 (root/'src'/'bundledFootball.ts').write_text(

@@ -46,6 +46,12 @@ function App(){
   const [page,setPage]=useState("Merkez");
   const [status,setStatus]=useState("");
   const [light,setLight]=useState(()=>{try{return localStorage.getItem("dd27-theme")==="light";}catch{return false;}});
+  const [transferNotice,setTransferNotice]=useState<string>();
+  useEffect(()=>{
+    if(!transferNotice)return;
+    const timer=window.setTimeout(()=>setTransferNotice(undefined),5000);
+    return ()=>window.clearTimeout(timer);
+  },[transferNotice]);
   const [celebration,setCelebration]=useState(false);
   const [busy,setBusy]=useState(false);
 
@@ -75,6 +81,10 @@ function App(){
     try{
       const saved=await saveCareer(c,newSlot?undefined:slot);
       setSlot(saved);
+      const newest=management(saved.career).transferHistory?.[0];
+      const previous=career?management(career).transferHistory?.[0]:undefined;
+      if(!newSlot&&newest&&(newest.to===saved.career.clubId||newest.from===saved.career.clubId)&&
+        JSON.stringify(newest)!==JSON.stringify(previous))setTransferNotice(`${newest.player} · ${newest.kind}`);
       setCareer(saved.career);
       setStatus("Kariyer kaydedildi.");
       return true;
@@ -310,6 +320,7 @@ function App(){
         </p>
       </section>}
     </main>
+    {transferNotice&&<aside role="status" className="transfer-toast"><small>TRANSFER DUYURUSU</small><b>{transferNotice}</b></aside>}
     {celebration&&<div className="profile-overlay"><section className="panel profile cup-celebration" role="dialog" aria-modal="true" aria-label="Şampiyonluk kutlaması">
       <div aria-hidden="true" className="cup-award">★</div><h1>{club.name} şampiyon</h1>
       {c.seasonArchive?.at(-1)?.champions.filter(winner=>winner.clubId===c.clubId).map(winner=><p key={winner.competition}>{winner.competition}</p>)}

@@ -1,3 +1,5 @@
+import {plans} from "./matchTactics";
+import type {Plan} from "./matchTactics";
 import {marketValue,rating} from "./playerRatings";
 import type {PerformanceEvidence} from "./playerRatings";
 import type {MatchSummary} from "./liveMatch";
@@ -36,6 +38,8 @@ export interface Club {
   stadium?: string;
   president?: string;
   stadiumCapacity?: number;
+  coachPlan?: Plan;
+  coachSince?: number;
 }
 
 export interface Match {
@@ -50,6 +54,7 @@ export interface Match {
 
 export interface Career {
   version: 1;
+  shirtDataVersion?: 1;
   manager: string;
   clubId: number;
   season: number;
@@ -84,6 +89,7 @@ export interface SeasonResult {
   champions:{competition:string;clubId:number}[];
   leaders:SeasonPlayerStats[];
   awards?:{title:string;playerId:number}[];
+  coachingChanges?:number[];
   fixtures:Match[][];
 }
 
@@ -397,7 +403,16 @@ export function nextSeason(c:Career):Career {
  const award=(title:string,eligible:SeasonPlayerStats|undefined)=>eligible?[{title,playerId:eligible.playerId}]:[];
  const awards=[...award("Gol kralı",leaders.find(row=>row.goals>0)),
    ...award("Asist kralı",leaders.slice().sort((a,b)=>b.assists-a.assists).find(row=>row.assists>0))];
- const clubs=c.clubs.map(club=>placement.has(club.id)?{...club,leagueId:placement.get(club.id)}:club);
+ const coachingChanges:number[]=[];
+ const tables=new Map((c.leagues??[{id:""}]).map(league=>[league.id,standings(c,league.id||undefined)]));
+ const clubs=c.clubs.map(club=>{
+   const table=tables.get(club.leagueId??"")??[];
+   const position=table.findIndex(row=>row.id===club.id);
+   const change=club.id!==c.clubId&&position>=0&&position>=table.length-3;
+   if(change)coachingChanges.push(club.id);
+   const coachPlan=change?plans[(plans.indexOf(club.coachPlan??"Dengeli")+1)%plans.length]:club.coachPlan;
+   return {...club,leagueId:placement.get(club.id)??club.leagueId,coachPlan,coachSince:change?c.season+1:club.coachSince};
+ });
   return {
     ...c,season:c.season+1,week:0,clubs,tournaments:undefined,
     players:c.players.map(p=>{
@@ -410,6 +425,6 @@ export function nextSeason(c:Career):Career {
       return p.ratingVersion?{...player,value:marketValue(player)}:player;
     }),
     fixtures:c.leagues?leagueFixtures(clubs):schedule(clubs.map(x=>x.id)),
-    seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders,awards,fixtures:c.fixtures}]
+    seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders,awards,coachingChanges,fixtures:c.fixtures}]
   };
 }

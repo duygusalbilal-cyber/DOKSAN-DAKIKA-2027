@@ -21,7 +21,7 @@ export function formationPoints(rows:number[],side:Team):Point[]{
 
 export function moveFrame(previous:PitchFrame|undefined, entries:[Entry[],Entry[]], shapes:[Point[],Point[]],
                           plans:[Plan,Plan], possession:Team, random:()=>number):PitchFrame {
- const lastBall=previous?.ball??[50,50];
+ const lastBall:Point=previous?.action==="Gol"?[50,50]:previous?.ball??[50,50];
  const previousPositions=new Map(previous?.players.map(p=>[p.id,p.point]));
  const opposing=previous?.players??[];
  const players:PitchPlayer[]=entries.flatMap((team,index)=>team.map(({player,slot})=>{
@@ -70,7 +70,7 @@ export function moveFrame(previous:PitchFrame|undefined, entries:[Entry[],Entry[
    return {p,score};
  }).sort((a,b)=>b.score-a.score);
  const receiver=targets[0]?.p;
- const defensiveLine=defense.map(p=>sign*p.point[0]).sort((a,b)=>b-a)[0];
+ const defensiveLine=players.filter(p=>p.side!==possession).map(p=>sign*p.point[0]).sort((a,b)=>b-a)[1];
  const offside=receiver&&(action==="Ara pası"||action==="Uzun top")&&defensiveLine!==undefined&&
    sign*receiver.point[0]>Math.max(defensiveLine,sign*origin[0],sign*50)+2;
  if(offside)return {players,ball:receiver.point,side:possession,action:"Ofsayt",actor:receiver.id,target:receiver.id,from:origin,to:receiver.point};

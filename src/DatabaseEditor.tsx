@@ -173,6 +173,7 @@ export default function DatabaseEditor(){
       <p>2026/2027 · Yerel revizyon {d.revision??0}</p>
       <p>Paket kapsamı {footballCoverage.counts.countries} ülke · {footballCoverage.counts.leagues} lig · {footballCoverage.counts.clubs} kulüp · {footballCoverage.counts.players} futbolcu</p>
       <p>Oyuncu değerlendirmesi · Güncel sezon verisi {footballCoverage.ratings.current} · Kariyer verisi {footballCoverage.ratings.career} · Kadro anlık görüntüsü dışında bireysel performans yok {footballCoverage.ratings.noCurrentOrCareer}</p>
+      <p>Kaynak forma numarası: {footballCoverage.shirtNumbers} · Türkiye: {footballCoverage.turkey.filter(l=>l.playable).map(l=>l.name).join(", ")||"Oynanabilir lig yok"}</p>
       <p>Birden fazla kulüpte görülen kaynak kimliği {footballCoverage.duplicateSourceIdentities} · Kalecisiz kadro bulunan lig {footballCoverage.leaguesWithoutGoalkeeper}</p>
       <p>Paket doğrulanmış bir gerçek transfer geçmişi içermiyor. Kaynak OpenFootballBase, Wikipedia (CC BY-SA 4.0) ve Wikidata (CC0).</p>
       <p className="muted">API gerektirmez. Kaynaklari doğrulanmış

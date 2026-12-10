@@ -94,6 +94,7 @@ export function createRealCareer(
 
   return {
     version:1,
+    shirtDataVersion:1,
     manager:manager.trim(),
     clubId:selected,
     season:2026,
@@ -127,7 +128,7 @@ function ageAtSnapshot(birthDate:string){
 
 export function migrateCareerRatings(career:Career,database=sourceDatabase()):Career{
   const real=career as Partial<RealCareer>;
-  if(real.databaseMode!=="real")return career;
+  if(real.databaseMode!=="real"||(career.shirtDataVersion===1&&career.players.every(p=>p.ratingVersion||p.simulated)))return career;
   const source=new Map(database.players.map(p=>[p.id,p]));
   const clubs=new Map(database.clubs.map(c=>[c.id,c]));
   const tiers=new Map(database.leagues.map(l=>[l.id,l.tier]));
@@ -146,7 +147,7 @@ export function migrateCareerRatings(career:Career,database=sourceDatabase()):Ca
       nationality:p.nationality||found?.nationality,source:p.source||found?.source};
     return {...upgraded,value:marketValue(upgraded)};
   };
-  let changed=false;
+  let changed=career.shirtDataVersion!==1;
   const players=career.players.map(p=>{
     if(p.simulated)return p;
     const id=p.sourceId??real.sourcePlayerIds?.[p.id];
@@ -161,5 +162,5 @@ export function migrateCareerRatings(career:Career,database=sourceDatabase()):Ca
     const leagueId=(found?clubs.get(found.clubId)?.leagueId:undefined)??career.clubs.find(c=>c.id===p.clubId)?.leagueId;
     return {...updated(p,found,(leagueId?tiers.get(leagueId):undefined)??1),shirtNumber};
   });
-  return changed?{...career,players}:career;
+  return changed?{...career,players,shirtDataVersion:1}:career;
 }

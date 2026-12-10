@@ -22,6 +22,14 @@ Paketli kadrolar 8 Aralık 2026 anlık görüntüsünü korur. Performans girdil
 
 Sezon, kariyer ve kaynakta verilen piyasa tahmini profilde ayrı gösterilir. Bütün 1–99 güç, potansiyel ve teknik özellik puanları oyun modelinin değerlendirmesidir. Özellikle hız, zayıf ayak ve duran top becerileri için veri paketi doğrudan saha ölçümü içermez. Güvenilir bireysel gözlem azaldığında model aynı yaş, mevki ve lig bağlamındaki profillere aynı tahmini verebilir. Kapsam ölçümleri web artefaktındaki `football-coverage.json` dosyasına yazılır.
 
+## Ultra Realism Edition
+
+Maç yayınında saha koordinatları, pas hedefi ve top konumu aynı simülasyon durumundan alınır. Oyun, her oynanan dakikada taktik, pres, mevki ve konuma göre 2D hedefleri yeniler. Görsel geçişler motorun hesapladığı hedefleri izler. Duran toplar ve ek süre oyun içi kurallara göre işlenir. Takım renklerinden türetilen formalar ve armalar temsilidir. Kaynakta bulunmayan forma numarası ve baskın ayak boş bırakılır.
+
+Seyirci, top ve düdük efektleri yerel Web Audio ile sentezlenir. Özgün sentez için ağ erişimi veya ses kaydı gerekmez. Transfer ve kulüp yönetimi ekranlarındaki sözleşme maddeleri, taksitler, primler ve tesis giderleri kariyer bütçesine işlenir.
+
+Avrupa kupaları mevcut oynanabilir liglerin sıralamalarından oluşturulan oyun içi eleme turnuvalarıdır. Kaynak paket Türkiye’den Süper Lig kadrolarını kapsar. Açık fikstür kaynakları tek başına alt liglerdeki oyuncu kadrolarını doğrulamaya yetmediğinden eksik liglere kurgusal gerçek oyuncular eklenmez.
+
 ## Derleme ve doğrulama
 
 `DD27 Build and Test` iş akışı bağımlılıkları kilit dosyasından yükler, futbol verisini dönüştürür, Vitest ve TypeScript kontrollerini çalıştırır. Ardından web paketi ve Windows EXE üretilir. İş akışı web uygulamasını çevrimdışı açar ve paketlenmiş Windows penceresinin açıldığını doğrular.

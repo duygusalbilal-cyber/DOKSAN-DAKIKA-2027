@@ -47,7 +47,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
  const mg=management(c);
  const ids=[m.home,m.away];
  const own=m.home===c.clubId?0:m.away===c.clubId?1:-1;
- const playerStats=(id:number)=>n.players[id]={goals:0,assists:0,yellow:0,red:false,injured:false,...n.players[id]};
+ const playerStats=(id:number)=>n.players[id]=n.players[id]?{...n.players[id]}:{goals:0,assists:0,yellow:0,red:false,injured:false};
  const index=roster(c);
  const strategy=ids.map((_,side)=>{
    if(side===own){
@@ -57,7 +57,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      return plan;
    }
    const behind=s.score[1-side]-s.score[side];
-   const plan=s.minute>=54&&behind>0?"Gegenpress":s.minute>=63&&behind<0?"Kontratak":"Dengeli";
+   const plan=s.minute>=54&&behind>0?"Gegenpress":s.minute>=63&&behind<0?"Kontratak":c.clubs.find(club=>club.id===ids[side])?.coachPlan??"Dengeli";
    if(own>=0&&s.opponentPlan!==plan){
      n.opponentPlan=plan;
      if(s.minute>=54)n.events.unshift(`${n.minute}′ Rakip taktiğini değiştirdi: ${plan}.`);
@@ -69,7 +69,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
    const players=index.clubs.get(id)??[];
    const lineup=side===own?mg.lineup.map(id=>players.find(p=>p.id===id)):
      [...players.filter(p=>p.position==="KL").slice(0,1),...["DF","OS","FV"].flatMap(pos=>{
-       const count=Array.from({length:11},(_,slot)=>positionForSlot(formation[side],slot)).filter(p=>p===pos).length;
+       const count=Array.from({length:11},(_,slot)=>positionForSlot("4-4-2",slot)).filter(p=>p===pos).length;
        return players.filter(p=>p.position===pos).slice(0,count);
      })];
    const selected=new Set(lineup.map(p=>p?.id));
@@ -105,7 +105,8 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
  if(!venue){venue=matchVenue(c,m,own===0?mg.fans:undefined);index.venues.set(m.home,venue);}
  const edge=Math.max(.2,Math.min(.8,.5+venue.homeEdge+(units[0].control-units[1].control+ownEdge*(leadership+(mg.morale-70)/7))/160+ownEdge*(press-50)/500));
  const retention=s.pitch?.carrier!==undefined?(s.side===0?.08:-.08):0;
- const side:Side=rng()<Math.max(.12,Math.min(.88,edge+retention+(strategy[0].press-strategy[1].press)/420))?0:1;
+ const restart=s.pitch?.action==="Ofsayt"||s.pitch?.action==="Gol"?s.pitch.side:undefined;
+ const side:Side=restart??(rng()<Math.max(.12,Math.min(.88,edge+retention+(strategy[0].press-strategy[1].press)/420))?0:1);
  const other:Side=side===0?1:0;
  const shape=[formationPoints(formations[formation[0]]??formations["4-4-2"],0),
    formationPoints(formations[formation[1]]??formations["4-4-2"],1)] as const;

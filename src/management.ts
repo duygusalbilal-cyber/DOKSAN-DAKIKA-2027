@@ -269,9 +269,11 @@ export function sell(c:ManagedCareer,id:number){
    .sort((a,b)=>b.budget-a.budget)[0];
  if(!buyer)throw Error("Bütçesi yeterli alıcı bulunamadı.");
  const contracts={...m.contracts}; delete contracts[id];
+ const releaseClauses={...m.releaseClauses};delete releaseClauses[id];
+ const goalBonuses={...m.goalBonuses};delete goalBonuses[id];
  const next={...c,players:c.players.map(player=>player.id===id?{...player,clubId:buyer.id,shirtNumber:undefined}:player),
    clubs:c.clubs.map(club=>({...club,budget:club.budget+(club.id===buyer.id?-fee:club.id===c.clubId?fee:0)}))};
- return configure(next,{contracts,lineup:m.lineup.filter(player=>player!==id),listed:m.listed.filter(player=>player!==id),
+ return configure(next,{contracts,releaseClauses,goalBonuses,lineup:m.lineup.filter(player=>player!==id),listed:m.listed.filter(player=>player!==id),
    transferHistory:recordTransfer(c,p.id,p.name,c.clubId,buyer.id,fee,"Satış"),news:[`${p.name}, ${buyer.name} kulübüne satıldı.`,...m.news],
    ledger:[{label:`${p.name} satış geliri`,amount:fee},...m.ledger]});
 }
@@ -328,7 +330,7 @@ export function invest(c:ManagedCareer){
  const m=management(c), level=m.facilities??1;
  const cost=level*350000;
  const club=c.clubs.find(x=>x.id===c.clubId);
- if(!club||level>=5||club.budget<cost)throw Error("Tesis yatırımı yapılamıyor.");
+ if(!club||level>=5||club.budget-reserves(m,club.id)<cost)throw Error("Tesis yatırımı yapılamıyor.");
  const clubs=c.clubs.map(x=>x.id===club.id?{...x,budget:x.budget-cost}:x);
  return configure({...c,clubs},{facilities:level+1,ledger:[{label:"Altyapı tesis yatırımı",amount:-cost},...m.ledger]});
 }

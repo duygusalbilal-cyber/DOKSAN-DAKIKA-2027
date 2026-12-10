@@ -164,6 +164,7 @@ export function SeasonView({c,onClub,onPlayer}:{c:Career;onClub:(id:number)=>voi
    {(c.seasonArchive??[]).slice().reverse().map(archive=><details key={archive.season}>
      <summary>{archive.season}/{archive.season+1}</summary>
      {archive.awards?.map(award=><p key={award.title}>{award.title} · <button className="text-button" onClick={()=>onPlayer(award.playerId)}>{c.players.find(x=>x.id===award.playerId)?.name??"Futbolcu"}</button></p>)}
+     {!!archive.coachingChanges?.length&&<p>Teknik direktör değişikliği: {archive.coachingChanges.map(id=>c.clubs.find(club=>club.id===id)?.name).filter(Boolean).join(", ")}</p>}
      {archive.champions.map(winner=><p key={winner.competition}>{winner.competition} · <button className="text-button" onClick={()=>onClub(winner.clubId)}>{c.clubs.find(x=>x.id===winner.clubId)?.name}</button></p>)}
    </details>)}
  </section>;
