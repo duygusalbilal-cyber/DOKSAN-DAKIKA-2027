@@ -1,3 +1,5 @@
+import CyberTactics from "./CyberTactics";
+import "./cyber.css";
 import MatchCentre from "./MatchCentre";
 import ManagementPanel from "./ManagementPanel";
 import {advance} from "./management";
@@ -128,7 +130,8 @@ function App(){
         </div>
       </header>
       <div className="status" role="status">{status}</div>
-      {["Taktik","Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={commit} busy={busy}/>}
+      {page==="Taktik"&&<CyberTactics c={c} commit={commit} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
+      {["Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={commit} busy={busy}/>}
       {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
