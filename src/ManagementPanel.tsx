@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {academyIntake,buy,configure,exerciseOption,invest,listForTransfer,management,promoteAcademy,renew,sell,transferWindow} from "./management";
-import type {ManagedCareer} from "./management";
+import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,sell,staffRoles,transferWindow} from "./management";
+import type {ManagedCareer,StaffRole} from "./management";
 
 const money=(value:number)=>value.toLocaleString("tr-TR")+" €";
 
@@ -50,7 +50,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       <label>Sözleşme yılı<input type="number" min="1" max="5" value={years} onChange={e=>setYears(+e.target.value)}/></label>
     </div>
     {observed&&<section className="scout-report"><h2>{observed.name} · Gözlemci raporu</h2>
-      <p>Mevki {observed.position} · Yetenek {observed.ability} · Potansiyel {observed.potential} · Tahmini değer {money(observed.value)}</p>
+      <p>Mevki {observed.position} · Yetenek {observed.ability} · Tahmini potansiyel {Math.max(observed.ability,observed.potential-6+(m.staff?.scout??0)*2)}–{Math.min(99,observed.potential+6-(m.staff?.scout??0)*2)} · Tahmini değer {money(observed.value)}</p>
       <p>Oyuncu {observed.potential-observed.ability>=12?"gelişim potansiyeli yüksek":"mevcut performansa yakın bir gelişim profili gösteriyor"}.</p>
     </section>}
     <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kulüp</th><th>Mevki</th><th>Değer</th><th>İşlem</th></tr></thead>
@@ -74,6 +74,11 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
   {page==="Finans"&&<>
     <p>Bakiye {money(c.clubs.find(x=>x.id===c.clubId)!.budget)} · Haftalık sponsor {money(m.sponsor??0)} · Oyun içi simülasyon</p>
     <button disabled={busy||!!m.sponsor} onClick={()=>apply(()=>configure(c,{sponsor:35000}))}>Simülasyon sponsoru ile anlaş</button>
+    <h2>Teknik ekip</h2>
+    {(Object.keys(staffRoles) as StaffRole[]).map(role=><div className="match" key={role}>
+      <span>{staffRoles[role]} · Seviye {m.staff?.[role]??0}/3 · {money((m.staff?.[role]??0)*1500)}/hafta</span>
+      <button disabled={busy||(m.staff?.[role]??0)>=3} onClick={()=>apply(()=>hireStaff(c,role))}>Seviyeyi artır · {money(((m.staff?.[role]??0)+1)*60000)}</button>
+    </div>)}
     <h2>Sözleşmeler</h2>{squad.map(p=><div className="match" key={p.id}>
       <span>{p.name} · {money(m.contracts?.[p.id]?.wage??p.ability*45)}/hafta · {m.contracts?.[p.id]?.until??"Belirlenmedi"}</span>
       <button disabled={busy||!!m.loans?.[p.id]} onClick={()=>apply(()=>renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??p.ability*45)*1.1),3))}>3 yıl uzat</button>
@@ -86,7 +91,10 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
     {(m.academy??[]).map(p=><div className="match" key={p.id}><span>{p.name} · {p.age} yaş · {p.position} · Yetenek {p.ability} · Potansiyel {p.potential}</span>
       <button disabled={busy} onClick={()=>apply(()=>promoteAcademy(c,p.id))}>A takıma al ve sözleşme imzala</button></div>)}
   </>}
-  {page==="Haberler"&&<>{m.news.length?m.news.map((item,i)=><p key={i}>{item}</p>):<p>Henüz haber yok.</p>}</>}
+  {page==="Haberler"&&<>
+    {m.unemployed&&<><h2>İş teklifleri</h2>{m.jobOffers?.map(id=>
+      <div className="match" key={id}><span>{name(id)}</span><button disabled={busy} onClick={()=>apply(()=>acceptJob(c,id))}>İşi kabul et</button></div>)}</>}
+    {m.news.length?m.news.map((item,i)=><p key={i}>{item}</p>):<p>Henüz haber yok.</p>}</>}
   <p role="alert">{error}</p>
  </section>;
 }

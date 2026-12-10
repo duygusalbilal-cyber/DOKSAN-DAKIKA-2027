@@ -41,6 +41,21 @@ export function validateCareer(value: unknown): Career {
         throw Error("Geçersiz maç kaydı.");
     }
   });
+  const managed = c as Career & {management?: Record<string,unknown>};
+  const options = managed.management;
+  if (options!==undefined && (!options || !Array.isArray(options.lineup) ||
+      !Array.isArray(options.news) || !Array.isArray(options.ledger) ||
+      typeof options.formation!=="string" || typeof options.fitness!=="object" || !options.fitness ||
+      !Number.isFinite(options.tempo) || !Number.isFinite(options.press) || !Number.isFinite(options.morale)))
+    throw Error("Geçersiz yönetim kaydı.");
+  if (c.leagues!==undefined && (!Array.isArray(c.leagues) || c.leagues.some(league=>
+      !league || typeof league.id!=="string" || typeof league.name!=="string" ||
+      typeof league.countryId!=="string" || !Number.isInteger(league.tier))))
+    throw Error("Geçersiz lig kaydı.");
+  if (c.seasonArchive!==undefined && (!Array.isArray(c.seasonArchive) || c.seasonArchive.some(season=>
+      !season || !Number.isInteger(season.season) || !Array.isArray(season.champions) ||
+      !Array.isArray(season.leaders) || !Array.isArray(season.fixtures))))
+    throw Error("Geçersiz sezon arşivi.");
   return c;
 }
 

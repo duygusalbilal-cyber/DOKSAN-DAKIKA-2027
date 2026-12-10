@@ -1,3 +1,4 @@
+import bundledFootball,{footballCoverage} from "./bundledFootball";
 import {describe,it,expect} from "vitest";
 import {
   emptyDatabase,validateDatabase,applyTransfer,mergeDatabases
@@ -22,6 +23,18 @@ describe("DD27 Database",()=>{
     return d;
   }
 
+  it("ships source-backed leagues with full squads and a goalkeeper per club",()=>{
+    const d=validateDatabase(bundledFootball);
+    const counts=new Map<string,{total:number;keeper:boolean}>();
+    for(const p of d.players){
+      const tally=counts.get(p.clubId)??{total:0,keeper:false};
+      tally.total++;tally.keeper||=p.position==="KL";
+      counts.set(p.clubId,tally);
+    }
+    expect(d.leagues.length).toBeGreaterThan(0);
+    expect(d.players).toHaveLength(footballCoverage.counts.players);
+    expect(d.clubs.every(club=>(counts.get(club.id)?.total??0)>=11&&counts.get(club.id)?.keeper)).toBe(true);
+  });
   it("accepts an empty database",()=>{
     expect(validateDatabase(emptyDatabase()).version).toBe(1);
   });

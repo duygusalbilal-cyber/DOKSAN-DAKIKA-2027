@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {newCareer,playWeek,standings,nextSeason} from "./engine";
+import {newCareer,playWeek,standings,nextSeason,extendCompetitions} from "./engine";
 
 describe("DD27 simulation",()=>{
   it("creates 18 clubs and 450 players",()=>{
@@ -39,5 +39,20 @@ describe("DD27 simulation",()=>{
     const next=nextSeason(c);
     expect(next.season).toBe(2027);
     expect(next.week).toBe(0);
+  });
+  it("completes a knockout bracket without adding cup points to the league",()=>{
+    let c=newCareer("Test",0);
+    const points=standings(c)[0].pts;
+    c={...c,fixtures:[]};
+    c=extendCompetitions(c);
+    for(let round=0;round<6&&c.week<c.fixtures.length;round++){
+      const index=c.week;
+      c=extendCompetitions({...c,week:index+1,fixtures:c.fixtures.map((matches,i)=>i!==index?matches:
+        matches.map(match=>({...match,hg:1,ag:0,winner:match.home})))});
+    }
+    expect(c.tournaments?.every(t=>t.winner!==undefined)).toBe(true);
+    expect(c.week).toBe(c.fixtures.length);
+    expect(standings(c)[0].pts).toBe(points);
+    expect(nextSeason(c).seasonArchive?.[0].champions.some(winner=>winner.competition==="Ulusal Kupa")).toBe(true);
   });
 });

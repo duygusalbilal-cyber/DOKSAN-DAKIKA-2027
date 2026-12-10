@@ -1,9 +1,10 @@
+import {simulatedAttributes} from './engine';
 import type {Career, Match} from './engine';
 import {management,positionForSlot} from './management';
 export type Side=0|1;
 export interface PlayerMatch { goals:number; assists:number; yellow:number; red:boolean; injured:boolean }
 export interface MatchEvent { minute:number; side:Side; player:number; assist?:number; kind:"goal"|"penalty"|"yellow"|"red"|"injury" }
-export type MatchSummary=Pick<Live,"players"|"timeline"|"fouls"|"xg"|"passes"|"shots"|"target"|"possession">;
+export type MatchSummary=Pick<Live,"players"|"minutes"|"timeline"|"fouls"|"xg"|"passes"|"shots"|"target"|"possession">;
 
 export interface Live {minute:number; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
 export function startLive():Live{return {minute:0,minutes:{},timeline:[],players:{},fouls:[0,0],score:[0,0],shots:[0,0],target:[0,0],possession:[0,0],xg:[0,0],passes:[0,0],ball:[50,50],side:0,events:[]}}
@@ -40,8 +41,10 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
    const role=side===own?mg.roles?.[slot]:undefined;
    const roleBonus=role==="Oyun kurucu"&&p.position==="OS"?3:role==="Bitirici"&&p.position==="FV"?3:role==="Markajcı"&&p.position==="DF"?3:0;
    const fit=side===own?(mg.fitness[p.id]??100):100;
-   const compatibility=side===own&&positionForSlot(mg.formation,slot)!==p.position?-5:0;
-   return sum+(p.ability+roleBonus+compatibility)*(.7+.3*fit/100);
+   const desired=positionForSlot(mg.formation,slot);
+   const attribute=simulatedAttributes(p);
+   const compatibility=side===own&&desired!==p.position?(attribute.alternative.includes(desired)?-2:-6):0;
+   return sum+(p.ability*.7+(attribute.technical+attribute.physical+attribute.mental)*.1+roleBonus+compatibility)*(.7+.3*fit/100);
  },0)/11);
  const ownEdge=own===0?1:own===1?-1:0;
  const captain=own>=0&&squads[own].some(p=>p.id===mg.captain)?2:0;
@@ -100,8 +103,8 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
 }
 
 export function summary(live:Live):MatchSummary{
- const {players,timeline,fouls,xg,passes,shots,target,possession}=live;
- return {players,timeline,fouls,xg,passes,shots,target,possession};
+ const {players,minutes,timeline,fouls,xg,passes,shots,target,possession}=live;
+ return {players,minutes,timeline,fouls,xg,passes,shots,target,possession};
 }
 
 export function performance(stats:PlayerMatch|undefined,minutes:number){

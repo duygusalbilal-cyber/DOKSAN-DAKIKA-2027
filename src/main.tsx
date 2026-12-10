@@ -1,7 +1,7 @@
 import {Profile,SeasonView,SquadView} from "./CareerViews";
 import CyberTactics from "./CyberTactics";
 import "./cyber.css";
-import MatchCentre from "./MatchCentre";
+import MatchCentre,{readPendingMatch} from "./MatchCentre";
 import ManagementPanel from "./ManagementPanel";
 import {advance,settleSeason,management} from "./management";
 import RealCareerSetup from "./RealCareerSetup";
@@ -20,6 +20,7 @@ import type {CareerSlot} from "./storage";
 import "./style.css";
 
 const world=createWorld();
+const recoveryKey=(saved:CareerSlot)=>`dd27-match:${saved.id}:${saved.revision}`;
 const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
   style:"currency",currency:"EUR",maximumFractionDigits:0
 }).format(v);
@@ -43,7 +44,10 @@ function App(){
 
   useEffect(()=>{
     loadCareer().then(saved=>{
-      if(saved){setCareer(validateCareer(saved.career));setSlot(saved);}
+      if(saved){
+        setCareer(validateCareer(saved.career));setSlot(saved);
+        if(readPendingMatch(recoveryKey(saved))){setPage("Maç Merkezi");setInMatch(true);}
+      }
     }).catch(()=>setStatus("Kayıt okunamadı. Kariyer listesinden yedek açabilirsiniz."))
       .finally(()=>setLoading(false));
   },[]);
@@ -105,7 +109,8 @@ function App(){
           if(saved.id.startsWith("backup-")){
             if(!await commit(c,true))return;
           }else{setCareer(c);setSlot(saved);}
-          setPage("Merkez");setLibrary(null);
+          const recovering=!saved.id.startsWith("backup-")&&!!readPendingMatch(recoveryKey(saved));
+          setPage(recovering?"Maç Merkezi":"Merkez");setInMatch(recovering);setLibrary(null);
         }catch(e){setStatus(String(e));}
       }}>{saved.id.startsWith("backup-")?"Yeni kayıt olarak geri yükle":"Yükle"}</button>
       <button disabled={busy} onClick={()=>exportCareer(saved.career)}>Dışa aktar</button>
@@ -160,6 +165,7 @@ function App(){
   const squad=c.players.filter(p=>p.clubId===c.clubId);
   const current=c.fixtures[c.week]?.find(m=>
     m.home===c.clubId||m.away===c.clubId);
+  const competition=(id?:string)=>c.tournaments?.find(t=>t.id===id)?.name;
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
 
   return <div className="shell" style={{"--club-accent":club.color} as React.CSSProperties}>
@@ -169,7 +175,7 @@ function App(){
       <small>YÖNETİM MERKEZİ</small>
       {["Merkez","Kadro","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
-          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}>{p}</button>
+          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
       )}
       <button className="nav" disabled={busy||inMatch}
         onClick={()=>setRealSetup(true)}>
@@ -189,13 +195,13 @@ function App(){
             try{await backupCareer(c);setStatus("Kariyer yedeği oluşturuldu.");}
             catch{setStatus("Yedek oluşturulamadı.");}
           }}>Yedekle</button>
-          <button disabled={busy||inMatch} onClick={()=>{try{void commit(c.week===c.fixtures.length?settleSeason(nextSeason(c)):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
+          <button disabled={busy||inMatch||management(c).unemployed} onClick={()=>{try{void commit(c.week===c.fixtures.length?settleSeason(nextSeason(c)):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
         </div>
       </header>
       <div className="status" role="status">{status}</div>
       {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
       {["Antrenman","Transfer","Finans","Haberler","Altyapı"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
-      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch}/>}
+      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">
@@ -223,7 +229,7 @@ function App(){
           {c.week===0?<p>Henüz maç oynanmadı.</p>:
             c.fixtures[c.week-1].map(m=><div className="match" key={m.home}>
               <span>{name(m.home)}</span>
-              <b>{m.hg} - {m.ag}</b>
+              <b>{m.hg} - {m.ag}{m.winner!==undefined&&m.hg===m.ag?" (P) ":""}</b>
               <span>{name(m.away)}</span>
             </div>)}
         </section>
@@ -255,9 +261,9 @@ function App(){
             <span>Bay hafta</span>
           </div>;
           return <div className="match" key={i}>
-            <small>{i+1}. hafta</small>
+            <small>{i+1}. hafta {competition(m.competition)}</small>
             <span>{name(m.home)}</span>
-            <b>{m.hg===undefined?"—":`${m.hg} - ${m.ag}`}</b>
+            <b>{m.hg===undefined?"—":`${m.hg} - ${m.ag}`}{m.winner!==undefined&&m.hg===m.ag?` · ${name(m.winner)} penaltılarla`:""}</b>
             <span>{name(m.away)}</span>
           </div>;
         })}

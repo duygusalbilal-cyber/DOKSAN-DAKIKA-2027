@@ -38,6 +38,7 @@ export interface Match {
   ag?: number;
   report?: MatchSummary;
   competition?: string;
+  winner?: number;
 }
 
 export interface Career {
@@ -51,6 +52,7 @@ export interface Career {
   fixtures: Match[][];
   leagues?: CareerLeague[];
   seasonArchive?: SeasonResult[];
+  tournaments?: Tournament[];
 }
 
 export interface CareerLeague {
@@ -58,6 +60,15 @@ export interface CareerLeague {
   name:string;
   countryId:string;
   tier:number;
+}
+
+export interface Tournament {
+  id:string;
+  name:string;
+  teams:number[];
+  byes:number[];
+  winner?:number;
+  promotion?:{upper:string;lower:string;challenged:number};
 }
 
 export interface SeasonResult {
@@ -205,6 +216,29 @@ export function standings(c:Career,leagueId=c.clubs.find(club=>club.id===c.clubI
     a.name.localeCompare(b.name,"tr"));
 }
 
+export function simulatedAttributes(player:Player){
+  const rating=(adjustment:number)=>Math.max(1,Math.min(99,player.ability+adjustment));
+  const alternative:Record<string,string>={DF:"OS",OS:"DF / FV",FV:"OS"};
+  return {
+    technical:rating((player.id%9)-4+(player.position==="OS"?4:0)),
+    physical:rating((player.id%11)-5+(player.position==="DF"?3:0)),
+    mental:rating((player.id%7)-3+(player.position==="KL"?4:0)),
+    alternative:alternative[player.position]??"Belirlenmedi"
+  };
+}
+
+export function recentForm(c:Career,id:number){
+  let games=0,value=0;
+  for(let index=Math.min(c.week,c.fixtures.length)-1;index>=0&&games<5;index--){
+    const report=c.fixtures[index].find(m=>m.report?.minutes?.[id])?.report;
+    if(!report)continue;
+    const line=report.players[id];
+    value+=(line?.goals??0)*1.2+(line?.assists??0)*.7-(line?.red?1.5:0)+(report.minutes?.[id]??0)/180;
+    games++;
+  }
+  return games?Math.max(1,Math.min(10,6+value/games)):undefined;
+}
+
 export function leagueFixtures(clubs:Club[]):Match[][]{
   const groups=new Map<string,number[]>();
   for(const club of clubs){
@@ -232,6 +266,63 @@ export function seasonLeaders(fixtures:Match[][]){
   return [...totals.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists);
 }
 
+function promotionPairs(c:Career){
+ const pairs:{upper:CareerLeague;lower:CareerLeague}[]=[];
+ for(const upper of c.leagues??[]){
+   const upperGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier)??[];
+   const lowerGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier+1)??[];
+   if(upperGroups.length===1&&lowerGroups.length===1)pairs.push({upper,lower:lowerGroups[0]});
+ }
+ return pairs;
+}
+
+function createTournaments(c:Career):Tournament[]{
+ const countries=new Set(c.leagues?.map(league=>league.countryId)??["fictional"]);
+ const tournaments:Tournament[]=[];
+ for(const country of countries){
+   const teams=c.leagues?c.clubs.filter(club=>c.leagues?.some(l=>l.id===club.leagueId&&l.countryId===country)):c.clubs;
+   if(teams.length>=4)tournaments.push({id:"cup:national:"+country,name:country==="fictional"?"Ulusal Kupa":country+" Ulusal Kupası",teams:teams.map(x=>x.id),byes:[]});
+ }
+ const nations=[...countries].flatMap(country=>{
+   const top=c.leagues?.filter(league=>league.countryId===country&&league.tier===1)??[];
+   if(top.length!==1)return [];
+   const leader=standings(c,top[0].id)[0];
+   return leader?[leader.id]:[];
+ });
+ if(nations.length>=2)tournaments.push({id:"cup:international",name:"Uluslararası Kulüp Kupası",teams:nations,byes:[]});
+ for(const {upper,lower} of promotionPairs(c)){
+   const a=standings(c,upper.id),b=standings(c,lower.id);
+   if(a.length>=4&&b.length>=4)tournaments.push({
+     id:"cup:playoff:"+lower.id,name:lower.name+" Yükselme Play-off'u",
+     teams:[a[a.length-2].id,b[1].id,b[2].id],byes:[],promotion:{upper:upper.id,lower:lower.id,challenged:a[a.length-2].id}
+   });
+ }
+ return tournaments;
+}
+
+export function extendCompetitions(c:Career):Career{
+ if(c.week!==c.fixtures.length)return c;
+ const last=c.fixtures[c.week-1]??[];
+ let tournaments=c.tournaments??createTournaments(c);
+ const played=tournaments.find(x=>x.id===last[0]?.competition);
+ if(played){
+   const winners=last.map(match=>match.winner).filter((id):id is number=>id!==undefined);
+   if(winners.length!==last.length)throw Error("Eleme maçının galibi belirlenemedi.");
+   const teams=[...played.byes,...winners];
+   tournaments=tournaments.map(t=>t===played?{...t,teams,byes:[],winner:teams.length===1?teams[0]:undefined}:t);
+ }
+ const active=tournaments.find(t=>t.winner===undefined);
+ if(!active)return {...c,tournaments};
+ const count=active.teams.length;
+ const bracket=2**Math.ceil(Math.log2(count));
+ const byes=active.teams.slice(0,bracket-count);
+ const playing=active.teams.slice(byes.length);
+ const round:Match[]=Array.from({length:playing.length/2},(_,i)=>({
+   home:playing[i],away:playing[playing.length-i-1],competition:active.id
+ }));
+ return {...c,tournaments:tournaments.map(t=>t===active?{...t,byes}:t),fixtures:[...c.fixtures,round]};
+}
+
 export function nextSeason(c:Career):Career {
   if(c.week<c.fixtures.length)return c;
   const champions=(c.leagues??[{id:"fictional",name:"Türkiye Ulusal Ligi",countryId:"",tier:1}])
@@ -239,21 +330,27 @@ export function nextSeason(c:Career):Career {
       const champion=standings(c,c.leagues?league.id:undefined)[0];
       return champion?[{competition:league.name,clubId:champion.id}]:[];
     });
+  for(const tournament of c.tournaments??[]){
+    if(tournament.winner!==undefined&&!tournament.promotion)champions.push({competition:tournament.name,clubId:tournament.winner});
+  }
   const placement=new Map<number,string>();
-  for(const upper of c.leagues??[]){
-    const upperGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier)??[];
-    const lowerGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier+1)??[];
-    if(upperGroups.length!==1||lowerGroups.length!==1)continue;
-    const lower=lowerGroups[0];
+  for(const {upper,lower} of promotionPairs(c)){
     const upperTable=standings(c,upper.id),lowerTable=standings(c,lower.id);
     if(upperTable.length<3||lowerTable.length<3)continue;
     placement.set(upperTable[upperTable.length-1].id,lower.id);
     placement.set(lowerTable[0].id,upper.id);
   }
+  for(const tournament of c.tournaments??[]){
+    const rule=tournament.promotion;
+    if(rule&&tournament.winner!==undefined&&tournament.winner!==rule.challenged&&!placement.has(tournament.winner)&&!placement.has(rule.challenged)){
+      placement.set(tournament.winner,rule.upper);
+      placement.set(rule.challenged,rule.lower);
+    }
+  }
   const clubs=c.clubs.map(club=>placement.has(club.id)?{...club,leagueId:placement.get(club.id)}:club);
   return {
-    ...c,season:c.season+1,week:0,clubs,
-    players:c.players.map(p=>({...p,age:p.sourceId&&!p.birthDate?p.age:p.age+1})),
+    ...c,season:c.season+1,week:0,clubs,tournaments:undefined,
+    players:c.players.map(p=>({...p,age:p.age===0||p.retired?p.age:p.age+1})),
     fixtures:c.leagues?leagueFixtures(clubs):schedule(clubs.map(x=>x.id)),
     seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders:seasonLeaders(c.fixtures),fixtures:c.fixtures}]
   };

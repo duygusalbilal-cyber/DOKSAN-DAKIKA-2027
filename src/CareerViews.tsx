@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {seasonLeaders,standings} from "./engine";
+import {recentForm,seasonLeaders,simulatedAttributes,standings} from "./engine";
 import type {Career,Club,Player} from "./engine";
 import {management} from "./management";
 
@@ -30,6 +30,7 @@ export function SquadView({players,onPlayer}:{players:Player[];onPlayer:(id:numb
 export function Profile({c,player,club,close}:{c:Career;player?:Player;club?:Club;close:()=>void}){
  const m=management(c);
  const seasons=[{season:c.season,leaders:seasonLeaders(c.fixtures)},...(c.seasonArchive??[]).slice().reverse()];
+ const attributes=player?simulatedAttributes(player):undefined;
  const stats=player?seasons.map(season=>({season:season.season,line:season.leaders.find(x=>x.playerId===player.id)})):[];
  const marks=player?c.fixtures.flat().flatMap(match=>match.report?.timeline.filter(event=>event.player===player.id&&event.kind==="injury")??[]):[];
  return <div className="profile-overlay" onClick={close}>
@@ -43,13 +44,19 @@ export function Profile({c,player,club,close}:{c:Career;player?:Player;club?:Clu
        <dt>Milliyet ve mevki</dt><dd>{player.nationality||"Bilinmiyor"} · {player.position}</dd>
        {player.source&&<><dt>Futbol verisi kaynağı</dt><dd>{player.source}</dd></>}
        <dt>Yetenek / potansiyel</dt><dd>{player.ability} / {player.potential}</dd>
-       <dt>Teknik / fiziksel / zihinsel</dt><dd>{Math.min(99,player.ability+player.id%9-4)} / {Math.min(99,player.ability+player.id%11-5)} / {Math.min(99,player.ability+player.id%7-3)}</dd>
+       <dt>Teknik / fiziksel / zihinsel</dt><dd>{attributes?.technical} / {attributes?.physical} / {attributes?.mental}</dd>
+       <dt>Alternatif mevki</dt><dd>{attributes?.alternative} (simülasyon)</dd>
+       <dt>Son beş maç formu</dt><dd>{recentForm(c,player.id)?.toFixed(1)??"Henüz ölçülmedi"}</dd>
        <dt>Simülasyon değeri</dt><dd>{money(player.value)}</dd>
        {player.clubId===c.clubId&&<><dt>Kondisyon ve moral</dt><dd>{Math.round(m.fitness[player.id]??100)}% · {m.morale}/100</dd>
        <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??player.ability*45)}/hafta · {m.contracts?.[player.id]?.until??"Bitiş belirlenmedi"}</dd></>}
      </dl><p className="muted">Yetenek, özellikler, kondisyon, moral ve finans değerleri oyun içi simülasyondur.</p>
      <h2>Sezon istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist</p>)}
-     <p>Sezon içi canlı maç sakatlık kaydı {marks.length}</p>
+     <p>Sezon içi maç sakatlık kaydı {marks.length}</p>
+     <h2>Transfer geçmişi</h2>
+     {(m.transferHistory??[]).filter(item=>item.playerId===player.id).map((item,index)=><p key={index}>
+       {item.season} · {c.clubs.find(x=>x.id===item.from)?.name??"Serbest"} → {c.clubs.find(x=>x.id===item.to)?.name??"Serbest"} · {item.kind}
+     </p>)}
    </>}
    {club&&<dl><dt>Şehir</dt><dd>{club.city||"Bilinmiyor"}</dd><dt>Stadyum</dt><dd>{club.stadium||"Bilinmiyor"}</dd>
      <dt>Kapasite</dt><dd>{club.stadiumCapacity??"Bilinmiyor"}</dd><dt>Başkan</dt><dd>{club.president||"Bilinmiyor"}</dd>
@@ -68,6 +75,9 @@ export function SeasonView({c,onClub,onPlayer}:{c:Career;onClub:(id:number)=>voi
    <h2>Puan durumu</h2><ol>{standings(c,league||undefined).map(x=><li key={x.id}><button className="text-button" onClick={()=>onClub(x.id)}>{x.name}</button> · {x.pts} puan</li>)}</ol>
    <h2>Gol ve asist sıralaması</h2><select aria-label="Sıralama ölçütü" value={ranking} onChange={e=>setRanking(e.target.value)}><option value="goals">Gol</option><option value="assists">Asist</option></select>
    <ol>{leaders.slice(0,25).map(x=><li key={x.playerId}><button className="text-button" onClick={()=>onPlayer(x.playerId)}>{c.players.find(p=>p.id===x.playerId)?.name??"Futbolcu"}</button> · {x.goals} gol · {x.assists} asist</li>)}</ol>
+   {!!c.tournaments?.length&&<><h2>Kupalar ve play-off</h2>
+     <p className="muted">Kupa ve yükselme formatları oyun içi organizasyon kurallarıdır.</p>
+     {c.tournaments.map(t=><p key={t.id}>{t.name} · {t.winner===undefined?"Sürüyor":c.clubs.find(x=>x.id===t.winner)?.name}</p>)}</>}
    <h2>Şampiyonluk arşivi</h2>{!(c.seasonArchive??[]).length&&<p>Henüz tamamlanmış sezon yok.</p>}
    {(c.seasonArchive??[]).slice().reverse().map(archive=><details key={archive.season}>
      <summary>{archive.season}/{archive.season+1}</summary>
