@@ -60,6 +60,16 @@ async function verify(){
     await finish.click();
     await page.getByText("Hafta 3",{exact:false}).first().waitFor();
 
+    const stale=await context.newPage();
+    await stale.goto(url);
+    await stale.getByText("Hafta 3",{exact:false}).first().waitFor();
+    await page.getByRole("button",{name:"Kaydet",exact:true}).click();
+    await page.getByText("Kariyer kaydedildi.",{exact:true}).waitFor();
+    await page.waitForFunction(()=>[...document.querySelectorAll("button")].some(button=>button.textContent==="Kaydet"&&!button.disabled));
+    await stale.getByRole("button",{name:"Kaydet",exact:true}).click();
+    await stale.getByText(/Kayıt başka bir oturumda güncellendi/).waitFor();
+    await stale.close();
+
     await page.getByRole("button",{name:"Kariyer kayıtları",exact:true}).click();
     await page.getByRole("button",{name:"Yeni kariyer",exact:true}).click();
     await page.getByRole("button",{name:"Gerçek futbol kariyeri",exact:true}).click();

@@ -98,13 +98,14 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
 
  const m=management(c), squad=c.players.filter(p=>p.clubId===c.clubId);
  if(c.fixtures[c.week].some(x=>x.home===c.clubId||x.away===c.clubId))matchLineup(c);
+ const matchCareer={...c,management:m};
  const next:ManagedCareer={...c,week:c.week+1,fixtures:c.fixtures.map((round,index)=>index!==c.week?round:round.map(match=>{
    const own=match.home===c.clubId||match.away===c.clubId;
    const completed=simultaneous?.[match.home];
    if(!own&&completed)return finalScore(match,completed.score,completed.report,rng);
    if(own&&liveScore)return finalScore(match,liveScore,report,rng);
    let live=startLive();
-   for(let minute=0;minute<90;minute++)live=tick(live,c,match,own?m.tempo:50,own?m.press:50,rng);
+   for(let minute=0;minute<90;minute++)live=tick(live,matchCareer,match,own?m.tempo:50,own?m.press:50,rng);
    if(own){minutes=live.minutes;report=summary(live);}
    return finalScore(match,live.score,summary(live),rng);
  }))};

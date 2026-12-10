@@ -109,6 +109,7 @@ export async function saveCareer(career: Career, previous?: CareerSlot): Promise
           tx.abort();
           return;
         }
+        if(id==="active"&&revision===0)store.put(latest,"backup-legacy-active");
         store.put(id === "active" ? {...career,revision:slot.revision,savedAt:slot.updatedAt} : slot,id);
       };
       tx.oncomplete = () => resolve();

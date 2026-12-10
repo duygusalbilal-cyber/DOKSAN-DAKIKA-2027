@@ -18,9 +18,9 @@ export interface RealClub {
   leagueId: string;
   name: string;
   city: string;
-  stadıum: string;
+  stadium: string;
   president?: string;
-  stadıumCapacity?: number;
+  stadiumCapacity?: number;
   source?: string;
 }
 
@@ -128,10 +128,10 @@ export function validateDatabase(value: unknown): Database {
   }
 
   for (const c of d.clubs) {
-    check(c.stadıumCapacity===undefined||(Number.isInteger(c.stadıumCapacity)&&c.stadıumCapacity>0),"Geçersiz stadyum kapasitesi");
+    check(c.stadiumCapacity===undefined||(Number.isInteger(c.stadiumCapacity)&&c.stadiumCapacity>0),"Geçersiz stadyum kapasitesi");
     check(text(c.name), "Kulüp adı eksik");
     check(leagues.has(c.leagueId), "Kulüp ligi bulunamadı");
-    check(typeof c.city==="string" && typeof c.stadıum==="string",
+    check(typeof c.city==="string" && typeof c.stadium==="string",
       "Geçersiz kulüp bilgisi");
   }
 
@@ -196,7 +196,9 @@ export async function readDatabase(): Promise<Database> {
         .objectStore("data").get("master");
       r.onsuccess=()=>{
         try {
-          resolve(r.result ? validateDatabase(r.result) : validateDatabase(bundledFootball));
+          const stored=r.result as Database|undefined;
+          const useStored=stored&&(stored.revision!==undefined||stored.clubs?.length);
+          resolve(validateDatabase(useStored?stored:bundledFootball));
         } catch(e) { reject(e); }
       };
       r.onerror=()=>reject(r.error);
@@ -235,7 +237,7 @@ export async function writeDatabase(d: Database,expected=d.revision??0):Promise<
         store.put(next,"master");
       };
       tx.oncomplete=()=>resolve();
-      tx.onabort=()=>reject(conflict?Error("Veritabanı başka bir otürümda değişti. Editörü yeniden açın."):tx.error);
+      tx.onabort=()=>reject(conflict?Error("Veritabanı başka bir oturumda değişti. Editörü yeniden açın."):tx.error);
     });
     return next;
   } finally { db.close(); }

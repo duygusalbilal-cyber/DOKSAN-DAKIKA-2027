@@ -32,9 +32,10 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const match=c.fixtures[c.week]?.find(m=>m.home===c.clubId||m.away===c.clubId);
  const name=(id:number)=>c.clubs.find(x=>x.id===id)?.name??'';
  useEffect(()=>{if(!live||!match||paused||live.minute>=90||(live.minute===45&&!half))return;const t=setTimeout(()=>{
-   setLive(s=>s?tick(s,configure(c,{lineup,attitude,passing}),match,tempo,press):s);
+   const matchCareer=configure(c,{lineup,attitude,passing});
+   setLive(s=>s?tick(s,matchCareer,match,tempo,press):s);
    setParallel(current=>Object.fromEntries(c.fixtures[c.week].filter(other=>other!==match).map(other=>
-     [other.home,tick(current[other.home]??startLive(),c,other,50,50)])));
+     [other.home,tick(current[other.home]??startLive(),matchCareer,other,50,50)])));
  },speed);return ()=>clearTimeout(t)},[live,match,c,paused,tempo,press,speed,lineup,half,attitude,passing]);
  useEffect(()=>{
    if(live?.minute!==90)return;
