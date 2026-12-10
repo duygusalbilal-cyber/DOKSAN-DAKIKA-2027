@@ -1,0 +1,24 @@
+.db-editor .hero{margin-top:0}
+.db-stats{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:10px
+}
+.db-stats h2{font-size:26px;margin:10px 0 0;color:#26e88a}
+.db-actions,.db-tabs{display:flex;gap:10px;flex-wrap:wrap}
+.db-tabs{margin-bottom:18px}
+.db-upload{
+  display:inline-block;background:#153c27;color:#26e88a;
+  padding:12px 18px;border-radius:9px;cursor:pointer
+}
+.db-upload input{display:block;margin:8px 0 0;padding:5px}
+.db-field{display:block;font-size:13px;color:#a7baad}
+.db-row{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;padding:14px 0;border-bottom:1px solid #20382b
+}
+.db-row small{display:block;margin-top:6px}
+.db-row button{padding:8px 12px}
+@media(max-width:800px){
+  .db-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

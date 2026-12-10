@@ -1,4 +1,4 @@
-const CACHE = "dd27-v1";
+const CACHE = "dd27-v2";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll([
     "./", "./index.html", "./icon.svg", "./manifest.webmanifest"

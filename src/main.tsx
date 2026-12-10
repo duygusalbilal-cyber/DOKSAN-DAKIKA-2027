@@ -1,3 +1,5 @@
+import DatabaseEditor from "./DatabaseEditor";
+import "./database.css";
 import React,{useEffect,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {
@@ -77,11 +79,11 @@ function App(){
       <div className="brand"><b>90′</b><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
-      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp"].map(p=>
+      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
           onClick={()=>setPage(p)}>{p}</button>
       )}
-      <div className="version">Geliştirme sürümü 0.1.0</div>
+      <div className="version">Geliştirme sürümü 0.2.0</div>
     </aside>
 
     <main>
@@ -95,6 +97,7 @@ function App(){
         </div>
       </header>
       <div className="status" role="status">{status}</div>
+      {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">
           <small>KARİYER MERKEZİ</small>
