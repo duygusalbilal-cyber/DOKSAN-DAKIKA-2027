@@ -1,0 +1,47 @@
+{
+  "tag": "data-1.46.1",
+  "generated_at": "2026-12-10T14:38:37+00:00",
+  "license": "CC BY-SA 4.0 / CC0",
+  "files": {
+    "stat_club": {
+      "path": "stat_club/stat_club.2ffd1d51.parquet",
+      "sha256": "2ffd1d518f5470c27a10e7bbf117bc27381f8d87568019c110639927bd2e3b12",
+      "rows": 989514
+    },
+    "stat_source": {
+      "path": "stat_source/stat_source.470a8829.parquet",
+      "sha256": "470a88298e3ed256ee599f63b44653da5b40d1a67c1bdb9efcd6ea5609364b90",
+      "rows": 57049
+    },
+    "player_rating": {
+      "path": "player_rating/player_rating.98015941.parquet",
+      "sha256": "9801594183ce0452491ddf5d3c6e8f21f4881af0e2f588b130f686c8b3301a41",
+      "rows": 95711
+    },
+    "player_value": {
+      "path": "player_value/player_value.5659cf2c.parquet",
+      "sha256": "5659cf2cb428d71383dcd2c9f369cc86a1495a1279a9e29b34b16e9ffabdb845",
+      "rows": 299922
+    },
+    "top_scorer": {
+      "path": "top_scorer/top_scorer.168591db.parquet",
+      "sha256": "168591db4d5ae52763628a60970f5c5728c8859de7857a19873e3b4c4e2efe64",
+      "rows": 2039
+    },
+    "match": {
+      "path": "match/match.fc552f5e.parquet",
+      "sha256": "fc552f5edb1166bf8aa234005821ea9f73b4b2cccca2f5f29eceee70486f506b",
+      "rows": 286848
+    },
+    "match_goal": {
+      "path": "match_goal/match_goal.ae4252b2.parquet",
+      "sha256": "ae4252b2e1c798f17f9adcf33ebd09160d9b2c008399c58bab1c636d6388ccee",
+      "rows": 200493
+    },
+    "match_lineup": {
+      "path": "match_lineup/match_lineup.993514ba.parquet",
+      "sha256": "993514baa700e485ee67d5330c4a0c6266f4dfc2e34896c44acc4bfcb2260402",
+      "rows": 101443
+    }
+  }
+}

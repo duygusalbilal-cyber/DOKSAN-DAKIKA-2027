@@ -1,3 +1,4 @@
+import {weeklyWage} from "./playerRatings";
 import {useState} from "react";
 import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,sell,staffRoles,transferWindow} from "./management";
 import type {ManagedCareer,StaffRole} from "./management";
@@ -80,8 +81,8 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       <button disabled={busy||(m.staff?.[role]??0)>=3} onClick={()=>apply(()=>hireStaff(c,role))}>Seviyeyi artır · {money(((m.staff?.[role]??0)+1)*60000)}</button>
     </div>)}
     <h2>Sözleşmeler</h2>{squad.map(p=><div className="match" key={p.id}>
-      <span>{p.name} · {money(m.contracts?.[p.id]?.wage??p.ability*45)}/hafta · {m.contracts?.[p.id]?.until??"Belirlenmedi"}</span>
-      <button disabled={busy||!!m.loans?.[p.id]} onClick={()=>apply(()=>renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??p.ability*45)*1.1),3))}>3 yıl uzat</button>
+      <span>{p.name} · {money(m.contracts?.[p.id]?.wage??weeklyWage(p))}/hafta · {m.contracts?.[p.id]?.until??"Belirlenmedi"}</span>
+      <button disabled={busy||!!m.loans?.[p.id]} onClick={()=>apply(()=>renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??weeklyWage(p))*1.1),3))}>3 yıl uzat</button>
     </div>)}<h2>Finans hareketleri</h2>{m.ledger.map((line,i)=><div key={i} className="match"><span>{line.label}</span><b>{money(line.amount)}</b></div>)}
   </>}
   {page==="Altyapı"&&<>

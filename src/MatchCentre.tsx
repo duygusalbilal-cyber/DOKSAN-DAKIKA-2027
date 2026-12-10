@@ -1,3 +1,4 @@
+import {matchVenue} from "./stadium";
 import {useEffect,useRef,useState} from 'react';
 import {advance,management,configure,matchLineup,unavailable,formations} from './management';
 import {startLive,tick,summary,performance} from './liveMatch';
@@ -30,6 +31,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const pending=useRef<Career|null>(null);
  const squad=c.players.filter(p=>p.clubId===c.clubId);
  const match=c.fixtures[c.week]?.find(m=>m.home===c.clubId||m.away===c.clubId);
+ const venue=match?matchVenue(c,match,match.home===c.clubId?management(c).fans:undefined):undefined;
  const name=(id:number)=>c.clubs.find(x=>x.id===id)?.name??'';
  useEffect(()=>{if(!live||!match||paused||live.minute>=90||(live.minute===45&&!half))return;const t=setTimeout(()=>{
    const matchCareer=configure(c,{lineup,attitude,passing});
@@ -49,7 +51,10 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      else setError("Sonuç saklanıyor. Kaydı yeniden deneyin.");
    }catch(e){setError(String(e))}
  }
- return <section className="panel"><h1>Canlı maç merkezi</h1><p className="muted">Dakika bazlı taktik simülasyonu • fizik motoru değildir.</p>{!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(management(c).unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c);}catch(e){setError(String(e));return;}setError('');if(match){setLive(startLive());setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);onActive(true)}else void save()}}>{match?'Maçı başlat':'Bay haftayı geç'}</button>:match&&<><div className="live-score"><span>{name(match.home)}</span><strong>{live.score.join(' : ')}</strong><span>{name(match.away)}</span><b>{live.minute}′</b></div><svg viewBox="0 0 600 360" style={{width:'100%',maxHeight:440}}>{Array.from({length:10},(_,i)=><rect key={i} x={i*60} width="60" height="360" fill={i%2?'#216e45':'#28794b'}/>)}<g fill="none" stroke="#e0f5e5" strokeWidth="2"><rect x="15" y="15" width="570" height="330"/><path d="M300 15V345 M15 100H100V260H15 M585 100H500V260H585 M15 145H42V215H15 M585 145H558V215H585 M15 155H5V205H15 M585 155H595V205H585"/><circle cx="300" cy="180" r="48"/></g>{[0,1].map(side=>{
+ return <section className="panel"><h1>Canlı maç merkezi</h1>{venue&&<div className="stadium-strip">
+   <b>{venue.name}</b><span>{venue.knownCapacity?venue.knownCapacity.toLocaleString("tr-TR")+" kapasite":"Kapasite bilinmiyor"}</span>
+   <span>{venue.attendance.toLocaleString("tr-TR")} seyirci · Simülasyon</span>
+ </div>}<p className="muted">Dakika bazlı taktik simülasyonu • fizik motoru değildir.</p>{!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(management(c).unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c);}catch(e){setError(String(e));return;}setError('');if(match){setLive(startLive());setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);onActive(true)}else void save()}}>{match?'Maçı başlat':'Bay haftayı geç'}</button>:match&&<><div className="live-score"><span>{name(match.home)}</span><strong>{live.score.join(' : ')}</strong><span>{name(match.away)}</span><b>{live.minute}′</b></div><svg viewBox="0 0 600 360" style={{width:'100%',maxHeight:440}}>{Array.from({length:10},(_,i)=><rect key={i} x={i*60} width="60" height="360" fill={i%2?'#216e45':'#28794b'}/>)}<g fill="none" stroke="#e0f5e5" strokeWidth="2"><rect x="15" y="15" width="570" height="330"/><path d="M300 15V345 M15 100H100V260H15 M585 100H500V260H585 M15 145H42V215H15 M585 145H558V215H585 M15 155H5V205H15 M585 155H595V205H585"/><circle cx="300" cy="180" r="48"/></g>{[0,1].map(side=>{
      const own=(side===0?match.home:match.away)===c.clubId;
      const rows=own?(formations[management(c).formation]??formations["4-4-2"]):formations["4-4-2"];
      const positions=[{x:26,y:180},...rows.flatMap((count,row)=>Array.from({length:count},(_,index)=>({

@@ -1,5 +1,6 @@
-import {validateDatabase} from "./database";
-import type {Database} from "./database";
+import {evaluatePlayer,marketValue,rating,weeklyWage} from "./playerRatings";
+import {sourceDatabase,validateDatabase} from "./database";
+import type {Database,RealPlayer} from "./database";
 import {schedule,leagueFixtures} from "./engine";
 import type {Career,Club,Player,Match} from "./engine";
 
@@ -74,35 +75,28 @@ export function createRealCareer(
       throw Error("En az 11 oyuncu ve bir kaleci gerekli: "+c.name);
   }
 
+  const tiers=new Map(sourceClubs.map(club=>[club.id,leagues.find(x=>x.id===club.leagueId)?.tier??1]));
+  const original=new Map(sourceDatabase().players.map(p=>[p.id,p]));
   const players:Player[]=sourcePlayers.map((p,id)=>{
-    let age=0;
-    let seed=0;
-    for(const char of p.id)seed=(Math.imul(seed,31)+char.charCodeAt(0))>>>0;
-    const ability=52+seed%25;
-
-    if(p.birthDate){
-      const born=new Date(p.birthDate+"T00:00:00Z");
-      age=2026-born.getUTCFullYear();
-      if(born.getUTCMonth()>11 ||
-        (born.getUTCMonth()===11 && born.getUTCDate()>10))
-        age--;
-    }
-
+    const age=ageAtSnapshot(p.birthDate);
     return {
-      id,
-      clubId:ids.get(p.clubId)!,
-      name:p.name,
-      age:Math.max(0,age),
-      position:p.position,
-      birthDate:p.birthDate,
-      nationality:p.nationality,
-      source:p.source,
-      sourceId:p.id,
-      ability,
-      potential:Math.min(99,ability+4+(seed>>>8)%13),
-      value:Math.round(ability**3*4)
+      id,clubId:ids.get(p.clubId)!,name:p.name,age,position:p.position,
+      birthDate:p.birthDate,nationality:p.nationality,source:p.source,sourceId:p.id,
+      ...evaluatePlayer(age,p.position,tiers.get(p.clubId)??1,original.get(p.id)?.performance??p.performance)
     };
   });
+  const byClub=new Map<number,Player[]>();
+  for(const p of players){
+    const list=byClub.get(p.clubId)??[];list.push(p);byClub.set(p.clubId,list);
+  }
+  for(const club of clubs){
+    const squad=byClub.get(club.id)??[];
+    const leading=squad.slice().sort((a,b)=>b.ability-a.ability).slice(0,11);
+    club.strength=Math.round(leading.reduce((sum,p)=>sum+p.ability,0)/Math.max(1,leading.length));
+    const wages=squad.reduce((sum,p)=>sum+weeklyWage(p),0);
+    const squadValue=squad.reduce((sum,p)=>sum+p.value,0);
+    club.budget=Math.max(350000,Math.round(wages*25+squadValue*.095));
+  }
 
   return {
     version:1,
@@ -123,4 +117,40 @@ export function createRealCareer(
     sourceClubIds:sourceClubs.map(c=>c.id),
     sourcePlayerIds:sourcePlayers.map(p=>p.id)
   };
+}
+
+function ageAtSnapshot(birthDate:string){
+  if(!birthDate)return 0;
+  const born=new Date(birthDate+"T00:00:00Z");
+  return Math.max(0,2026-born.getUTCFullYear()-Number(born.getUTCMonth()===11&&born.getUTCDate()>10));
+}
+
+export function migrateCareerRatings(career:Career,database=sourceDatabase()):Career{
+  const real=career as Partial<RealCareer>;
+  if(real.databaseMode!=="real"||career.players.every(p=>p.ratingVersion||p.simulated))return career;
+  const source=new Map(database.players.map(p=>[p.id,p]));
+  const clubs=new Map(database.clubs.map(c=>[c.id,c]));
+  const tiers=new Map(database.leagues.map(l=>[l.id,l.tier]));
+  const updated=(p:Player,found:RealPlayer|undefined,tier:number)=>{
+    const age=p.age||(found?.birthDate?Math.max(0,ageAtSnapshot(found.birthDate)+career.season-2026):0);
+    const evaluated=evaluatePlayer(age,p.position,tier,found?.performance);
+    let oldBaseline=65;
+    if(p.sourceId){
+      let seed=0;
+      for(const char of p.sourceId)seed=(Math.imul(seed,31)+char.charCodeAt(0))>>>0;
+      oldBaseline=52+seed%25;
+    }
+    const ability=rating(evaluated.ability+Math.max(0,p.ability-oldBaseline));
+    const upgraded={...p,...evaluated,ability,age,potential:Math.max(ability,evaluated.potential),
+      sourceId:p.sourceId??found?.id,birthDate:p.birthDate||found?.birthDate,
+      nationality:p.nationality||found?.nationality,source:p.source||found?.source};
+    return {...upgraded,value:marketValue(upgraded)};
+  };
+  return {...career,players:career.players.map(p=>{
+    if(p.ratingVersion||p.simulated)return p;
+    const id=p.sourceId??real.sourcePlayerIds?.[p.id];
+    const found=id?source.get(id):undefined;
+    const leagueId=(found?clubs.get(found.clubId)?.leagueId:undefined)??career.clubs.find(c=>c.id===p.clubId)?.leagueId;
+    return updated(p,found,(leagueId?tiers.get(leagueId):undefined)??1);
+  })};
 }

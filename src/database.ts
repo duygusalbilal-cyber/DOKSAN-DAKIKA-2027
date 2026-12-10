@@ -1,3 +1,4 @@
+import type {PerformanceEvidence} from "./playerRatings";
 import bundledFootball from "./bundledFootball";
 export {footballCoverage} from "./bundledFootball";
 export interface Country {
@@ -33,6 +34,11 @@ export interface RealPlayer {
   position: string;
   source: string;
   sourceIdentity?: string;
+  performance?: PerformanceEvidence;
+}
+
+export function sourceDatabase():Database {
+ return bundledFootball as Database;
 }
 
 export interface Transfer {

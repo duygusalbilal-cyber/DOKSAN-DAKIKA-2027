@@ -1,5 +1,6 @@
+import {migrateCareerRatings} from "./realCareer";
 import BrandLogo from "./BrandLogo";
-import {MatchReport,Profile,SeasonView,SquadView} from "./CareerViews";
+import {ComparePlayers,MatchReport,Profile,SeasonView,SquadView} from "./CareerViews";
 import CyberTactics from "./CyberTactics";
 import "./cyber.css";
 import MatchCentre,{readPendingMatch} from "./MatchCentre";
@@ -21,7 +22,7 @@ import type {CareerSlot} from "./storage";
 import "./style.css";
 
 const world=createWorld();
-const pageIcons:Record<string,string>={Merkez:"⌂",Kadro:"▤","Puan Durumu":"≡",Takvim:"▦",Sezon:"★",Kulüp:"◆",
+const pageIcons:Record<string,string>={Merkez:"⌂",Kadro:"▤",Karşılaştırma:"⇆","Puan Durumu":"≡",Takvim:"▦",Sezon:"★",Kulüp:"◆",
   Taktik:"◇",Antrenman:"↗",Transfer:"⇄",Finans:"€",Haberler:"✉","Maç Merkezi":"⚽",Altyapı:"+",Veritabanı:"▥"};
 const recoveryKey=(saved:CareerSlot)=>`dd27-match:${saved.id}:${saved.revision}`;
 const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
@@ -34,6 +35,7 @@ function App(){
   const [slot,setSlot]=useState<CareerSlot>();
   const [library,setLibrary]=useState<CareerSlot[]|null>(null);
   const [inMatch,setInMatch]=useState(false);
+  const [compareId,setCompareId]=useState<number>();
   const [profile,setProfile]=useState<{kind:"player"|"club";id:number}>();
   const onPlayer=(id:number)=>setProfile({kind:"player",id});
   const onClub=(id:number)=>setProfile({kind:"club",id});
@@ -51,7 +53,7 @@ function App(){
     }));
     loadCareer().then(saved=>{
       if(saved){
-        setCareer(validateCareer(saved.career));setSlot(saved);
+        setCareer(migrateCareerRatings(validateCareer(saved.career)));setSlot(saved);
         if(readPendingMatch(recoveryKey(saved))){setPage("Maç Merkezi");setInMatch(true);}
       }
     }).catch(()=>setStatus("Kayıt okunamadı. Kariyer listesinden yedek açabilirsiniz."))
@@ -97,7 +99,7 @@ function App(){
   async function importCareer(file:File){
     try{
       if(file.size>50*1024*1024)throw Error("Kariyer dosyası 50 MB sınırını aşıyor.");
-      if(await commit(validateCareer(JSON.parse(await file.text())),true)){
+      if(await commit(migrateCareerRatings(validateCareer(JSON.parse(await file.text()))),true)){
         setPage("Merkez");setInMatch(false);setLibrary(null);
       }
     }catch(e){setStatus(String(e));}
@@ -118,7 +120,7 @@ function App(){
       <span>{saved.career?.manager??"Okunamayan kayıt"} · {saved.career?.season} · Hafta {(saved.career?.week??0)+1} {saved.id.startsWith("backup-")?"· Yedek":""}</span>
       <button disabled={busy} onClick={async ()=>{
         try{
-          const c=validateCareer(saved.career);
+          const c=migrateCareerRatings(validateCareer(saved.career));
           if(saved.id.startsWith("backup-")){
             if(!await commit(c,true))return;
           }else{setCareer(c);setSlot(saved);}
@@ -186,7 +188,7 @@ function App(){
       <div className="brand"><BrandLogo placement="menu" decorative/><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
-      {["Merkez","Kadro","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
+      {["Merkez","Kadro","Karşılaştırma","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
           disabled={inMatch&&p!==page} onClick={()=>setPage(p)}><span aria-hidden="true" className="nav-icon">{pageIcons[p]}</span>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
       )}
@@ -219,7 +221,7 @@ function App(){
       {page==="Merkez"&&<>
         <section className="hero">
           <BrandLogo placement="career"/>
-          <small>KARİYER MERKEZİ</small>
+          <small>STADIUM EDITION</small>
           <h1>Zaferin ilk adımı<br/> <em>kulübede başlar.</em></h1>
           <p>{club.name} yönetim paneline hoş geldiniz.</p>
         </section>
@@ -249,6 +251,7 @@ function App(){
         </section>
       </>}
 
+      {page==="Karşılaştırma"&&<ComparePlayers key={compareId??"comparison"} players={c.players} initialId={compareId}/>}
       {page==="Kadro"&&<SquadView players={squad} onPlayer={onPlayer}/>}
       {page==="Sezon"&&<SeasonView c={c} onClub={onClub} onPlayer={onPlayer}/>}
 
@@ -302,7 +305,7 @@ function App(){
     {profile&&<Profile c={c}
       player={profile.kind==="player"?c.players.find(p=>p.id===profile.id):undefined}
       club={profile.kind==="club"?c.clubs.find(x=>x.id===profile.id):undefined}
-      close={()=>setProfile(undefined)}/>}
+      close={()=>setProfile(undefined)} onCompare={id=>{setProfile(undefined);setCompareId(id);setPage("Karşılaştırma");}}/>}
   </div>;
 }
 

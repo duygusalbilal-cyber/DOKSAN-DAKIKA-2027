@@ -1,3 +1,5 @@
+import {marketValue,rating} from "./playerRatings";
+import type {PerformanceEvidence} from "./playerRatings";
 import type {MatchSummary} from "./liveMatch";
 
 export interface Player {
@@ -9,6 +11,9 @@ export interface Player {
   nationality?: string;
   source?: string;
   sourceId?: string;
+  performance?: PerformanceEvidence;
+  ratingVersion?: 1;
+  development?: number;
   simulated?: boolean;
   retired?: boolean;
   position: string;
@@ -230,17 +235,6 @@ export function standings(c:Career,leagueId=c.clubs.find(club=>club.id===c.clubI
     mini.get(b.id)!.points-mini.get(a.id)!.points||mini.get(b.id)!.gd-mini.get(a.id)!.gd||overall(a,b));
 }
 
-export function simulatedAttributes(player:Player){
-  const rating=(adjustment:number)=>Math.max(1,Math.min(99,player.ability+adjustment));
-  const alternative:Record<string,string>={DF:"OS",OS:"DF / FV",FV:"OS"};
-  return {
-    technical:rating((player.id%9)-4+(player.position==="OS"?4:0)),
-    physical:rating((player.id%11)-5+(player.position==="DF"?3:0)),
-    mental:rating((player.id%7)-3+(player.position==="KL"?4:0)),
-    alternative:alternative[player.position]??"Belirlenmedi"
-  };
-}
-
 export function recentForm(c:Career,id:number){
   let games=0,value=0;
   for(let index=Math.min(c.week,c.fixtures.length)-1;index>=0&&games<5;index--){
@@ -385,7 +379,15 @@ export function nextSeason(c:Career):Career {
   const clubs=c.clubs.map(club=>placement.has(club.id)?{...club,leagueId:placement.get(club.id)}:club);
   return {
     ...c,season:c.season+1,week:0,clubs,tournaments:undefined,
-    players:c.players.map(p=>({...p,age:p.age===0||p.retired?p.age:p.age+1})),
+    players:c.players.map(p=>{
+      if(p.age===0||p.retired)return p;
+      const age=p.age+1;
+      const decline=age>(p.position==="KL"?34:31)?Math.min(3,1+Math.floor((age-(p.position==="KL"?34:31))/4)):0;
+      const ability=rating(p.ability-decline);
+      const potential=Math.max(ability,rating(p.potential-decline));
+      const player={...p,age,ability,potential};
+      return p.ratingVersion?{...player,value:marketValue(player)}:player;
+    }),
     fixtures:c.leagues?leagueFixtures(clubs):schedule(clubs.map(x=>x.id)),
     seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders:seasonLeaders(c.fixtures),fixtures:c.fixtures}]
   };
