@@ -145,8 +145,9 @@ ratings_coverage=dict(snapshot=rating_meta['generated_at'],release=rating_meta['
 coverage=dict(snapshot=meta['generated_at'],counts=counts,duplicateSourceIdentities=duplicate_players,ratings=ratings_coverage,
               leaguesWithoutGoalkeeper=sum(bool(item['noGoalkeeper']) for item in report),
               leagues=report)
+payload=json.dumps(out,ensure_ascii=False,separators=(',',':'),allow_nan=False)
 (root/'src'/'bundledFootball.ts').write_text(
- 'const data: unknown = '+json.dumps(out,ensure_ascii=False)+'; export default data;\n'
+ 'const data: unknown = JSON.parse('+json.dumps(payload,ensure_ascii=False)+'); export default data;\n'
  'export const footballCoverage = '+json.dumps({k:v for k,v in coverage.items() if k!='leagues'},ensure_ascii=False)+';\n',
  encoding='utf-8')
 (root/'public'/'football-coverage.json').write_text(json.dumps(coverage,ensure_ascii=False,indent=2),encoding='utf-8')
