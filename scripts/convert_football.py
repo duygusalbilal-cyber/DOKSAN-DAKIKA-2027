@@ -50,20 +50,23 @@ for r in rows('stat_club'):
  if year==2026: total(season_lines[qid],r)
  elif year>=2023: total(recent[qid],r)
 
-lineups=defaultdict(dict); goals=defaultdict(int)
-match_index={r['match_id']:r['competition'] for r in rows('match')
-             if season_start(r['season'])==2026 and r['ft_home'] is not None and r['ft_away'] is not None}
+lineups=defaultdict(dict); prior_lineups=defaultdict(dict); goals=defaultdict(int)
+match_index={r['match_id']:(r['competition'],season_start(r['season'])) for r in rows('match')
+             if 2024<=season_start(r['season'])<=2026 and r['ft_home'] is not None and r['ft_away'] is not None}
 for r in rows('match_lineup'):
  qid=s(r['player_qid']); match_id=r['match_id']
  if qid not in wanted or match_id not in match_index or r['role'] not in ('start','sub'): continue
  minute=s(r['minute']).split('+')[0]
  minutes=max(0,min(90,int(minute))) if minute.isdigit() else None
  if r['role']=='sub': minutes=90-minutes if minutes is not None else None
- lineups[qid,match_index[match_id]][match_id]=(r['role'],minutes,r.get('captain') is True)
+ competition,year=match_index[match_id]
+ record=(r['role'],minutes,r.get('captain') is True)
+ if year==2026: lineups[qid,competition][match_id]=record
+ else: prior_lineups[qid][match_id]=record
 for r in rows('match_goal'):
  qid=s(r['player_qid']); match_id=r['match_id']
- if qid in wanted and match_id in match_index and r['kind'] in ('goal','penalty'):
-  goals[qid,match_index[match_id]]+=1
+ if qid in wanted and match_id in match_index and match_index[match_id][1]==2026 and r['kind'] in ('goal','penalty'):
+  goals[qid,match_index[match_id][0]]+=1
 for r in rows('top_scorer'):
  qid=s(r['player_qid'])
  if qid in wanted and season_start(r['season'])==2026 and isinstance(r['goals'],int):
@@ -83,6 +86,7 @@ for r in rows('player_value'):
 def player_evidence(qid,competition):
  if not qid: return {}
  fixture_data=list(lineups.get((qid,competition),{}).values())
+ prior=list(prior_lineups.get(qid,{}).values())
  current=season_lines.get(qid,metrics())
  appearance_count=len(fixture_data)
  observed_goals=goals.get((qid,competition))
@@ -93,6 +97,9 @@ def player_evidence(qid,competition):
          'coveredStarts':sum(record[0]=='start' for record in fixture_data) if fixture_data else None,
          'coveredMinutes':sum(record[1] for record in fixture_data if record[1] is not None) if any(record[1] is not None for record in fixture_data) else None,
          'coveredCaptaincies':sum(record[2] for record in fixture_data) if fixture_data else None,
+         'priorLineupApps':len(prior) or None,
+         'priorLineupMinutes':sum(record[1] for record in prior if record[1] is not None) if any(record[1] is not None for record in prior) else None,
+         'priorCaptaincies':sum(record[2] for record in prior) if prior else None,
          'careerApps':histories.get(qid,{}).get('apps'),
          'recentApps':recent.get(qid,{}).get('apps'),'recentGoals':recent.get(qid,{}).get('goals'),
          'recentAssists':recent.get(qid,{}).get('assists'),'seniorCaps':anchors.get(qid,{}).get('caps'),
@@ -129,10 +136,11 @@ def coverage_count(*fields):
  return sum(any(k in player['performance'] for k in fields) for player in out['players'])
 ratings_coverage=dict(snapshot=rating_meta['generated_at'],release=rating_meta['tag'],
  current=coverage_count('currentApps','currentGoals','currentAssists'),
- career=coverage_count('careerApps','seniorCaps'),
+ career=coverage_count('careerApps','seniorCaps','priorLineupApps'),
  currentLineups=coverage_count('coveredAppearances'),
+ priorLineups=coverage_count('priorLineupApps'),
  market=coverage_count('marketEstimate'),
- noCurrentOrCareer=sum(not any(k in player['performance'] for k in ('currentApps','currentGoals','currentAssists','careerApps','seniorCaps'))
+ noCurrentOrCareer=sum(not any(k in player['performance'] for k in ('currentApps','currentGoals','currentAssists','careerApps','seniorCaps','priorLineupApps'))
                        for player in out['players']))
 coverage=dict(snapshot=meta['generated_at'],counts=counts,duplicateSourceIdentities=duplicate_players,ratings=ratings_coverage,
               leaguesWithoutGoalkeeper=sum(bool(item['noGoalkeeper']) for item in report),

@@ -8,6 +8,9 @@ export interface PerformanceEvidence {
   coveredStarts?: number;
   coveredMinutes?: number;
   coveredCaptaincies?: number;
+  priorLineupApps?: number;
+  priorLineupMinutes?: number;
+  priorCaptaincies?: number;
   careerApps?: number;
   recentApps?: number;
   recentGoals?: number;
@@ -37,7 +40,7 @@ const clamp=(value:number,low:number,high:number)=>Math.max(low,Math.min(high,va
 
 export function evidenceLevel(e:PerformanceEvidence={}){
   if(e.currentApps!==undefined||e.currentGoals!==undefined||e.currentAssists!==undefined)return "2026/27 kaynak verisiyle destekli tahmin";
-  if(e.careerApps!==undefined||e.seniorCaps||e.careerRating!==undefined||e.marketEstimate!==undefined)return "Kariyer ve kaynak göstergeleriyle destekli tahmin";
+  if(e.careerApps!==undefined||e.priorLineupApps!==undefined||e.seniorCaps||e.careerRating!==undefined||e.marketEstimate!==undefined)return "Kariyer ve kaynak göstergeleriyle destekli tahmin";
   return "Tahmini · Doğrulanmış bireysel performans yok";
 }
 
@@ -46,7 +49,7 @@ export function evaluatePlayer(age:number,position:string,tier:number,e:Performa
   const market=e.marketEstimate;
   const league=[0,64,56,49,43,37][Math.min(5,Math.max(1,tier))];
   const ageCurve=years<23?(years-23)*.8:years>30?(years-30)*(position==="KL"?.6:1.05):0;
-  const experience=Math.min(7,Math.log1p(e.careerApps??0)*1.15);
+  const experience=Math.min(7,Math.log1p(Math.max(e.careerApps??0,e.priorLineupApps??0))*1.15);
   const caps=Math.min(7,Math.log1p(e.seniorCaps??0)*1.55);
   const games=e.currentApps??0;
   const involvement=Math.min(7,games*.32+(e.coveredStarts??0)*.09+(e.coveredMinutes??0)/1000);
@@ -88,7 +91,7 @@ const defaults:Record<string,Partial<Record<Attribute,number>>>={
 export function attributesFor(player:Player):Attributes{
   const base=defaults[player.position]??{};
   const e=player.performance??{};
-  const experience=clamp(Math.log1p(e.careerApps??0)*.9-1,-1,5);
+  const experience=clamp(Math.log1p(Math.max(e.careerApps??0,e.priorLineupApps??0))*.9-1,-1,5);
   const years=player.age||25;
   const quick=clamp((25-years)*.7,-9,5);
   const finishing=player.position==="KL"?0:Math.min(7,(e.currentGoals??0)/Math.max(4,e.currentApps??0)*14);
@@ -96,7 +99,7 @@ export function attributesFor(player:Player):Attributes{
   const bonus:Partial<Record<Attribute,number>>={
     pace:quick,acceleration:quick*1.15,stamina:quick*.55,shooting:finishing*.7,finishing,
     passing:assists*.6,longPassing:assists*.4,creativity:assists,decisions:experience,composure:experience*.8,
-    leadership:experience+Math.min(7,(e.coveredCaptaincies??0)*1.2),teamwork:experience*.5,positioning:experience*.7
+    leadership:experience+Math.min(7,(e.coveredCaptaincies??0)*1.2+(e.priorCaptaincies??0)*.55),teamwork:experience*.5,positioning:experience*.7
   };
   return Object.fromEntries(keys.map(key=>[key,rating(player.ability+(base[key]??0)+(bonus[key]??0))])) as Attributes;
 }

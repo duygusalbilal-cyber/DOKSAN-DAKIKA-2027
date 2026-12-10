@@ -33,6 +33,7 @@ const evidenceRows=[
  ["currentApps","2026/27 lig maçı"],["currentGoals","2026/27 lig golü"],["currentAssists","2026/27 lig asisti"],
  ["coveredAppearances","Kapsanan kadrolarda forma giydiği maç"],["coveredStarts","Kapsanan ilk 11"],
  ["coveredMinutes","Süresi kaynakta görülen dakika"],["coveredCaptaincies","Kapsanan kaptanlık"],
+ ["priorLineupApps","2024–26 kapsanan maç kadrosu"],["priorLineupMinutes","2024–26 kaynağı bulunan dakika"],
  ["careerApps","Kaynakta bulunan kariyer lig maçı"],["seniorCaps","A millî maç"]
 ] as const satisfies ReadonlyArray<readonly [keyof PerformanceEvidence,string]>;
 
