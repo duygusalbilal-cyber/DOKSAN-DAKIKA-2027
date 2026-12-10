@@ -81,7 +81,8 @@ export default function DatabaseEditor(){
       if(tab==="Ligler"){
         await commit({...d,leagues:upsert(d.leagues,{
           id,name,countryId:form.countryId??"",
-          tier:Number(form.tier||1)
+          tier:Number(form.tier||1),
+          tieBreak:form.tieBreak==="headToHead"?"headToHead":"overall"
         })});
       }
       if(tab==="Kulüpler"){
@@ -221,6 +222,7 @@ export default function DatabaseEditor(){
       {tab==="Ligler"&&<>
         {select("countryId","Ülke",d.countries)}
         {field("tier","Lig seviyesi","number")}
+        {select("tieBreak","Puan eşitliği kuralı (simülasyon)",[{id:"overall",name:"Genel averaj"},{id:"headToHead",name:"İkili / çoklu averaj"}])}
       </>}
       {tab==="Kulüpler"&&<>
         {select("leagueId","Lig",d.leagues)}

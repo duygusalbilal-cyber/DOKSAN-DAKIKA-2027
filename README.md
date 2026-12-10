@@ -1,26 +1,23 @@
 # DOKSAN DAKİKA 2027
 
-Türkçe futbol yönetim simülasyonu.
+Türkçe, çevrimdışı futbol menajerliği simülasyonu. GitHub Actions taşınabilir Windows uygulaması ve web/PWA paketi üretir.
 
-## Sürüm 0.1.0
+## Kariyer
 
-- 18 kurgusal kulüp ve 450 futbolcu
-- Teknik direktör kariyeri
-- Çift devreli lig fikstürü
-- Olasılık tabanlı maç sonuçları
-- Puan durumu
-- IndexedDB yerel kayıt
-- Sezon ilerletme
-- React, TypeScript, Electron
-- GitHub Actions Windows ve web derlemesi
+Kurgusal kariyerle başlayabilir veya 2026/27 OpenFootballBase paketinden ülke, lig ve kulüp seçebilirsiniz. Seçtiğiniz ek ligler aynı haftalarda simüle edilir. Oyun içi kupa ve yükselme kuralları kendi simülasyon formatını kullanır. Kaynak pakette eksik ligi ve kadroyu yapay isimlerle tamamlama işlemi yapılmaz.
 
-## Geliştirme
+Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası içe ve dışa aktarabilir veya yedeği yeni bir kayıt olarak geri yükleyebilirsiniz. Web ve Windows profilleri ayrı yerel depolama kullanır. Profil ya da bilgisayar değiştirirken JSON dışa aktarma yoluyla kayıt taşıyabilirsiniz.
 
-Derleme ve test GitHub Actions üzerinden gerçekleştirilir.
-Windows EXE ve web çıktısı workflow artifacts bölümünden alınır.
+Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
-Canlı maç motoru, taktik, transfer, finans hareketleri,
-bulut senkronizasyonu ve gerçek veri içe aktarma
-henüz geliştirilmemiştir.
+## Futbol verileri
 
-Tüm kulüpler ve futbolcular kurgusal olarak üretilmektedir.
+Paket yalnızca repodaki Parquet dosyalarından üretilir. Dönüştürme sırasında SHA-256 özetleri, satır sayıları, kadro yeterliliği ve kaleci bulunması kontrol edilir. Paket kapsamı ile uyarılar web çıktısındaki `football-coverage.json` dosyasında bulunur. Kaynak ve lisans bilgileri `football-data/SCHEMA.md` ve `public/football-attribution.txt` dosyalarında tutulur.
+
+Kaynakta bulunmayan futbolcu özellikleri, finans, oyun içi transferler ve akademi oyuncuları simülasyon verisidir. Paket doğrulanmış bir gerçek transfer geçmişi içermez.
+
+## Derleme ve doğrulama
+
+`DD27 Build and Test` iş akışı bağımlılıkları kilit dosyasından yükler, futbol verisini dönüştürür, Vitest ve TypeScript kontrollerini çalıştırır. Ardından web paketi ve Windows EXE üretilir. İş akışı web uygulamasını çevrimdışı açar ve paketlenmiş Windows penceresinin açıldığını doğrular.
+
+Başarılı çalıştırmanın artefaktları `DD27-Windows` ve `DD27-Web` adlarıyla yayımlanır.

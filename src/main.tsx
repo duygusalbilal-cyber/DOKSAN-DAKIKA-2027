@@ -86,7 +86,7 @@ function App(){
     try{
       if(file.size>50*1024*1024)throw Error("Kariyer dosyası 50 MB sınırını aşıyor.");
       if(await commit(validateCareer(JSON.parse(await file.text())),true)){
-        setPage("Merkez");setLibrary(null);
+        setPage("Merkez");setInMatch(false);setLibrary(null);
       }
     }catch(e){setStatus(String(e));}
   }
@@ -96,7 +96,7 @@ function App(){
   if(library)return <main className="career-library">
     <h1>Kariyer kayıtları</h1>
     <button disabled={busy} onClick={()=>setLibrary(null)}>Geri dön</button>
-    <button disabled={busy} onClick={()=>{setCareer(null);setSlot(undefined);setPage("Merkez");setLibrary(null);}}>Yeni kariyer</button>
+    <button disabled={busy} onClick={()=>{setCareer(null);setSlot(undefined);setInMatch(false);setPage("Merkez");setLibrary(null);}}>Yeni kariyer</button>
     <label>Kariyer içe aktar <input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{
       const file=e.target.files?.[0];if(file)void importCareer(file);e.target.value="";
     }}/></label>
@@ -201,7 +201,7 @@ function App(){
       <div className="status" role="status">{status}</div>
       {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
       {["Antrenman","Transfer","Finans","Haberler","Altyapı"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
-      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
+      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} onOpenRecords={()=>void openLibrary()} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
         <section className="hero">

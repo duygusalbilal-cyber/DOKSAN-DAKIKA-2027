@@ -21,7 +21,7 @@ export function readPendingMatch(key:string):PendingMatch|null{
  }catch{return null;}
 }
 
-export default function MatchCentre({c,commit,busy,onActive,recoveryKey}:{c:Career;commit:(c:Career)=>Promise<boolean>;busy:boolean;onActive:(active:boolean)=>void;recoveryKey:string}){
+export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRecords}:{c:Career;commit:(c:Career)=>Promise<boolean>;busy:boolean;onActive:(active:boolean)=>void;recoveryKey:string;onOpenRecords:()=>void}){
  const [recovered]=useState(()=>readPendingMatch(recoveryKey));
  const [parallel,setParallel]=useState<Record<number,Live>>(recovered?.parallel??{});
  const [attitude,setAttitude]=useState(recovered?.attitude??management(c).attitude??"Dengeli");
@@ -79,5 +79,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey}:{c:Care
    </details>}<label>Oyun anlayışı<select disabled={live.minute>=90} value={attitude} onChange={e=>setAttitude(e.target.value)}>
    {["Dengeli","Hücum","Savunma"].map(value=><option key={value}>{value}</option>)}</select></label>
    <label>Pas tercihi<select disabled={live.minute>=90} value={passing} onChange={e=>setPassing(e.target.value)}>
-   {["Karma","Kısa","Direkt"].map(value=><option key={value}>{value}</option>)}</select></label><label>Tempo {tempo}<input type="range" min="0" max="100" disabled={live.minute>=90} value={tempo} onChange={e=>setTempo(+e.target.value)}/></label><label>Pres {press}<input type="range" min="0" max="100" disabled={live.minute>=90} value={press} onChange={e=>setPress(+e.target.value)}/></label><label>Maç hızı <select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value={700}>Yavaş</option><option value={350}>Normal</option><option value={100}>Hızlı</option></select></label><p><button disabled={live.minute===90} onClick={()=>setPaused(p=>!p)}>{paused?'Devam':'Duraklat'}</button> {live.minute<90&&<button disabled={busy} onClick={()=>{if(confirm("Oynanan dakikalar bırakılıp maç başa alınsın mı?")){setLive(null);setParallel({});onActive(false);}}}>Maçı bırak</button>} <button disabled={busy||live.minute!==90} onClick={save}>Sonucu kaydet</button></p></>}<p role="alert">{error}</p></section>
+   {["Karma","Kısa","Direkt"].map(value=><option key={value}>{value}</option>)}</select></label><label>Tempo {tempo}<input type="range" min="0" max="100" disabled={live.minute>=90} value={tempo} onChange={e=>setTempo(+e.target.value)}/></label><label>Pres {press}<input type="range" min="0" max="100" disabled={live.minute>=90} value={press} onChange={e=>setPress(+e.target.value)}/></label><label>Maç hızı <select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value={700}>Yavaş</option><option value={350}>Normal</option><option value={100}>Hızlı</option></select></label><p><button disabled={live.minute===90} onClick={()=>setPaused(p=>!p)}>{paused?'Devam':'Duraklat'}</button> {live.minute<90&&<button disabled={busy} onClick={()=>{if(confirm("Oynanan dakikalar bırakılıp maç başa alınsın mı?")){setLive(null);setParallel({});onActive(false);}}}>Maçı bırak</button>} <button disabled={busy||live.minute!==90} onClick={save}>Sonucu kaydet</button></p></>}<p role="alert">{error}</p>
+   {error&&live?.minute===90&&readPendingMatch(recoveryKey)&&<button disabled={busy} onClick={onOpenRecords}>Sonucu sakla ve kariyer kayıtlarına dön</button>}
+ </section>
 }

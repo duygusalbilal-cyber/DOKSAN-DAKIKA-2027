@@ -10,6 +10,7 @@ export interface League {
   countryId: string;
   name: string;
   tier: number;
+  tieBreak?: "overall" | "headToHead";
 }
 
 export interface RealClub {
@@ -17,9 +18,9 @@ export interface RealClub {
   leagueId: string;
   name: string;
   city: string;
-  stadium: string;
+  stadıum: string;
   president?: string;
-  stadiumCapacity?: number;
+  stadıumCapacity?: number;
   source?: string;
 }
 
@@ -90,13 +91,13 @@ function date(x: unknown): x is string {
 }
 
 export function validateDatabase(value: unknown): Database {
-  check(value && typeof value === "object", "Gecersiz veri paketi");
+  check(value && typeof value === "object", "Geçersiz veri paketi");
   const d = value as Database;
 
-  check(d.version === 1, "Desteklenmeyen veri surumu");
-  check(d.season === "2026/2027", "Sezon 2026/2027 olmali");
+  check(d.version === 1, "Desteklenmeyen veri sürümü");
+  check(d.season === "2026/2027", "Sezon 2026/2027 olmalı");
   check(text(d.updatedAt) && Number.isFinite(Date.parse(d.updatedAt)),
-    "Gecersiz guncelleme tarihi");
+    "Geçersiz güncelleme tarihi");
 
   check(d.revision===undefined || (Number.isInteger(d.revision)&&d.revision>=0),"Geçersiz veritabanı revizyonu");
   const lists = [d.countries,d.leagues,d.clubs,d.players,d.transfers];
@@ -105,7 +106,7 @@ export function validateDatabase(value: unknown): Database {
     check(Array.isArray(list), "Eksik veri tablosu");
     const ids = new Set<string>();
     for (const item of list) {
-      check(item && text(item.id), "Gecersiz kimlik");
+      check(item && text(item.id), "Geçersiz kimlik");
       check(!ids.has(item.id), "Tekrarlanan kimlik");
       ids.add(item.id);
     }
@@ -117,42 +118,43 @@ export function validateDatabase(value: unknown): Database {
   const players = new Set(d.players.map(x=>x.id));
 
   for (const c of d.countries)
-    check(text(c.name), "Ulke adi eksik");
+    check(text(c.name), "Ülke adı eksik");
 
   for (const l of d.leagues) {
-    check(text(l.name), "Lig adi eksik");
-    check(countries.has(l.countryId), "Lig ulkesi bulunamadi");
-    check(Number.isInteger(l.tier) && l.tier>0, "Gecersiz lig seviyesi");
+    check(text(l.name), "Lig adı eksik");
+    check(countries.has(l.countryId), "Lig ülkesi bulunamadı");
+    check(Number.isInteger(l.tier) && l.tier>0, "Geçersiz lig seviyesi");
+    check(l.tieBreak===undefined||l.tieBreak==="overall"||l.tieBreak==="headToHead","Geçersiz eşitlik kuralı");
   }
 
   for (const c of d.clubs) {
-    check(c.stadiumCapacity===undefined||(Number.isInteger(c.stadiumCapacity)&&c.stadiumCapacity>0),"Geçersiz stadyum kapasitesi");
-    check(text(c.name), "Kulup adi eksik");
-    check(leagues.has(c.leagueId), "Kulup ligi bulunamadi");
-    check(typeof c.city==="string" && typeof c.stadium==="string",
-      "Gecersiz kulup bilgisi");
+    check(c.stadıumCapacity===undefined||(Number.isInteger(c.stadıumCapacity)&&c.stadıumCapacity>0),"Geçersiz stadyum kapasitesi");
+    check(text(c.name), "Kulüp adı eksik");
+    check(leagues.has(c.leagueId), "Kulüp ligi bulunamadı");
+    check(typeof c.city==="string" && typeof c.stadıum==="string",
+      "Geçersiz kulüp bilgisi");
   }
 
   for (const p of d.players) {
-    check(text(p.name), "Futbolcu adi eksik");
-    check(p.clubId==="" || clubs.has(p.clubId), "Futbolcu kulubu bulunamadi");
-    check(p.birthDate==="" || date(p.birthDate), "Gecersiz dogum tarihi");
-    check(typeof p.nationality==="string", "Gecersiz milliyet");
-    check(["KL","DF","OS","FV","?"].includes(p.position), "Gecersiz mevki");
-    check(typeof p.source==="string", "Gecersiz kaynak");
+    check(text(p.name), "Futbolcu adı eksik");
+    check(p.clubId==="" || clubs.has(p.clubId), "Futbolcu kulübü bulunamadı");
+    check(p.birthDate==="" || date(p.birthDate), "Geçersiz doğum tarihi");
+    check(typeof p.nationality==="string", "Geçersiz milliyet");
+    check(["KL","DF","OS","FV","?"].includes(p.position), "Geçersiz mevki");
+    check(typeof p.source==="string", "Geçersiz kaynak");
   }
 
   for (const t of d.transfers) {
-    check(players.has(t.playerId), "Transfer futbolcusu bulunamadi");
-    check(t.fromClubId==="" || clubs.has(t.fromClubId), "Eski kulup bulunamadi");
-    check(t.toClubId==="" || clubs.has(t.toClubId), "Yeni kulup bulunamadi");
-    check(t.fromClubId!==t.toClubId, "Ayni kulube transfer");
-    check(date(t.date), "Gecersiz transfer tarihi");
+    check(players.has(t.playerId), "Transfer futbolcusu bulunamadı");
+    check(t.fromClubId==="" || clubs.has(t.fromClubId), "Eski kulüp bulunamadı");
+    check(t.toClubId==="" || clubs.has(t.toClubId), "Yeni kulüp bulunamadı");
+    check(t.fromClubId!==t.toClubId, "Aynı kulübe transfer");
+    check(date(t.date), "Geçersiz transfer tarihi");
     check(["Bonservis","Kiralik","Bedelsiz","Kiralik donusu"].includes(t.type),
-      "Gecersiz transfer turu");
+      "Geçersiz transfer türü");
     check(t.fee===null || (Number.isFinite(t.fee)&&t.fee>=0),
-      "Gecersiz bonservis");
-    check(typeof t.source==="string", "Gecersiz transfer kaynagi");
+      "Geçersiz bonservis");
+    check(typeof t.source==="string", "Geçersiz transfer kaynağı");
   }
 
   return d;
@@ -163,8 +165,8 @@ export function applyTransfer(
   t: Transfer
 ): Database {
   const player = d.players.find(p=>p.id===t.playerId);
-  check(player, "Futbolcu bulunamadi");
-  check(player.clubId===t.fromClubId, "Eski kulup uyusmuyor");
+  check(player, "Futbolcu bulunamadı");
+  check(player.clubId===t.fromClubId, "Eski kulüp uyuşmuyor");
 
   return validateDatabase({
     ...d,
@@ -233,7 +235,7 @@ export async function writeDatabase(d: Database,expected=d.revision??0):Promise<
         store.put(next,"master");
       };
       tx.oncomplete=()=>resolve();
-      tx.onabort=()=>reject(conflict?Error("Veritabanı başka bir oturumda değişti. Editörü yeniden açın."):tx.error);
+      tx.onabort=()=>reject(conflict?Error("Veritabanı başka bir otürümda değişti. Editörü yeniden açın."):tx.error);
     });
     return next;
   } finally { db.close(); }

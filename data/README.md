@@ -1,22 +1,5 @@
-# DD27 Football Database
+# DD27 futbol veritabanı
 
-Season: 2026/2027
+2026/27 OpenFootballBase kaynak dosyaları `../football-data` altında tutulur. GitHub Actions paketli veritabanı ile kapsam raporunu bu değişmez girdilerden üretir. Oyunun harici futbol API’sine ihtiyacı yoktur.
 
-No external API is required.
-
-Only verified and legally redistributable datasets
-should be included in this directory.
-
-The editor supports:
-- Countries
-- Leagues
-- Clubs
-- Players
-- Transfers
-- JSON import/export
-
-The initial master database is intentionally empty.
-No fabricated real-world transfers are included.
-
-The existing fictional career engine is unchanged.
-Integration with real-data careers is a separate stage.
+Editör ülkeleri, ligleri, kulüpleri ve oyuncuları düzenler. Yerel ana veritabanına JSON paketlerini birleştirebilir, paketi dışa aktarabilir ve önceki revizyonu geri yükleyebilirsiniz. Gerçek kariyer, kurulum anındaki kadronun ayrı bir kopyasını alır. Gerçek transfer geçmişi paketli veri içinde yer almaz.

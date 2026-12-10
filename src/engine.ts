@@ -60,6 +60,7 @@ export interface CareerLeague {
   name:string;
   countryId:string;
   tier:number;
+  tieBreak?:"overall"|"headToHead";
 }
 
 export interface Tournament {
@@ -211,9 +212,22 @@ export function standings(c:Career,leagueId=c.clubs.find(club=>club.id===c.clubI
       else {h.d++;a.d++;h.pts++;a.pts++;}
     }
   }
-  return rows.sort((a,b)=>b.pts-a.pts ||
-    (b.gf-b.ga)-(a.gf-a.ga) || b.gf-a.gf ||
-    a.name.localeCompare(b.name,"tr"));
+  const overall=(a:typeof rows[number],b:typeof rows[number])=>
+    (b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,"tr");
+  if(c.leagues?.find(league=>league.id===leagueId)?.tieBreak!=="headToHead")
+    return rows.sort((a,b)=>b.pts-a.pts||overall(a,b));
+  const mini=new Map(rows.map(row=>[row.id,{points:0,gd:0}]));
+  for(const match of c.fixtures.flat()){
+    if(match.hg===undefined||match.ag===undefined||match.competition?.startsWith("cup:"))continue;
+    const home=map.get(match.home),away=map.get(match.away);
+    if(!home||!away||home.pts!==away.pts)continue;
+    const h=mini.get(home.id)!,a=mini.get(away.id)!;
+    h.points+=match.hg>match.ag?3:match.hg===match.ag?1:0;
+    a.points+=match.ag>match.hg?3:match.hg===match.ag?1:0;
+    h.gd+=match.hg-match.ag;a.gd+=match.ag-match.hg;
+  }
+  return rows.sort((a,b)=>b.pts-a.pts||
+    mini.get(b.id)!.points-mini.get(a.id)!.points||mini.get(b.id)!.gd-mini.get(a.id)!.gd||overall(a,b));
 }
 
 export function simulatedAttributes(player:Player){

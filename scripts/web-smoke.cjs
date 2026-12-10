@@ -39,6 +39,32 @@ async function verify(){
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
     await page.getByRole("button",{name:"Haftayı oyna"}).click();
     await page.getByText("Hafta 2",{exact:false}).first().waitFor();
+    await page.getByRole("button",{name:"Yedekle",exact:true}).click();
+    await page.getByText("Kariyer yedeği oluşturuldu.",{exact:true}).waitFor();
+    await page.getByRole("button",{name:"Kariyer kayıtları",exact:true}).click();
+    await page.getByRole("button",{name:"Yeni kayıt olarak geri yükle",exact:true}).click();
+    await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
+    await page.getByRole("button",{name:"Taktik",exact:true}).click();
+    await page.getByRole("button",{name:"Otomatik ilk 11",exact:true}).click();
+    await page.getByRole("button",{name:"Maç merkezi →",exact:true}).click();
+    await page.getByRole("button",{name:"Maçı başlat",exact:true}).click();
+    await page.getByRole("button",{name:/Haftayı oyna/}).waitFor();
+    if(await page.getByRole("button",{name:/Haftayı oyna/}).isEnabled())throw Error("A live week can be played twice.");
+    await page.getByLabel("Maç hızı").selectOption("100");
+    await page.getByRole("button",{name:"İkinci yarıyı başlat",exact:true}).click();
+    const finish=page.getByRole("button",{name:"Sonucu kaydet",exact:true});
+    await page.waitForFunction(()=>[...document.querySelectorAll("button")].some(button=>
+      button.textContent==="Sonucu kaydet"&&!button.disabled));
+    await page.reload();
+    await finish.waitFor();
+    await finish.click();
+    await page.getByText("Hafta 3",{exact:false}).first().waitFor();
+
+    await page.getByRole("button",{name:"Kariyer kayıtları",exact:true}).click();
+    await page.getByRole("button",{name:"Yeni kariyer",exact:true}).click();
+    await page.getByRole("button",{name:"Gerçek futbol kariyeri",exact:true}).click();
+    await page.getByRole("button",{name:"Veritabanı editörü",exact:true}).click();
+    await page.getByText(/Paket kapsamı [1-9]/).waitFor();
   } finally {
     if(browser)await browser.close();
     server.close();

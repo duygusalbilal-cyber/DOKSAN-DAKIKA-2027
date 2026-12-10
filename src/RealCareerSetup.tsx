@@ -30,6 +30,7 @@ export default function RealCareerSetup({
     }
   },[editor]);
 
+  const countries=db?.countries.slice().sort((a,b)=>Number(b.id==="TUR")-Number(a.id==="TUR")||a.name.localeCompare(b.name,"tr"));
   const leagues=db?.leagues.filter(
     l=>l.countryId===country
   )??[];
@@ -92,7 +93,7 @@ export default function RealCareerSetup({
         setLeague("");setClub("");
       }}>
         <option value="">Ülke seçiniz</option>
-        {db?.countries.map(c=>
+        {countries?.map(c=>
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
