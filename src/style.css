@@ -82,3 +82,47 @@ header{align-items:flex-start}
 .live-score{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;background:#091a14;border-radius:12px;margin:12px 0}.live-score strong{font-size:32px;color:#36e99b}.live-stats{display:grid;gap:5px;margin:12px 0}.live-stats>div{display:grid;grid-template-columns:1fr 2fr 1fr;text-align:center;background:#152d23;padding:8px;border-radius:5px}.live-stats span{color:#a9c8b8}
 
 .deal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;margin:16px 0}.deal-grid label{display:grid;gap:6px}.deal-grid input,.deal-grid select{width:100%;box-sizing:border-box}
+
+
+:root{
+  --green:#70e0ad;--muted:#a4b5bc;--line:#31434b;
+  color:#edf4f4;background:#10191c;
+}
+.shell{display:block;background:#10191c}
+.shell>aside{
+  position:sticky;z-index:5;top:0;width:100%;height:auto;
+  display:flex;flex-direction:row;align-items:center;gap:5px;flex-wrap:wrap;
+  padding:8px 14px;background:#18262b;border:0;border-bottom:3px solid var(--club-accent);
+}
+.shell>aside .brand,.shell>aside .club{margin:0;border:0;padding:0 8px 0 0}
+.shell .brand b{font-size:30px}
+.shell>aside>small,.shell .version{display:none}
+.shell .nav{padding:8px 10px;border-radius:5px;color:#dce8e8}
+.shell .nav.active{box-shadow:inset 0 -2px var(--club-accent);background:#293b41}
+.shell main{width:100%;padding:12px clamp(12px,2vw,32px)}
+.shell .panel,.career-library .panel{padding:12px;background:#19282c;border:1px solid var(--line);border-radius:7px}
+.shell .hero{padding:18px;background:#203538;border-color:var(--line)}
+.shell .hero h1{margin:6px 0;font-size:clamp(24px,3vw,36px)}
+.shell td,.shell th{padding:6px 8px}
+.shell tbody tr:nth-child(even){background:#203136}
+.shell tbody tr.selected{background:#274339}
+.shell input,.shell select{padding:7px;margin:3px 0}
+.shell button,.career-library button{padding:7px 10px;border-radius:5px}
+.shell .text-button{background:transparent;color:inherit;text-align:left;padding:3px}
+.shell .text-button:hover{text-decoration:underline}
+.shell .headerRight{flex-wrap:wrap;justify-content:flex-end}
+.career-library{padding:24px}
+.career-library>button{margin-inline-end:8px}
+.pager{display:flex;align-items:center;gap:12px;margin-block:12px}
+.league-picker{max-height:280px;overflow:auto}
+.profile-overlay{position:fixed;inset:0;z-index:20;background:#060b0dba;display:grid;place-items:center;padding:16px}
+.profile-overlay .profile{width:min(100%,640px);max-height:90vh;overflow:auto}
+.profile>button{float:right}
+.profile dl{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:8px}
+.profile dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:750px){
+  .shell>aside{position:static;flex-wrap:nowrap;overflow-x:auto}
+  .shell .headerRight{flex-direction:row;justify-content:flex-end}
+  .shell .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .match{flex-wrap:wrap}
+}

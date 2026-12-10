@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {
-  emptyDatabase,validateDatabase,applyTransfer
+  emptyDatabase,validateDatabase,applyTransfer,mergeDatabases
 } from "./database";
 
 describe("DD27 Database",()=>{
@@ -54,5 +54,15 @@ describe("DD27 Database",()=>{
     expect(next.players[0].clubId).toBe("b");
     expect(next.transfers).toHaveLength(1);
     expect(d.players[0].clubId).toBe("a");
+  });
+  it("merges source packages while preserving local club metadata",()=>{
+    const local=fixture(), incoming=fixture();
+    local.clubs[0].stadiumCapacity=22000;
+    local.clubs[0].president="Local";
+    incoming.clubs[0].source="Imported";
+    incoming.clubs.push({id:"new",leagueId:"l1",name:"New",city:"",stadium:""});
+    const merged=mergeDatabases(local,incoming);
+    expect(merged.clubs).toHaveLength(3);
+    expect(merged.clubs[0]).toMatchObject({stadiumCapacity:22000,president:"Local",source:"Imported"});
   });
 });

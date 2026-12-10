@@ -7,6 +7,20 @@ export type MatchSummary=Pick<Live,"players"|"timeline"|"fouls"|"xg"|"passes"|"s
 
 export interface Live {minute:number; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
 export function startLive():Live{return {minute:0,minutes:{},timeline:[],players:{},fouls:[0,0],score:[0,0],shots:[0,0],target:[0,0],possession:[0,0],xg:[0,0],passes:[0,0],ball:[50,50],side:0,events:[]}}
+const bySquad=new WeakMap<Career["players"],Map<number,Career["players"]>>();
+function clubRoster(c:Career,id:number){
+ let squads=bySquad.get(c.players);
+ if(!squads){
+   squads=new Map();
+   for(const player of c.players){
+     const list=squads.get(player.clubId)??[];
+     list.push(player);squads.set(player.clubId,list);
+   }
+   squads.forEach(list=>list.sort((a,b)=>b.ability-a.ability));
+   bySquad.set(c.players,squads);
+ }
+ return squads.get(id)??[];
+}
 export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.random):Live{
  if(s.minute>=90)return s;
  const n:Live=JSON.parse(JSON.stringify(s)); n.minute++;
@@ -15,7 +29,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
  const own=m.home===c.clubId?0:m.away===c.clubId?1:-1;
  const playerStats=(id:number)=>n.players[id]??={goals:0,assists:0,yellow:0,red:false,injured:false};
  const squads=ids.map((id,side)=>{
-   const roster=c.players.filter(p=>p.clubId===id).sort((a,b)=>b.ability-a.ability);
+   const roster=clubRoster(c,id);
    const lineup=side===own?roster.filter(p=>mg.lineup.includes(p.id)):
      [...roster.filter(p=>p.position==="KL").slice(0,1),...roster.filter(p=>p.position!=="KL").slice(0,10)];
    return lineup.filter(p=>!n.players[p.id]?.red&&!n.players[p.id]?.injured);

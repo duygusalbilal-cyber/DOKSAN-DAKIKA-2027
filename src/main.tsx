@@ -1,8 +1,9 @@
+import {Profile,SeasonView,SquadView} from "./CareerViews";
 import CyberTactics from "./CyberTactics";
 import "./cyber.css";
 import MatchCentre from "./MatchCentre";
 import ManagementPanel from "./ManagementPanel";
-import {advance} from "./management";
+import {advance,settleSeason,management} from "./management";
 import RealCareerSetup from "./RealCareerSetup";
 import type {RealCareer} from "./realCareer";
 import {backupCareer} from "./storage";
@@ -29,6 +30,9 @@ function App(){
   const [slot,setSlot]=useState<CareerSlot>();
   const [library,setLibrary]=useState<CareerSlot[]|null>(null);
   const [inMatch,setInMatch]=useState(false);
+  const [profile,setProfile]=useState<{kind:"player"|"club";id:number}>();
+  const onPlayer=(id:number)=>setProfile({kind:"player",id});
+  const onClub=(id:number)=>setProfile({kind:"club",id});
   const saving=useRef(false);
   const [loading,setLoading]=useState(true);
   const [manager,setManager]=useState("");
@@ -148,8 +152,8 @@ function App(){
   const c=career;
   const persist=async (next:Career)=>{await commit(next);};
   const real=c as Partial<RealCareer>;
-  const leagueTitle=real.databaseMode==="real"
-    ?real.leagueName:"Türkiye Ulusal Ligi";
+  const leagueTitle=c.leagues?.find(league=>league.id===c.clubs.find(club=>club.id===c.clubId)?.leagueId)?.name
+    ??real.leagueName??"Türkiye Ulusal Ligi";
   const club=c.clubs.find(x=>x.id===c.clubId)!;
   const table=standings(c);
   const rank=table.findIndex(x=>x.id===c.clubId)+1;
@@ -158,12 +162,12 @@ function App(){
     m.home===c.clubId||m.away===c.clubId);
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
 
-  return <div className="shell">
+  return <div className="shell" style={{"--club-accent":club.color} as React.CSSProperties}>
     <aside>
       <div className="brand"><b>90′</b><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
-      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Veritabanı"].map(p=>
+      {["Merkez","Kadro","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
           disabled={inMatch&&p!==page} onClick={()=>setPage(p)}>{p}</button>
       )}
@@ -185,12 +189,12 @@ function App(){
             try{await backupCareer(c);setStatus("Kariyer yedeği oluşturuldu.");}
             catch{setStatus("Yedek oluşturulamadı.");}
           }}>Yedekle</button>
-          <button disabled={busy||inMatch} onClick={()=>{try{void commit(c.week===c.fixtures.length?nextSeason(c):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
+          <button disabled={busy||inMatch} onClick={()=>{try{void commit(c.week===c.fixtures.length?settleSeason(nextSeason(c)):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
         </div>
       </header>
       <div className="status" role="status">{status}</div>
       {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
-      {["Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy}/>}
+      {["Antrenman","Transfer","Finans","Haberler","Altyapı"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
       {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
@@ -225,18 +229,8 @@ function App(){
         </section>
       </>}
 
-      {page==="Kadro"&&<section className="panel">
-        <h1>Birinci takım</h1>
-        <div className="tablewrap"><table>
-          <thead><tr>{["Futbolcu","Yaş","Mevki","Yetenek","Potansiyel","Değer"].map(x=>
-            <th key={x}>{x}</th>)}</tr></thead>
-          <tbody>{squad.map(p=><tr key={p.id}>
-            <td>{p.name}</td><td>{p.age||"Bilinmiyor"}</td><td>{p.position}</td>
-            <td className="green">{p.ability}</td><td>{p.potential}</td>
-            <td>{money(p.value)}</td>
-          </tr>)}</tbody>
-        </table></div>
-      </section>}
+      {page==="Kadro"&&<SquadView players={squad} onPlayer={onPlayer}/>}
+      {page==="Sezon"&&<SeasonView c={c} onClub={onClub} onPlayer={onPlayer}/>}
 
       {page==="Puan Durumu"&&<section className="panel">
         <h1>{leagueTitle}</h1>
@@ -245,15 +239,15 @@ function App(){
             <th key={x}>{x}</th>)}</tr></thead>
           <tbody>{table.map((t,i)=><tr key={t.id}
             className={t.id===c.clubId?"selected":""}>
-            <td>{i+1}</td><td>{t.name}</td><td>{t.p}</td>
+            <td>{i+1}</td><td><button className="text-button" onClick={()=>onClub(t.id)}>{t.name}</button></td><td>{t.p}</td>
             <td>{t.w}</td><td>{t.d}</td><td>{t.l}</td>
             <td>{t.gf-t.ga}</td><td><b>{t.pts}</b></td>
           </tr>)}</tbody>
         </table></div>
       </section>}
 
-      {page==="Fikstür"&&<section className="panel">
-        <h1>Sezon fikstürü</h1>
+      {page==="Takvim"&&<section className="panel">
+        <h1>Sezon takvimi</h1>
         {c.fixtures.map((round,i)=>{
           const m=round.find(x=>x.home===c.clubId||x.away===c.clubId);
           if(!m)return <div className="match" key={i}>
@@ -272,6 +266,8 @@ function App(){
       {page==="Kulüp"&&<section className="panel">
         <h1>{club.name}</h1>
         <p>Teknik direktör: {c.manager}</p>
+        <p>Yönetim {management(c).board??65}/100 · Taraftar {management(c).fans??65}/100 · İtibar {management(c).reputation??30}/100</p>
+        <p className="muted">Yönetim, taraftar, itibar ve finans değerleri oyun içi simülasyondur.</p>
         <p>Stadyum: {club.stadium||"Bilinmiyor"}</p><p>Başkan: {club.president||"Bilinmiyor"}</p><p>Kapasite: {club.stadiumCapacity??"Bilinmiyor"}</p>
         <p>Takım gücü: {club.strength}/100</p>
         <p>Transfer bütçesi: {money(club.budget)}</p>
@@ -283,6 +279,10 @@ function App(){
         </p>
       </section>}
     </main>
+    {profile&&<Profile c={c}
+      player={profile.kind==="player"?c.players.find(p=>p.id===profile.id):undefined}
+      club={profile.kind==="club"?c.clubs.find(x=>x.id===profile.id):undefined}
+      close={()=>setProfile(undefined)}/>}
   </div>;
 }
 

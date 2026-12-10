@@ -1,15 +1,92 @@
-import {useState} from 'react';
-import {management,configure,buy,renew} from './management';
-import type {ManagedCareer} from './management';
-export default function ManagementPanel({c,page,commit,busy}:{c:ManagedCareer;page:string;commit:(c:ManagedCareer)=>Promise<void>;busy:boolean}){
- const m=management(c), squad=c.players.filter(p=>p.clubId===c.clubId), [error,setError]=useState(''),[query,setQuery]=useState(''),[offer,setOffer]=useState(''),[wage,setWage]=useState(''),[years,setYears]=useState(2);
- const change=(patch:Parameters<typeof configure>[1])=>commit(configure(c,patch));
- const money=(v:number)=>v.toLocaleString('tr-TR')+' €';
- return <section className="panel"><h1>{page}</h1><p className="muted">Oyun içi simülasyon değerleri</p>
- {page==='Taktik'&&<><label>Diziliş tercihi</label><select disabled={busy} value={m.formation} onChange={e=>change({formation:e.target.value})}>{['4-4-2','4-3-3','4-2-3-1','3-5-2'].map(x=><option key={x}>{x}</option>)}</select><label>Tempo: {m.tempo}</label><input type="range" disabled={busy} value={m.tempo} onChange={e=>change({tempo:+e.target.value})}/><label>Pres: {m.press}</label><input type="range" disabled={busy} value={m.press} onChange={e=>change({press:+e.target.value})}/><h2>İlk 11 ({m.lineup.length}/11)</h2><div className="pitch">{m.lineup.map((id,i)=><span key={id}>{i+1} · {squad.find(p=>p.id===id)?.name}</span>)}</div>{squad.map(p=><label className="pick" key={p.id}><input type="checkbox" disabled={busy||(!m.lineup.includes(p.id)&&m.lineup.length>=11)} checked={m.lineup.includes(p.id)} onChange={e=>change({lineup:e.target.checked?[...m.lineup,p.id]:m.lineup.filter(x=>x!==p.id)})}/>{p.name} · {p.position} · {p.ability}</label>)}</>}
- {page==='Antrenman'&&<><select disabled={busy} value={m.training} onChange={e=>change({training:e.target.value})}>{['Dengeli','Dinlenme','Gelişim'].map(x=><option key={x}>{x}</option>)}</select><p>Moral: {m.morale}/100</p>{squad.map(p=><p key={p.id}>{p.name} · Kondisyon {Math.round(m.fitness[p.id]??100)}% · {(m.injuries?.[p.id]??0)>0?`Sakat: ${m.injuries?.[p.id]} hafta`:"Sağlıklı"}</p>)}</>}
- {page==='Transfer'&&<><div className="deal-grid"><label>Bonservis (€)<input type="number" min="0" value={offer} onChange={e=>setOffer(e.target.value)} placeholder="Varsayılan piyasa değeri"/></label><label>Haftalık maaş (€)<input type="number" min="0" value={wage} onChange={e=>setWage(e.target.value)}/></label><label>Süre (yıl)<input type="number" min="1" max="5" value={years} onChange={e=>setYears(+e.target.value)}/></label></div><input placeholder="Futbolcu ara" value={query} onChange={e=>setQuery(e.target.value)}/>{c.players.filter(p=>p.clubId!==c.clubId&&p.name.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr'))).slice(0,100).map(p=><div className="match" key={p.id}><span>{p.name} · {p.position} · {money(Math.max(10000,p.value||p.ability*10000))}</span><button disabled={busy} onClick={()=>{try{setError('');void commit(buy(c,p.id,offer?Number(offer):undefined,wage?Number(wage):undefined,years));}catch(e){setError(String(e));}}}>Teklif ver</button></div>)}</>}
- {page==='Finans'&&<><h2>Sponsorluk</h2><p>Haftalık gelir: {money(m.sponsor??0)}</p><button disabled={busy||!!m.sponsor} onClick={()=>change({sponsor:35000})}>Simülasyon sponsoru ile anlaş</button><h2>Sözleşmeler</h2>{squad.map(p=><div className="match" key={p.id}><span>{p.name} · {money(m.contracts?.[p.id]?.wage??p.ability*45)}/hafta · {m.contracts?.[p.id]?.until??'Belirlenmedi'}</span><button disabled={busy} onClick={()=>{try{void commit(renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??p.ability*45)*1.1),3))}catch(e){setError(String(e))}}}>3 yıl uzat</button></div>)}<h2>{money(c.clubs.find(x=>x.id===c.clubId)!.budget)}</h2>{m.ledger.map((x,i)=><p key={i}>{x.label}: {money(x.amount)}</p>)}</>}
- {page==='Haberler'&&<>{m.news.length?m.news.map((x,i)=><p key={i}>{x}</p>):<p>Henüz haber yok.</p>}</>}
- <p role="alert">{error}</p></section>;
+import {useState} from "react";
+import {academyIntake,buy,configure,exerciseOption,invest,listForTransfer,management,promoteAcademy,renew,sell,transferWindow} from "./management";
+import type {ManagedCareer} from "./management";
+
+const money=(value:number)=>value.toLocaleString("tr-TR")+" €";
+
+export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
+ c:ManagedCareer;page:string;commit:(c:ManagedCareer)=>Promise<void>;busy:boolean;onPlayer:(id:number)=>void;
+}){
+ const m=management(c),squad=c.players.filter(p=>p.clubId===c.clubId);
+ const [error,setError]=useState(""),[query,setQuery]=useState(""),[offer,setOffer]=useState("");
+ const [wage,setWage]=useState(""),[years,setYears]=useState(2),[position,setPosition]=useState("");
+ const [club,setClub]=useState(""),[offset,setOffset]=useState(0),[sort,setSort]=useState("name");
+ const [scout,setScout]=useState<number>();
+ function apply(action:()=>ManagedCareer){
+   try{setError("");void commit(action());}
+   catch(e){setError(e instanceof Error?e.message:String(e));}
+ }
+ function name(id:number){return c.clubs.find(x=>x.id===id)?.name??"Serbest";}
+ const market=page==="Transfer"?c.players.filter(p=>!p.retired&&p.clubId!==c.clubId&&
+   (!position||p.position===position)&&(!club||p.clubId===Number(club))&&
+   p.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
+   .sort((a,b)=>sort==="value"?b.value-a.value:sort==="ability"?b.ability-a.ability:a.name.localeCompare(b.name,"tr")):[];
+ const observed=market.find(p=>p.id===scout);
+ return <section className="panel"><h1>{page}</h1>
+  {page==="Antrenman"&&<>
+    <label>Program <select disabled={busy} value={m.training} onChange={e=>apply(()=>configure(c,{training:e.target.value}))}>
+      {["Dengeli","Dinlenme","Gelişim"].map(x=><option key={x}>{x}</option>)}
+    </select></label><p>Moral {m.morale}/100</p>
+    <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kondisyon</th><th>Sağlık</th><th>Ceza</th></tr></thead>
+      <tbody>{squad.map(p=><tr key={p.id}><td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td>
+      <td>{Math.round(m.fitness[p.id]??100)}%</td><td>{m.injuries?.[p.id]?`${m.injuries[p.id]} hafta sakat`:"Sağlıklı"}</td>
+      <td>{m.suspensions?.[p.id]??0}</td></tr>)}</tbody></table></div>
+  </>}
+  {page==="Transfer"&&<>
+    <p>Transfer dönemi {transferWindow(c)?"açık":"kapalı"}. Fiyatlar, teklifler ve gözlemci değerlendirmeleri oyun içi simülasyondur.</p>
+    <div className="deal-grid">
+      <label>Oyuncu ara<input value={query} onChange={e=>{setQuery(e.target.value);setOffset(0);}}/></label>
+      <label>Mevki<select value={position} onChange={e=>{setPosition(e.target.value);setOffset(0);}}>
+        <option value="">Tümü</option>{["KL","DF","OS","FV","?"].map(x=><option key={x}>{x}</option>)}
+      </select></label>
+      <label>Kulüp<select value={club} onChange={e=>{setClub(e.target.value);setOffset(0);}}>
+        <option value="">Tümü</option><option value="-1">Serbest</option>{c.clubs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
+      </select></label>
+      <label>Sırala<select value={sort} onChange={e=>{setSort(e.target.value);setOffset(0);}}>
+        <option value="name">Ad</option><option value="ability">Yetenek</option><option value="value">Değer</option>
+      </select></label>
+      <label>Bonservis veya kira bedeli<input type="number" min="0" value={offer} onChange={e=>setOffer(e.target.value)} placeholder="Önerilen bedel"/></label>
+      <label>Haftalık maaş<input type="number" min="0" value={wage} onChange={e=>setWage(e.target.value)}/></label>
+      <label>Sözleşme yılı<input type="number" min="1" max="5" value={years} onChange={e=>setYears(+e.target.value)}/></label>
+    </div>
+    {observed&&<section className="scout-report"><h2>{observed.name} · Gözlemci raporu</h2>
+      <p>Mevki {observed.position} · Yetenek {observed.ability} · Potansiyel {observed.potential} · Tahmini değer {money(observed.value)}</p>
+      <p>Oyuncu {observed.potential-observed.ability>=12?"gelişim potansiyeli yüksek":"mevcut performansa yakın bir gelişim profili gösteriyor"}.</p>
+    </section>}
+    <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kulüp</th><th>Mevki</th><th>Değer</th><th>İşlem</th></tr></thead>
+      <tbody>{market.slice(offset,offset+40).map(p=><tr key={p.id}>
+      <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td><td>{name(p.clubId)}</td><td>{p.position}</td><td>{money(p.value)}</td>
+      <td><button onClick={()=>setScout(p.id)}>Gözlemle</button>{" "}
+        <button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>buy(c,p.id,offer?+offer:undefined,wage?+wage:undefined,years))}>{p.clubId===-1?"Sözleşme teklif et":"Teklif ver"}</button>{" "}
+        {p.clubId>=0&&<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>buy(c,p.id,offer?+offer:undefined,wage?+wage:undefined,1,true))}>Kirala</button>}</td></tr>)}</tbody>
+    </table></div>
+    <div className="pager"><button disabled={!offset} onClick={()=>setOffset(offset-40)}>Önceki</button> {market.length} futbolcu
+      <button disabled={offset+40>=market.length} onClick={()=>setOffset(offset+40)}>Sonraki</button></div>
+    <details><summary>Kadro ve transfer listesi</summary>{squad.map(p=><div className="match" key={p.id}>
+      <span>{p.name}</span>{m.loans?.[p.id]?<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>exerciseOption(c,p.id))}>Opsiyonu kullan · {money(m.loans![p.id].option)}</button>:
+      <><button disabled={busy} onClick={()=>apply(()=>listForTransfer(c,p.id))}>{m.listed?.includes(p.id)?"Listeden çıkar":"Transfer listesine al"}</button>
+        {m.listed?.includes(p.id)&&<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>sell(c,p.id))}>Alıcıya sat</button>}</>}
+    </div>)}</details>
+    <details><summary>Transfer geçmişi</summary>{m.transferHistory?.map((row,i)=><div className="match" key={i}>
+      <span>{row.season} · {row.player} · {name(row.from)} → {name(row.to)} · {row.kind}</span><b>{money(row.fee)}</b>
+    </div>)}</details>
+  </>}
+  {page==="Finans"&&<>
+    <p>Bakiye {money(c.clubs.find(x=>x.id===c.clubId)!.budget)} · Haftalık sponsor {money(m.sponsor??0)} · Oyun içi simülasyon</p>
+    <button disabled={busy||!!m.sponsor} onClick={()=>apply(()=>configure(c,{sponsor:35000}))}>Simülasyon sponsoru ile anlaş</button>
+    <h2>Sözleşmeler</h2>{squad.map(p=><div className="match" key={p.id}>
+      <span>{p.name} · {money(m.contracts?.[p.id]?.wage??p.ability*45)}/hafta · {m.contracts?.[p.id]?.until??"Belirlenmedi"}</span>
+      <button disabled={busy||!!m.loans?.[p.id]} onClick={()=>apply(()=>renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??p.ability*45)*1.1),3))}>3 yıl uzat</button>
+    </div>)}<h2>Finans hareketleri</h2>{m.ledger.map((line,i)=><div key={i} className="match"><span>{line.label}</span><b>{money(line.amount)}</b></div>)}
+  </>}
+  {page==="Altyapı"&&<>
+    <p>Tesis seviyesi {m.facilities??1}/5. Bu ekrandaki gençler oyun tarafından üretilir.</p>
+    <button disabled={busy||(m.facilities??1)>=5} onClick={()=>apply(()=>invest(c))}>Tesisi geliştir · {money((m.facilities??1)*350000)}</button>{" "}
+    <button disabled={busy||m.intakeSeason===c.season} onClick={()=>apply(()=>academyIntake(c))}>Sezon seçmelerini yap</button>
+    {(m.academy??[]).map(p=><div className="match" key={p.id}><span>{p.name} · {p.age} yaş · {p.position} · Yetenek {p.ability} · Potansiyel {p.potential}</span>
+      <button disabled={busy} onClick={()=>apply(()=>promoteAcademy(c,p.id))}>A takıma al ve sözleşme imzala</button></div>)}
+  </>}
+  {page==="Haberler"&&<>{m.news.length?m.news.map((item,i)=><p key={i}>{item}</p>):<p>Henüz haber yok.</p>}</>}
+  <p role="alert">{error}</p>
+ </section>;
 }

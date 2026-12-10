@@ -1,4 +1,5 @@
 import bundledFootball from "./bundledFootball";
+export {footballCoverage} from "./bundledFootball";
 export interface Country {
   id: string;
   name: string;
@@ -30,6 +31,7 @@ export interface RealPlayer {
   nationality: string;
   position: string;
   source: string;
+  sourceIdentity?: string;
 }
 
 export interface Transfer {
@@ -47,6 +49,7 @@ export interface Database {
   version: 1;
   season: string;
   updatedAt: string;
+  revision?: number;
   countries: Country[];
   leagues: League[];
   clubs: RealClub[];
@@ -95,6 +98,7 @@ export function validateDatabase(value: unknown): Database {
   check(text(d.updatedAt) && Number.isFinite(Date.parse(d.updatedAt)),
     "Gecersiz guncelleme tarihi");
 
+  check(d.revision===undefined || (Number.isInteger(d.revision)&&d.revision>=0),"Geçersiz veritabanı revizyonu");
   const lists = [d.countries,d.leagues,d.clubs,d.players,d.transfers];
 
   for (const list of lists) {
@@ -122,6 +126,7 @@ export function validateDatabase(value: unknown): Database {
   }
 
   for (const c of d.clubs) {
+    check(c.stadiumCapacity===undefined||(Number.isInteger(c.stadiumCapacity)&&c.stadiumCapacity>0),"Geçersiz stadyum kapasitesi");
     check(text(c.name), "Kulup adi eksik");
     check(leagues.has(c.leagueId), "Kulup ligi bulunamadi");
     check(typeof c.city==="string" && typeof c.stadium==="string",
@@ -189,7 +194,7 @@ export async function readDatabase(): Promise<Database> {
         .objectStore("data").get("master");
       r.onsuccess=()=>{
         try {
-          resolve(r.result && r.result.clubs?.length ? validateDatabase(r.result) : validateDatabase(bundledFootball));
+          resolve(r.result ? validateDatabase(r.result) : validateDatabase(bundledFootball));
         } catch(e) { reject(e); }
       };
       r.onerror=()=>reject(r.error);
@@ -197,16 +202,51 @@ export async function readDatabase(): Promise<Database> {
   } finally { db.close(); }
 }
 
-export async function writeDatabase(d: Database) {
-  validateDatabase(d);
+export function mergeDatabases(current:Database,incoming:Database):Database {
+ const merge=<T extends {id:string}>(local:T[],source:T[])=>{
+   const rows=new Map(source.map(row=>[row.id,row]));
+   local.forEach(row=>rows.set(row.id,{...rows.get(row.id),...row}));
+   return [...rows.values()];
+ };
+ return validateDatabase({
+   ...current,
+   countries:merge(current.countries,incoming.countries),
+   leagues:merge(current.leagues,incoming.leagues),
+   clubs:merge(current.clubs,incoming.clubs),
+   players:merge(current.players,incoming.players),
+   transfers:merge(current.transfers,incoming.transfers)
+ });
+}
+
+export async function writeDatabase(d: Database,expected=d.revision??0):Promise<Database> {
+  const next=validateDatabase({...d,revision:expected+1,updatedAt:new Date().toISOString()});
   const db=await openDatabase();
   try {
     await new Promise<void>((resolve,reject)=>{
-      const tx=db.transaction("data","readwrite");
-      tx.objectStore("data").put(d,"master");
+      const tx=db.transaction("data","readwrite"),store=tx.objectStore("data");
+      let conflict=false;
+      const request=store.get("master");
+      request.onsuccess=()=>{
+        const current=request.result as Database|undefined;
+        if((current?.revision??0)!==expected){conflict=true;tx.abort();return;}
+        store.put(current??bundledFootball,"backup");
+        store.put(next,"master");
+      };
       tx.oncomplete=()=>resolve();
-      tx.onerror=()=>reject(tx.error);
-      tx.onabort=()=>reject(tx.error);
+      tx.onabort=()=>reject(conflict?Error("Veritabanı başka bir oturumda değişti. Editörü yeniden açın."):tx.error);
     });
+    return next;
   } finally { db.close(); }
+}
+
+export async function readDatabaseBackup():Promise<Database|null>{
+ const db=await openDatabase();
+ try{
+   const value=await new Promise<unknown>((resolve,reject)=>{
+     const request=db.transaction("data").objectStore("data").get("backup");
+     request.onsuccess=()=>resolve(request.result);
+     request.onerror=()=>reject(request.error);
+   });
+   return value?validateDatabase(value):null;
+ }finally{db.close();}
 }

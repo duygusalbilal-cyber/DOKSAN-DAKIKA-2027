@@ -10,6 +10,7 @@ export interface Player {
   source?: string;
   sourceId?: string;
   simulated?: boolean;
+  retired?: boolean;
   position: string;
   ability: number;
   potential: number;
@@ -22,6 +23,9 @@ export interface Club {
   strength: number;
   budget: number;
   color: string;
+  leagueId?: string;
+  city?: string;
+  source?: string;
   stadium?: string;
   president?: string;
   stadiumCapacity?: number;
@@ -33,6 +37,7 @@ export interface Match {
   hg?: number;
   ag?: number;
   report?: MatchSummary;
+  competition?: string;
 }
 
 export interface Career {
@@ -44,6 +49,22 @@ export interface Career {
   clubs: Club[];
   players: Player[];
   fixtures: Match[][];
+  leagues?: CareerLeague[];
+  seasonArchive?: SeasonResult[];
+}
+
+export interface CareerLeague {
+  id:string;
+  name:string;
+  countryId:string;
+  tier:number;
+}
+
+export interface SeasonResult {
+  season:number;
+  champions:{competition:string;clubId:number}[];
+  leaders:{playerId:number;goals:number;assists:number}[];
+  fixtures:Match[][];
 }
 
 const names = [
@@ -161,16 +182,16 @@ export function playWeek(c:Career,rng=Math.random):Career {
   return next;
 }
 
-export function standings(c:Career){
-  const rows=c.clubs.map(club=>({
+export function standings(c:Career,leagueId=c.clubs.find(club=>club.id===c.clubId)?.leagueId){
+  const rows=c.clubs.filter(club=>leagueId===undefined||club.leagueId===leagueId).map(club=>({
     ...club,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0
   }));
   const map=new Map(rows.map(r=>[r.id,r]));
   for(const round of c.fixtures){
     for(const m of round){
-      if(m.hg===undefined || m.ag===undefined)continue;
-      const h=map.get(m.home)!;
-      const a=map.get(m.away)!;
+      if(m.hg===undefined||m.ag===undefined||m.competition?.startsWith("cup:"))continue;
+      const h=map.get(m.home),a=map.get(m.away);
+      if(!h||!a)continue;
       h.p++;a.p++;
       h.gf+=m.hg;h.ga+=m.ag;
       a.gf+=m.ag;a.ga+=m.hg;
@@ -184,11 +205,56 @@ export function standings(c:Career){
     a.name.localeCompare(b.name,"tr"));
 }
 
+export function leagueFixtures(clubs:Club[]):Match[][]{
+  const groups=new Map<string,number[]>();
+  for(const club of clubs){
+    const key=club.leagueId??"fictional";
+    const group=groups.get(key)??[];
+    group.push(club.id);groups.set(key,group);
+  }
+  const rounds:Match[][]=[];
+  for(const [key,ids] of groups)if(ids.length>=2){
+    schedule(ids).forEach((round,index)=>{
+      (rounds[index]??=[]).push(...round.map(match=>({...match,competition:key})));
+    });
+  }
+  return rounds;
+}
+
+export function seasonLeaders(fixtures:Match[][]){
+  const totals=new Map<number,{playerId:number;goals:number;assists:number}>();
+  for(const match of fixtures.flat())for(const [id,line] of Object.entries(match.report?.players??{})){
+    const playerId=Number(id);
+    const player=totals.get(playerId)??{playerId,goals:0,assists:0};
+    player.goals+=line.goals;player.assists+=line.assists;
+    totals.set(playerId,player);
+  }
+  return [...totals.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists);
+}
+
 export function nextSeason(c:Career):Career {
   if(c.week<c.fixtures.length)return c;
+  const champions=(c.leagues??[{id:"fictional",name:"Türkiye Ulusal Ligi",countryId:"",tier:1}])
+    .flatMap(league=>{
+      const champion=standings(c,c.leagues?league.id:undefined)[0];
+      return champion?[{competition:league.name,clubId:champion.id}]:[];
+    });
+  const placement=new Map<number,string>();
+  for(const upper of c.leagues??[]){
+    const upperGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier)??[];
+    const lowerGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier+1)??[];
+    if(upperGroups.length!==1||lowerGroups.length!==1)continue;
+    const lower=lowerGroups[0];
+    const upperTable=standings(c,upper.id),lowerTable=standings(c,lower.id);
+    if(upperTable.length<3||lowerTable.length<3)continue;
+    placement.set(upperTable[upperTable.length-1].id,lower.id);
+    placement.set(lowerTable[0].id,upper.id);
+  }
+  const clubs=c.clubs.map(club=>placement.has(club.id)?{...club,leagueId:placement.get(club.id)}:club);
   return {
-    ...c,season:c.season+1,week:0,
+    ...c,season:c.season+1,week:0,clubs,
     players:c.players.map(p=>({...p,age:p.sourceId&&!p.birthDate?p.age:p.age+1})),
-    fixtures:schedule(c.clubs.map(x=>x.id))
+    fixtures:c.leagues?leagueFixtures(clubs):schedule(clubs.map(x=>x.id)),
+    seasonArchive:[...(c.seasonArchive??[]),{season:c.season,champions,leaders:seasonLeaders(c.fixtures),fixtures:c.fixtures}]
   };
 }

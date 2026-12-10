@@ -1,6 +1,6 @@
 import {validateDatabase} from "./database";
 import type {Database} from "./database";
-import {schedule} from "./engine";
+import {schedule,leagueFixtures} from "./engine";
 import type {Career,Club,Player,Match} from "./engine";
 
 export interface RealCareer extends Career {
@@ -30,7 +30,8 @@ export function createRealCareer(
   database:Database,
   manager:string,
   leagueId:string,
-  selectedClubId:string
+  selectedClubId:string,
+  extraLeagueIds:string[]=[]
 ):RealCareer {
   const d=validateDatabase(database);
 
@@ -39,19 +40,26 @@ export function createRealCareer(
   const league=d.leagues.find(l=>l.id===leagueId);
   if(!league)throw Error("Lig bulunamadı");
 
-  const sourceClubs=d.clubs.filter(c=>c.leagueId===leagueId);
+  const activeIds=new Set([leagueId,...extraLeagueIds]);
+  const leagues=d.leagues.filter(candidate=>activeIds.has(candidate.id));
+  if(leagues.length!==activeIds.size)throw Error("Seçilen liglerden biri bulunamadı.");
+  const sourceClubs=d.clubs.filter(c=>activeIds.has(c.leagueId));
+  for(const active of leagues){
+    if(sourceClubs.filter(club=>club.leagueId===active.id).length<2)
+      throw Error("Ligde en az iki kulüp gerekli: "+active.name);
+  }
 
   if(sourceClubs.length<2)
     throw Error("En az iki kulüp gerekli");
 
-  const selected=sourceClubs.findIndex(c=>c.id===selectedClubId);
+  const selected=sourceClubs.findIndex(c=>c.id===selectedClubId&&c.leagueId===leagueId);
   if(selected<0)throw Error("Kulüp bulunamadı");
 
   const ids=new Map(sourceClubs.map((c,i)=>[c.id,i]));
 
   const clubs:Club[]=sourceClubs.map((c,id)=>({
     id,
-    name:c.name,
+    name:c.name, leagueId:c.leagueId, city:c.city, source:c.source,
     stadium:c.stadium, president:c.president, stadiumCapacity:c.stadiumCapacity,
     strength:65,
     budget:5000000,
@@ -104,7 +112,8 @@ export function createRealCareer(
     week:0,
     clubs,
     players,
-    fixtures:realSchedule(clubs.map(c=>c.id)),
+    fixtures:leagueFixtures(clubs),
+    leagues,
     databaseMode:"real",
     leagueName:league.name,
     countryName:d.countries.find(

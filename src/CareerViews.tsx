@@ -1,0 +1,77 @@
+import {useState} from "react";
+import {seasonLeaders,standings} from "./engine";
+import type {Career,Club,Player} from "./engine";
+import {management} from "./management";
+
+const money=(v:number)=>v.toLocaleString("tr-TR")+" €";
+
+export function SquadView({players,onPlayer}:{players:Player[];onPlayer:(id:number)=>void}){
+ const [query,setQuery]=useState(""),[position,setPosition]=useState("");
+ const [order,setOrder]=useState<{key:"name"|"age"|"position"|"ability"|"potential"|"value";direction:number}>({key:"name",direction:1});
+ const columns=[["name","Futbolcu"],["age","Yaş"],["position","Mevki"],["ability","Yetenek"],["potential","Potansiyel"],["value","Değer"]] as const;
+ const rows=players.filter(p=>(!position||p.position===position)&&p.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
+   .sort((a,b)=>{
+     const left=a[order.key],right=b[order.key];
+     return order.direction*(typeof left==="number"?left-Number(right):left.localeCompare(String(right),"tr"));
+   });
+ return <section className="panel"><h1>Birinci takım</h1><div className="deal-grid">
+   <label>Oyuncu ara<input value={query} onChange={e=>setQuery(e.target.value)}/></label>
+   <label>Mevki<select value={position} onChange={e=>setPosition(e.target.value)}>
+     <option value="">Tümü</option>{["KL","DF","OS","FV","?"].map(x=><option key={x}>{x}</option>)}
+   </select></label></div>
+   <div className="tablewrap"><table><thead><tr>{columns.map(([key,label])=><th key={key} aria-sort={order.key===key?(order.direction===1?"ascending":"descending"):"none"}>
+     <button className="text-button" onClick={()=>setOrder({key,direction:order.key===key?-order.direction:1})}>{label} {order.key===key?(order.direction===1?"↑":"↓"):""}</button>
+   </th>)}</tr></thead><tbody>{rows.map(p=><tr key={p.id}>
+      <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td><td>{p.age||"Bilinmiyor"}</td>
+      <td>{p.position}</td><td>{p.ability}</td><td>{p.potential}</td><td>{money(p.value)}</td>
+   </tr>)}</tbody></table></div></section>;
+}
+
+export function Profile({c,player,club,close}:{c:Career;player?:Player;club?:Club;close:()=>void}){
+ const m=management(c);
+ const seasons=[{season:c.season,leaders:seasonLeaders(c.fixtures)},...(c.seasonArchive??[]).slice().reverse()];
+ const stats=player?seasons.map(season=>({season:season.season,line:season.leaders.find(x=>x.playerId===player.id)})):[];
+ const marks=player?c.fixtures.flat().flatMap(match=>match.report?.timeline.filter(event=>event.player===player.id&&event.kind==="injury")??[]):[];
+ return <div className="profile-overlay" onClick={close}>
+   <section role="dialog" aria-modal="true" aria-label={player?.name??club?.name} className="panel profile" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==="Escape")close();}}>
+   <button autoFocus onClick={close}>Kapat</button>
+   <h1>{player?.name??club?.name}</h1>
+   {player&&<>
+     {player.simulated&&<p>Oyun tarafından üretilen altyapı oyuncusu</p>}
+     <dl><dt>Kulüp</dt><dd>{c.clubs.find(x=>x.id===player.clubId)?.name??(player.retired?"Emekli":"Serbest")}</dd>
+       <dt>Yaş ve doğum tarihi</dt><dd>{player.age||"Bilinmiyor"} · {player.birthDate||"Bilinmiyor"}</dd>
+       <dt>Milliyet ve mevki</dt><dd>{player.nationality||"Bilinmiyor"} · {player.position}</dd>
+       {player.source&&<><dt>Futbol verisi kaynağı</dt><dd>{player.source}</dd></>}
+       <dt>Yetenek / potansiyel</dt><dd>{player.ability} / {player.potential}</dd>
+       <dt>Teknik / fiziksel / zihinsel</dt><dd>{Math.min(99,player.ability+player.id%9-4)} / {Math.min(99,player.ability+player.id%11-5)} / {Math.min(99,player.ability+player.id%7-3)}</dd>
+       <dt>Simülasyon değeri</dt><dd>{money(player.value)}</dd>
+       {player.clubId===c.clubId&&<><dt>Kondisyon ve moral</dt><dd>{Math.round(m.fitness[player.id]??100)}% · {m.morale}/100</dd>
+       <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??player.ability*45)}/hafta · {m.contracts?.[player.id]?.until??"Bitiş belirlenmedi"}</dd></>}
+     </dl><p className="muted">Yetenek, özellikler, kondisyon, moral ve finans değerleri oyun içi simülasyondur.</p>
+     <h2>Sezon istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist</p>)}
+     <p>Sezon içi canlı maç sakatlık kaydı {marks.length}</p>
+   </>}
+   {club&&<dl><dt>Şehir</dt><dd>{club.city||"Bilinmiyor"}</dd><dt>Stadyum</dt><dd>{club.stadium||"Bilinmiyor"}</dd>
+     <dt>Kapasite</dt><dd>{club.stadiumCapacity??"Bilinmiyor"}</dd><dt>Başkan</dt><dd>{club.president||"Bilinmiyor"}</dd>
+     <dt>Kadro</dt><dd>{c.players.filter(p=>p.clubId===club.id).length}</dd><dt>Simülasyon bütçesi</dt><dd>{money(club.budget)}</dd>
+     {club.source&&<><dt>Kaynak</dt><dd>{club.source}</dd></>}</dl>}
+   </section>
+ </div>;
+}
+
+export function SeasonView({c,onClub,onPlayer}:{c:Career;onClub:(id:number)=>void;onPlayer:(id:number)=>void}){
+ const [league,setLeague]=useState(c.clubs.find(x=>x.id===c.clubId)?.leagueId??"");
+ const [ranking,setRanking]=useState("goals");
+ const leaders=seasonLeaders(c.fixtures).sort((a,b)=>ranking==="assists"?b.assists-a.assists||b.goals-a.goals:b.goals-a.goals||b.assists-a.assists);
+ return <section className="panel"><h1>Sezon merkezi</h1>
+   {!!c.leagues?.length&&<label>Lig<select value={league} onChange={e=>setLeague(e.target.value)}>{c.leagues.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>}
+   <h2>Puan durumu</h2><ol>{standings(c,league||undefined).map(x=><li key={x.id}><button className="text-button" onClick={()=>onClub(x.id)}>{x.name}</button> · {x.pts} puan</li>)}</ol>
+   <h2>Gol ve asist sıralaması</h2><select aria-label="Sıralama ölçütü" value={ranking} onChange={e=>setRanking(e.target.value)}><option value="goals">Gol</option><option value="assists">Asist</option></select>
+   <ol>{leaders.slice(0,25).map(x=><li key={x.playerId}><button className="text-button" onClick={()=>onPlayer(x.playerId)}>{c.players.find(p=>p.id===x.playerId)?.name??"Futbolcu"}</button> · {x.goals} gol · {x.assists} asist</li>)}</ol>
+   <h2>Şampiyonluk arşivi</h2>{!(c.seasonArchive??[]).length&&<p>Henüz tamamlanmış sezon yok.</p>}
+   {(c.seasonArchive??[]).slice().reverse().map(archive=><details key={archive.season}>
+     <summary>{archive.season}/{archive.season+1}</summary>
+     {archive.champions.map(winner=><p key={winner.competition}>{winner.competition} · <button className="text-button" onClick={()=>onClub(winner.clubId)}>{c.clubs.find(x=>x.id===winner.clubId)?.name}</button></p>)}
+   </details>)}
+ </section>;
+}
