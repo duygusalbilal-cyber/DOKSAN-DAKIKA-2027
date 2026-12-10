@@ -6,11 +6,11 @@ const official:Record<string,readonly [string,string]> = {
   besiktas:["#f4f5f7","#161922"]
 };
 
-export function clubTheme(name:string,color:string):CSSProperties {
+export function clubTheme(name:string,color:string):CSSProperties & {"--club-accent":string;"--club-shade":string} {
   const key=name.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
   const team=Object.keys(official).find(team=>key.includes(team));
   const [accent,shade]=team?official[team]:[/^#[0-9a-f]{6}$/i.test(color)?color:"#6ce7ae","#132c2a"];
-  return {"--club-accent":accent,"--club-shade":shade} as CSSProperties;
+  return {"--club-accent":accent,"--club-shade":shade};
 }
 
 const icons:Record<string,string> = {

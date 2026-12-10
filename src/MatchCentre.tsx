@@ -113,20 +113,25 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      <ol>{live.events.slice(0,32).map((event,i)=><li key={`${i}-${event}`}>{event}</li>)}</ol>
    </aside>
    <div className="ultra-field"><svg className="broadcast-pitch" viewBox="0 0 600 360" aria-label="Canlı maç sahası" style={{"--frame-ms":`${speed*.8}ms`} as import("react").CSSProperties}>
+    <defs>{([match.home,match.away] as const).map((id,side)=>{
+      const club=c.clubs.find(item=>item.id===id);
+      const theme=clubTheme(club?.name??"",club?.color??"#70bbef");
+      const home=c.clubs.find(item=>item.id===match.home);
+      const homeTheme=clubTheme(home?.name??"",home?.color??"#70bbef");
+      const primary=side===1&&theme["--club-accent"]===homeTheme["--club-accent"]?"#f0f4ff":theme["--club-accent"];
+      return <linearGradient key={id} id={`broadcast-kit-${side}`} x1="0%" x2="100%">
+        <stop offset="0%" stopColor={primary}/><stop offset="51%" stopColor={primary}/>
+        <stop offset="51%" stopColor={theme["--club-shade"]}/><stop offset="100%" stopColor={theme["--club-shade"]}/>
+      </linearGradient>;
+    })}</defs>
     <g fill="none" stroke="#e0f5e5" strokeWidth="2"><rect x="15" y="15" width="570" height="330"/><path d="M300 15V345 M15 100H100V260H15 M585 100H500V260H585 M15 145H42V215H15 M585 145H558V215H585 M15 155H5V205H15 M585 155H595V205H585"/><circle cx="300" cy="180" r="48"/></g>
     {live.pitch?.from&&live.pitch.to&&<path d={`M${live.pitch.from[0]*6} ${live.pitch.from[1]*3.6} L${live.pitch.to[0]*6} ${live.pitch.to[1]*3.6}`} stroke="#fff9" strokeWidth="2" strokeDasharray="3 5"/>}
     {live.pitch?.players.map(p=>{
       const player=c.players.find(x=>x.id===p.id);
-      const club=c.clubs.find(x=>x.id===(p.side===0?match.home:match.away));
-      const theme=clubTheme(club?.name??"",club?.color??"#70bbef");
-      const opposite=c.clubs.find(x=>x.id===(p.side===0?match.away:match.home));
-      const otherTheme=clubTheme(opposite?.name??"",opposite?.color??"#ffd765");
       const leader=live.pitch?.actor===p.id&&live.pitch?.action==="Gol";
-      const exact=String(theme["--club-accent" as keyof typeof theme]);
-      const clash=exact===String(otherTheme["--club-accent" as keyof typeof otherTheme]);
-      const marker=p.side===1&&clash?"#141b30":"var(--club-accent)";
-      return <g key={p.id} data-pitch-player={p.id} className={`pitch-player ${leader?"celebrating":""}`} style={{...theme,transform:`translate(${p.point[0]*6}px,${p.point[1]*3.6}px)`}}>
-        <path d="M-6 -8 L-14 -3 -10 4 -6 2 -6 11 6 11 6 2 10 4 14 -3 6 -8 Z" fill={marker} stroke="#091416"/>
+      return <g key={p.id} data-pitch-player={p.id} className={`pitch-player ${leader?"celebrating":""}`} style={{transform:`translate(${p.point[0]*6}px,${p.point[1]*3.6}px)`}}>
+        <path d="M-6 -8 L-14 -3 -10 4 -6 2 -6 11 6 11 6 2 10 4 14 -3 6 -8 Z" fill={`url(#broadcast-kit-${p.side})`} stroke="#091416"/>
+        <title>{player?.name}</title>
         {player?.shirtNumber!==undefined&&<text className="pitch-number" y="6" textAnchor="middle">{player.shirtNumber}</text>}
         <text className="pitch-name" y="21" textAnchor={p.point[0]<12?"start":p.point[0]>88?"end":"middle"}>{player?.name.split(" ").slice(-1)[0]}</text>
       </g>;

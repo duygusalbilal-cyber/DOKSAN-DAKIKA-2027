@@ -274,3 +274,13 @@
  background:#111f2aee;color:#fff;border:1px solid var(--club-accent);border-radius:10px;
  box-shadow:0 8px 24px #0008;animation:stadium-enter .3s ease-out both;}
 .transfer-toast small{color:var(--club-accent);}
+
+@media(max-width:600px){
+  .stadium-shell:has(.ultra-live) main>header,.stadium-shell:has(.ultra-live) main>.status {display:none;}
+  .ultra-live .broadcast-board{grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr);gap:5px;}
+  .ultra-live .broadcast-team{padding:5px 4px;font-size:.84rem;overflow-wrap:normal;}
+  .ultra-live .broadcast-team small{font-size:.56rem;letter-spacing:0;}
+  .ultra-live .match-crest{position:static;transform:none;width:12px;height:13px;justify-self:center;}
+  .stadium-shell .ultra-live .live-score strong{min-width:0;font-size:22px;padding:3px;}
+  .ultra-live .pitch-name{font-size:10px;}
+}
