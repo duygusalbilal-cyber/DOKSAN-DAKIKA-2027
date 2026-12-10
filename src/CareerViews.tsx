@@ -43,7 +43,7 @@ export function PlayerEvidence({player}:{player:Player}){
    {e?<><p>{evidenceLevel(e)}. Kaynakta boş kalan alanlar “Bilinmiyor” olarak gösterilir.</p><dl>
      {evidenceRows.map(([key,label])=><div className="profile-dl-row" key={key}><dt>{label}</dt><dd>{e[key]??"Bilinmiyor"}</dd></div>)}
      {e.marketEstimate&&<><dt>OpenFootballBase değer tahmini ({e.marketSeason})</dt><dd>{money(e.marketEstimate)}</dd></>}
-   </dl><p className="muted">Kaynak maç kapsamı kısmi olabilir. Bu sayılar oyun içinde biriken istatistiklerden ayrıdır.</p>
+   </dl><p className="muted">Maç kapsamı kısmi olabilir ve yayımlanan sayılar bağımsız olarak doğrulanmış sayılmaz. Bu sayılar oyun içinde biriken istatistiklerden ayrıdır.</p>
    {!!e.sources?.length&&<p>Wikipedia kaynak revizyonları {e.sources.filter(url=>/^https:\/\/[a-z]+\.wikipedia\.org\/w\/index\.php\?oldid=\d+$/.test(url)).map((url,i)=>
      <a key={url} href={url} target="_blank" rel="noreferrer">{i+1} </a>)}</p>}</>:<p>Bu oyuncu için kaynak performans tablosu yok.</p>}
  </section>;
@@ -64,7 +64,7 @@ export function ComparePlayers({players,initialId}:{players:Player[];initialId?:
     <label>İlk oyuncu<select value={first??""} onChange={e=>setFirst(+e.target.value)}>{candidates.map(p=><option value={p.id} key={p.id}>{p.name} · {p.position}</option>)}</select></label>
     <label>İkinci oyuncu<select value={second??""} onChange={e=>setSecond(+e.target.value)}>{candidates.map(p=><option value={p.id} key={p.id}>{p.name} · {p.position}</option>)}</select></label>
    </div>
-   {left&&right&&left.id!==right?<AttributeTable first={left} second={right}/>:<p>İki farklı oyuncu seçin.</p>}
+   {left&&right&&left.id!==right.id?<AttributeTable first={left} second={right}/>:<p>İki farklı oyuncu seçin.</p>}
    <p className="muted">Gösterilen özellikler 1–99 ölçeğinde oyun içi değerlendirmelerdir.</p>
  </section>;
 }
