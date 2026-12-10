@@ -99,6 +99,7 @@
   backdrop-filter: blur(9px) saturate(1.05);
 }
 .welcome .start { padding: clamp(20px,4vw,34px); }
+.welcome .start button + button { margin-top: 7px; }
 .stadium-shell .hero.stadium-hero {
   position: relative; display: grid; grid-template-columns: minmax(0,1.5fr) minmax(240px,1fr);
   align-items: end; gap: 20px; min-height: clamp(216px,26vw,314px); padding: clamp(16px,2.6vw,36px);
@@ -153,7 +154,8 @@
 
 .stadium-shell .stadium-strip { background: linear-gradient(115deg,#0d2029b3,color-mix(in srgb,var(--club-shade) 52%,#132630)); }
 .stadium-shell .live-score {
-  display: grid; gap: 8px; padding: 12px; background: linear-gradient(140deg,#142632,#060e17);
+  display: grid; grid-template-columns: minmax(0,1fr); justify-content: stretch; gap: 8px;
+  padding: 12px; background: linear-gradient(140deg,#142632,#060e17);
   border: 1px solid #89b1c662; border-top: 3px solid var(--club-accent); border-radius: 10px;
   box-shadow: 0 8px 22px #0006;
 }
@@ -162,7 +164,7 @@
   font-size: .86rem; font-variant-numeric: tabular-nums;
 }
 .live-indicator { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff7577; box-shadow: 0 0 9px #ff5357; }
-.broadcast-board { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: 8px; }
+.broadcast-board { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: 8px; width: min(100%,1060px); margin-inline: auto; }
 .broadcast-team {
   display: grid; place-content: center; gap: 3px; text-align: center; padding: 10px 6px;
   background: linear-gradient(145deg,#314657,#142431); border: 1px solid #cde8fb40; border-radius: 5px;
@@ -174,7 +176,7 @@
   color: var(--club-accent); background: #030c14; border: 1px solid #94b6c467; border-radius: 5px;
   font-size: clamp(22px,5vw,50px); font-variant-numeric: tabular-nums;
 }
-.broadcast-pitch { display: block; width: 100%; max-height: 470px; margin: 0 auto; }
+.broadcast-pitch { display: block; width: min(100%,780px); height: auto; aspect-ratio: 5/3; margin: 0 auto; }
 @keyframes stadium-enter { from { opacity: .72; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 750px) {

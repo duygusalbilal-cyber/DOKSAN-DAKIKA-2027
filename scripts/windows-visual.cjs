@@ -107,7 +107,15 @@ async function verify(){
     await page.screenshot({...screenshotOptions,path:path.join(output,"03-taktik.png")});
     await page.getByRole("button",{name:"Maç Merkezi",exact:true}).click();
     await page.getByRole("button",{name:"Maçı başlat",exact:true}).click();
-    await page.locator(".broadcast-board").waitFor();
+    const board=page.locator(".broadcast-board");
+    await board.waitFor();
+    const centered=await board.evaluate(node=>{
+      const panel=node.closest(".live-score").getBoundingClientRect();
+      const score=node.querySelector("strong").getBoundingClientRect();
+      return Math.abs(panel.left+panel.width/2-score.left-score.width/2)<6&&node.getBoundingClientRect().width>panel.width*.7;
+    });
+    if(!centered)throw Error("The packaged scoreboard is not centered and expanded.");
+    await page.locator(".broadcast-clock b").filter({hasText:/[1-9]\d*′/}).waitFor();
     await page.getByRole("button",{name:"Duraklat",exact:true}).click();
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({...screenshotOptions,path:path.join(output,"04-canli-skor.png")});
