@@ -4,7 +4,10 @@ import type {Management,ManagedCareer} from "./management";
 
 export interface ContractTerms {signing:number;goalBonus:number;release:number;installments:number;buyObligation:number}
 export interface Payment {buyer:number;seller:number;amount:number;remaining:number;nextWeek:number;player:string;seasonDue?:number}
+export interface ScoutAssignment {started:number;weeks:number;quality:number}
 export interface ClubOperations {
+  scoutAssignments?:Record<number,ScoutAssignment>; scoutRegion?:string;
+
   financeWeek?:number; scoutShortlist?:number[]; debts?:Payment[]; goalBonuses?:Record<number,number>; releaseClauses?:Record<number,number>;
   seasonTickets?:number; stadiumUpgrade?:number; trainingUpgrade?:number; pressure?:number;
   playerMorale?:Record<number,number>; meetingWeek?:number; rumors?:string[];
@@ -22,6 +25,34 @@ export function transferInterest(c:Career,m:Management,p:Player,wage:number){
  const depth=c.players.filter(x=>x.clubId===c.clubId&&x.position===p.position).length;
  return bound(52+(m.reputation??30)/3+((club?.strength??60)-p.ability)*.7+
    (wage/weeklyWage(p)-1)*37-Math.max(0,depth-4)*3);
+}
+
+export function assignScout(c:ManagedCareer,m:Management,id:number,weeks:number):ManagedCareer{
+ const club=c.clubs.find(x=>x.id===c.clubId),player=c.players.find(p=>p.id===id);
+ const level=m.staff?.scout??0;
+ if(!club||!player||player.retired||!level||!Number.isInteger(weeks)||weeks<1||weeks>4)
+   throw Error("Gözlem için çalışan bir gözlemci ve uygun oyuncu gerekli.");
+ const current=m.scoutAssignments?.[id];
+ if(current&&(m.financeWeek??0)<current.started+current.weeks)throw Error("Bu oyuncunun gözlem görevi sürüyor.");
+ const targetClub=c.clubs.find(x=>x.id===player.clubId);
+ const targetCountry=c.leagues?.find(x=>x.id===targetClub?.leagueId)?.countryId;
+ const regional=!!targetCountry&&targetCountry===m.scoutRegion;
+ const cost=weeks*(regional?3500:5000);
+ if(club.budget-reserves(m,club.id)<cost)throw Error("Gözlem bütçesi yetersiz.");
+ return {...c,clubs:c.clubs.map(x=>x.id===club.id?{...x,budget:x.budget-cost}:x),
+   management:{...m,scoutAssignments:{...m.scoutAssignments,[id]:{started:m.financeWeek??0,weeks,quality:level+Number(regional)}},
+    ledger:[{label:player.name+" gözlem gideri",amount:-cost},...m.ledger]}};
+}
+
+export function scoutReport(m:ClubOperations,p:Player){
+ const assignment=m.scoutAssignments?.[p.id];
+ if(!assignment)return undefined;
+ const elapsed=Math.max(0,(m.financeWeek??0)-assignment.started);
+ const ready=elapsed>=assignment.weeks;
+ const confidence=ready?Math.min(96,30+assignment.weeks*10+assignment.quality*7):0;
+ const margin=Math.ceil((100-confidence)/5);
+ return {ready,remaining:Math.max(0,assignment.weeks-elapsed),confidence,
+   low:Math.max(1,p.potential-margin),high:Math.min(99,p.potential+margin)};
 }
 
 export function reserves(m:ClubOperations,id:number){

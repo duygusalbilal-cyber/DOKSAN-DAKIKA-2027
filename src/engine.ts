@@ -196,7 +196,7 @@ export function squadStrength(c:Career,clubId:number){
 
 export function playWeek(c:Career,rng=Math.random):Career {
   if(c.week>=c.fixtures.length)return c;
-  const next:Career=JSON.parse(JSON.stringify(c));
+  const next:Career={...c,fixtures:c.fixtures.map((round,index)=>index===c.week?round.map(match=>({...match})):round)};
   for(const m of next.fixtures[next.week]){
     const h=c.clubs.find(x=>x.id===m.home)!;
     const a=c.clubs.find(x=>x.id===m.away)!;

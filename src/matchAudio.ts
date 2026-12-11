@@ -56,7 +56,7 @@ export class MatchAudio {
   const base=.12+Math.min(1,occupancy)*.26+(derby?.14:0);
   const surge=this.lastGoal>=0&&live.minute-this.lastGoal<5?.75:0;
   this.ambience.gain.setTargetAtTime(base+surge,ctx.currentTime,.14);
-  if(live.minute===0||live.minute===45||live.minute===(live.endMinute??90)||
+  if(live.minute===0||live.minute===(live.halfEnd??45)||live.minute===(live.endMinute??90)||
     latest?.minute===live.minute&&["offside","freeKick","yellow","red"].includes(latest.kind))this.whistle();
   else if(live.pitch?.action)this.tone(live.pitch.action==="Şut"||goal?147:98,.20,.11,"triangle");
  }

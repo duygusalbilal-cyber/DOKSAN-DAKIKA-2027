@@ -1,4 +1,6 @@
-import {clubAction,transferTerms,transferInterest,reserves} from "./clubOperations";
+import {focuses,normalWeek} from "./development";
+import type {Focus} from "./development";
+import {clubAction,transferTerms,transferInterest,reserves,assignScout,scoutReport} from "./clubOperations";
 import type {ContractTerms} from "./clubOperations";
 import {weeklyWage} from "./playerRatings";
 import {useState} from "react";
@@ -18,6 +20,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
  const [approach,setApproach]=useState(0),[talkPlayer,setTalkPlayer]=useState("");
  const shortlist=m.scoutShortlist??[];
  const [scout,setScout]=useState<number>();
+ const [scoutWeeks,setScoutWeeks]=useState(2);
  function apply(action:()=>ManagedCareer){
    try{setError("");void commit(action());}
    catch(e){setError(e instanceof Error?e.message:String(e));}
@@ -28,15 +31,27 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
    p.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
    .sort((a,b)=>sort==="value"?b.value-a.value:sort==="ability"?b.ability-a.ability:a.name.localeCompare(b.name,"tr")):[];
  const observed=c.players.find(p=>p.id===scout);
+ const report=observed?scoutReport(m,observed):undefined;
  return <section className="panel"><h1>{page}</h1>
   {page==="Antrenman"&&<>
     <label>Program <select disabled={busy} value={m.training} onChange={e=>apply(()=>configure(c,{training:e.target.value}))}>
       {["Dengeli","Dinlenme","Gelişim"].map(x=><option key={x}>{x}</option>)}
     </select></label><p>Moral {m.morale}/100</p>
-    <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kondisyon</th><th>Sağlık</th><th>Ceza</th></tr></thead>
+    <details><summary>Haftalık antrenman takvimi</summary><div className="deal-grid">
+     {(m.trainingDays??normalWeek).map((focus,index)=><label key={index}>{["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"][index]}
+       <select disabled={busy} value={focus} onChange={e=>{
+         const days=[...(m.trainingDays??normalWeek)];days[index]=e.target.value as Focus;
+         apply(()=>configure(c,{trainingDays:days}));
+       }}>{focuses.map(option=><option key={option}>{option}</option>)}</select>
+     </label>)}
+    </div></details>
+    <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kondisyon</th><th>Sağlık</th><th>Ceza</th><th>Bireysel çalışma</th></tr></thead>
       <tbody>{squad.map(p=><tr key={p.id}><td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td>
       <td>{Math.round(m.fitness[p.id]??100)}%</td><td>{m.injuries?.[p.id]?`${m.injuries[p.id]} hafta sakat`:"Sağlıklı"}</td>
-      <td>{m.suspensions?.[p.id]??0}</td></tr>)}</tbody></table></div>
+      <td>{m.suspensions?.[p.id]??0}</td><td><select aria-label={p.name+" bireysel çalışma"} value={m.personalTraining?.[p.id]??""} disabled={busy} onChange={e=>{
+         const individual={...m.personalTraining};if(e.target.value)individual[p.id]=e.target.value as Focus;else delete individual[p.id];
+         apply(()=>configure(c,{personalTraining:individual}));
+       }}><option value="">Takımla birlikte</option>{focuses.map(option=><option key={option}>{option}</option>)}</select></td></tr>)}</tbody></table></div>
   </>}
   {page==="Transfer"&&<>
     <p>Transfer dönemi {transferWindow(c)?"açık":"kapalı"}. Fiyatlar, teklifler ve gözlemci değerlendirmeleri oyun içi simülasyondur.</p>
@@ -66,9 +81,15 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       const p=c.players.find(x=>x.id===id);return p?<div className="match" key={id}><span>{p.name}</span><button onClick={()=>setScout(id)}>Raporu aç</button><button disabled={busy} onClick={()=>apply(()=>configure(c,{scoutShortlist:shortlist.filter(x=>x!==id)}))}>Kaldır</button></div>:null;
     })}</details>}
     {observed&&<section className="scout-report"><h2>{observed.name} · Gözlemci raporu</h2>
-      <p>Mevki {observed.position} · Yetenek {observed.ability} · Tahmini potansiyel {Math.max(observed.ability,observed.potential-6+(m.staff?.scout??0)*2)}–{Math.min(99,observed.potential+6-(m.staff?.scout??0)*2)} · Tahmini değer {money(observed.value)}</p>
+      <p>Mevki {observed.position} · Piyasa tahmini {money(observed.value)}</p>
+      {report?.ready?<p>Potansiyel {report.low}–{report.high} · Rapor güveni %{report.confidence}</p>:
+        <p>{report?"Rapor "+report.remaining+" hafta sonra hazır.":"Potansiyel için gözlem görevi başlatın."}</p>}
+      <label>Bölge bilgisi<select value={m.scoutRegion??""} disabled={busy} onChange={e=>apply(()=>configure(c,{scoutRegion:e.target.value}))}>
+        <option value="">Genel gözlem</option>{[...new Set(c.leagues?.map(league=>league.countryId))].map(code=><option key={code}>{code}</option>)}
+      </select></label>
+      <label>İzleme süresi<select value={scoutWeeks} onChange={e=>setScoutWeeks(+e.target.value)}>{[1,2,3,4].map(week=><option key={week} value={week}>{week} hafta</option>)}</select></label>
+      <button disabled={busy||!(m.staff?.scout)||!!report&&!report.ready} onClick={()=>apply(()=>assignScout(c,m,observed.id,scoutWeeks))}>Gözlem görevi başlat</button>
       <p>Oyuncu ve menajerinin istek puanı {Math.round(transferInterest(c,m,observed,wage?+wage:weeklyWage(observed)))}/100.</p>
-      <p>Oyuncu {observed.potential-observed.ability>=12?"gelişim potansiyeli yüksek":"mevcut performansa yakın bir gelişim profili gösteriyor"}.</p>
     </section>}
     <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kulüp</th><th>Mevki</th><th>Değer</th><th>İşlem</th></tr></thead>
       <tbody>{market.slice(offset,offset+40).map(p=><tr key={p.id}>

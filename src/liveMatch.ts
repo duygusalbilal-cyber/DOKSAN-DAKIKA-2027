@@ -9,11 +9,27 @@ import {management,positionForSlot,formations} from './management';
 export type Side=0|1;
 export interface PlayerMatch { goals:number; assists:number; yellow:number; red:boolean; injured:boolean }
 export interface MatchEvent { minute:number; side:Side; player:number; assist?:number; kind:"goal"|"penalty"|"yellow"|"red"|"injury"|"offside"|"save"|"corner"|"freeKick"|"header" }
-export type MatchSummary=Pick<Live,"players"|"minutes"|"timeline"|"fouls"|"xg"|"passes"|"shots"|"target"|"possession">;
+export type MatchSummary=Pick<Live,"players"|"minutes"|"timeline"|"fouls"|"xg"|"passes"|"shots"|"target"|"possession"|"shootout">;
 
-export interface Live {minute:number; aiChanges?:[Record<number,number>,Record<number,number>]; endMinute?:number; stoppages?:number; pitch?:PitchFrame; opponentPlan?:string; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
+export interface Live {minute:number; halfEnd?:number; firstHalfStoppages?:number; extraTime?:boolean; seed?:number; shootout?:[number,number]; highlights?:{minute:number;frame:PitchFrame}[]; aiChanges?:[Record<number,number>,Record<number,number>]; endMinute?:number; stoppages?:number; pitch?:PitchFrame; opponentPlan?:string; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
 export function matchOver(live:Live){return live.minute>=(live.endMinute??90);}
-export function startLive():Live{return {minute:0,endMinute:90,stoppages:0,minutes:{},timeline:[],players:{},fouls:[0,0],score:[0,0],shots:[0,0],target:[0,0],possession:[0,0],xg:[0,0],passes:[0,0],ball:[50,50],side:0,events:[]}}
+export function startLive(seed?:number):Live{return {minute:0,seed,endMinute:90,stoppages:0,minutes:{},timeline:[],players:{},fouls:[0,0],score:[0,0],shots:[0,0],target:[0,0],possession:[0,0],xg:[0,0],passes:[0,0],ball:[50,50],side:0,events:[]}}
+export function displayMinute(live:Live){
+ const added=(live.halfEnd??45)-45;
+ if(live.minute>45&&live.minute<=(live.halfEnd??45))return `45+${live.minute-45}`;
+ const minute=live.minute-added;
+ return minute>90&&!live.extraTime?`90+${minute-90}`:Math.max(0,minute).toString();
+}
+export function penalties(probabilities:[number,number],random:()=>number):[number,number]{
+ const score:[number,number]=[0,0];
+ for(let round=0;round<20;round++){
+   for(const side of [0,1] as const)if(random()<probabilities[side])score[side]++;
+   if(round>=4&&score[0]!==score[1])return score;
+ }
+ score[random()<probabilities[0]/(probabilities[0]+probabilities[1])?0:1]++;
+ return score;
+}
+
 const cardCache=new WeakMap<Career["players"][number],Attributes>();
 function card(player:Career["players"][number]){
  let value=cardCache.get(player);
@@ -44,6 +60,10 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
  if(matchOver(s))return s;
  const n:Live={...s,minute:s.minute+1,minutes:{...s.minutes},players:{...s.players},timeline:[...s.timeline],events:[...s.events],
    score:[...s.score],shots:[...s.shots],target:[...s.target],possession:[...s.possession],xg:[...s.xg],passes:[...s.passes],fouls:[...s.fouls]};
+ if(s.seed!==undefined)rng=()=>{
+   n.seed=(Math.imul(n.seed!,1664525)+1013904223)>>>0;
+   return n.seed/4294967296;
+ };
  const mg=management(c);
  const ids=[m.home,m.away];
  const own=m.home===c.clubId?0:m.away===c.clubId?1:-1;
@@ -207,13 +227,31 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      }
    }else n.events.unshift(`${n.minute}′ Şut dışarıda.`);
  }
- if(n.minute===89)n.endMinute=90+Math.min(6,Math.max(1,Math.floor((n.stoppages??0)/6)));
+ if(n.minute===44){
+   n.firstHalfStoppages=n.stoppages??0;
+   n.halfEnd=45+Math.min(4,Math.max(1,Math.floor(n.firstHalfStoppages/6)));
+   n.endMinute=90+n.halfEnd-45;
+ }
+ if(n.minute===89+(n.halfEnd??45)-45)n.endMinute=90+(n.halfEnd??45)-45+
+   Math.min(6,Math.max(1,Math.floor(((n.stoppages??0)-(n.firstHalfStoppages??0))/6)));
+ if(n.pitch&&(n.pitch.action==="Gol"||n.pitch.action==="Kurtarış")){
+   n.highlights=[...(n.highlights??[]),{minute:n.minute,frame:n.pitch}].slice(-10);
+ }
+ if(n.minute===n.endMinute&&m.competition?.startsWith("cup:")&&n.score[0]===n.score[1]){
+   if(!n.extraTime){n.extraTime=true;n.endMinute+=30;n.events.unshift("Uzatma devreleri başladı.");}
+   else{
+     const probabilities=squads.map((list,side)=>Math.max(.56,Math.min(.89,.69+
+       (list.reduce((sum,p)=>sum+card(p).penalties,0)/Math.max(1,list.length)-50)/270-(units[1-side].saves-50)/380)));
+     n.shootout=penalties([probabilities[0],probabilities[1]],rng);
+     n.events.unshift(`Seri penaltılar: ${n.shootout.join(" - ")}.`);
+   }
+ }
  return n;
 }
 
 export function summary(live:Live):MatchSummary{
  const {players,minutes,timeline,fouls,xg,passes,shots,target,possession}=live;
- return {players,minutes,timeline,fouls,xg,passes,shots,target,possession};
+ return {players,minutes,timeline,fouls,xg,passes,shots,target,possession,shootout:live.shootout};
 }
 
 export function performance(stats:PlayerMatch|undefined,minutes:number){
