@@ -5,7 +5,7 @@ import type {Management,ManagedCareer} from "./management";
 export interface ContractTerms {signing:number;goalBonus:number;release:number;installments:number;buyObligation:number}
 export interface Payment {buyer:number;seller:number;amount:number;remaining:number;nextWeek:number;player:string;seasonDue?:number}
 export interface ClubOperations {
-  financeWeek?:number; debts?:Payment[]; goalBonuses?:Record<number,number>; releaseClauses?:Record<number,number>;
+  financeWeek?:number; scoutShortlist?:number[]; debts?:Payment[]; goalBonuses?:Record<number,number>; releaseClauses?:Record<number,number>;
   seasonTickets?:number; stadiumUpgrade?:number; trainingUpgrade?:number; pressure?:number;
   playerMorale?:Record<number,number>; meetingWeek?:number; rumors?:string[];
 }

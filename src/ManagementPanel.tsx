@@ -16,7 +16,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
  const [club,setClub]=useState(""),[offset,setOffset]=useState(0),[sort,setSort]=useState("name");
  const [terms,setTerms]=useState<ContractTerms>(()=>transferTerms());
  const [approach,setApproach]=useState(0),[talkPlayer,setTalkPlayer]=useState("");
- const [shortlist,setShortlist]=useState<number[]>([]);
+ const shortlist=m.scoutShortlist??[];
  const [scout,setScout]=useState<number>();
  function apply(action:()=>ManagedCareer){
    try{setError("");void commit(action());}
@@ -63,7 +63,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
     </div></details>
     {!!m.rumors?.length&&<details><summary>Transfer söylentileri</summary>{m.rumors.map((rumor,index)=><p key={index}>{rumor}</p>)}</details>}
     {!!shortlist.length&&<details><summary>İzleme listesi ({shortlist.length})</summary>{shortlist.map(id=>{
-      const p=c.players.find(x=>x.id===id);return p?<div className="match" key={id}><span>{p.name}</span><button onClick={()=>setScout(id)}>Raporu aç</button><button onClick={()=>setShortlist(shortlist.filter(x=>x!==id))}>Kaldır</button></div>:null;
+      const p=c.players.find(x=>x.id===id);return p?<div className="match" key={id}><span>{p.name}</span><button onClick={()=>setScout(id)}>Raporu aç</button><button disabled={busy} onClick={()=>apply(()=>configure(c,{scoutShortlist:shortlist.filter(x=>x!==id)}))}>Kaldır</button></div>:null;
     })}</details>}
     {observed&&<section className="scout-report"><h2>{observed.name} · Gözlemci raporu</h2>
       <p>Mevki {observed.position} · Yetenek {observed.ability} · Tahmini potansiyel {Math.max(observed.ability,observed.potential-6+(m.staff?.scout??0)*2)}–{Math.min(99,observed.potential+6-(m.staff?.scout??0)*2)} · Tahmini değer {money(observed.value)}</p>
@@ -73,7 +73,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
     <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kulüp</th><th>Mevki</th><th>Değer</th><th>İşlem</th></tr></thead>
       <tbody>{market.slice(offset,offset+40).map(p=><tr key={p.id}>
       <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td><td>{name(p.clubId)}</td><td>{p.position}</td><td>{money(p.value)}</td>
-      <td><button onClick={()=>{setScout(p.id);setShortlist(current=>current.includes(p.id)?current:[...current,p.id]);}}>Gözlemle</button>{" "}
+      <td><button disabled={busy} onClick={()=>{setScout(p.id);if(!shortlist.includes(p.id))apply(()=>configure(c,{scoutShortlist:[...shortlist,p.id]}));}}>Gözlemle</button>{" "}
         <button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>buy(c,p.id,offer?+offer:undefined,wage?+wage:undefined,years,false,terms))}>{p.clubId===-1?"Sözleşme teklif et":"Teklif ver"}</button>{" "}
         {p.clubId>=0&&<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>buy(c,p.id,offer?+offer:undefined,wage?+wage:undefined,1,true,terms))}>Kirala</button>}</td></tr>)}</tbody>
     </table></div>

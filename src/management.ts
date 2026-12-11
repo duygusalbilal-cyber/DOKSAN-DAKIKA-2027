@@ -242,7 +242,7 @@ export function acceptJob(c:ManagedCareer,clubId:number){
  const hired={...c,clubId,management:undefined};
  const defaults=management(hired);
  return configure(hired,{...defaults,reputation:m.reputation,contracts:m.contracts,loans:m.loans,
-   transferHistory:m.transferHistory,news:[`${c.clubs.find(club=>club.id===clubId)?.name} iş teklifini kabul ettiniz.`,...m.news]});
+   transferHistory:m.transferHistory,financeWeek:m.financeWeek,debts:m.debts,releaseClauses:m.releaseClauses,goalBonuses:m.goalBonuses,scoutShortlist:m.scoutShortlist,news:[`${c.clubs.find(club=>club.id===clubId)?.name} iş teklifini kabul ettiniz.`,...m.news]});
 }
 
 export function transferWindow(c:Career){

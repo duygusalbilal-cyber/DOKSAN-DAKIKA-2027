@@ -1,7 +1,7 @@
 import {describe,expect,it} from "vitest";
 import {newCareer,nextSeason,playWeek} from "./engine";
 import {clubAction,collectPayments,reserves,transferTerms} from "./clubOperations";
-import {advance,buy,configure,management,selectLineup} from "./management";
+import {acceptJob,advance,buy,configure,management,selectLineup} from "./management";
 import {matchOver,startLive,tick} from "./liveMatch";
 import {formationPoints,moveFrame} from "./pitchEngine";
 import {tactics} from "./matchTactics";
@@ -65,5 +65,25 @@ describe("Ultra Realism",()=>{
    const newSeason=nextSeason(closed);
    expect(newSeason.season).toBe(c.season+1);
    expect(newSeason.seasonArchive?.[0].fixtures).toHaveLength(c.fixtures.length);
+ });
+ it("replaces an injured AI starter without allowing a dismissed player back",()=>{
+   const c=newCareer("A",0),match=c.fixtures[0].find(m=>m.home===0)!;
+   const first=tick(startLive(),c,match,50,50,()=>.99);
+   const away=first.pitch!.players.filter(p=>p.side===1);
+   const state={...first,players:{...first.players,
+     [away[1].id]:{goals:0,assists:0,yellow:0,red:false,injured:true},
+     [away[2].id]:{goals:0,assists:0,yellow:2,red:true,injured:false}}};
+   const next=tick(state,c,match,50,50,()=>.99);
+   expect(next.aiChanges?.[1][away[1].slot]).toBeDefined();
+   expect(next.aiChanges?.[1][away[2].slot]).toBeUndefined();
+   expect(next.pitch?.players.some(p=>p.id===away[2].id)).toBe(false);
+   expect(next.events.some(event=>event.includes("Oyuncu değişikliği"))).toBe(true);
+ });
+ it("retains dated installments and scouting when the manager changes job",()=>{
+   const c=newCareer("A",0),p=c.players.find(p=>p.clubId===1&&p.position==="DF")!;
+   const purchased=buy(c,p.id,undefined,undefined,3,false,{installments:2});
+   const moved=acceptJob(configure(purchased,{unemployed:true,jobOffers:[2],financeWeek:3,scoutShortlist:[p.id]}),2);
+   expect(management(moved).scoutShortlist).toEqual([p.id]);
+   expect(collectPayments(moved,management(moved)).balance.get(0)).toBeLessThan(0);
  });
 });

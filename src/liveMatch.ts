@@ -11,7 +11,7 @@ export interface PlayerMatch { goals:number; assists:number; yellow:number; red:
 export interface MatchEvent { minute:number; side:Side; player:number; assist?:number; kind:"goal"|"penalty"|"yellow"|"red"|"injury"|"offside"|"save"|"corner"|"freeKick"|"header" }
 export type MatchSummary=Pick<Live,"players"|"minutes"|"timeline"|"fouls"|"xg"|"passes"|"shots"|"target"|"possession">;
 
-export interface Live {minute:number; endMinute?:number; stoppages?:number; pitch?:PitchFrame; opponentPlan?:string; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
+export interface Live {minute:number; aiChanges?:[Record<number,number>,Record<number,number>]; endMinute?:number; stoppages?:number; pitch?:PitchFrame; opponentPlan?:string; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
 export function matchOver(live:Live){return live.minute>=(live.endMinute??90);}
 export function startLive():Live{return {minute:0,endMinute:90,stoppages:0,minutes:{},timeline:[],players:{},fouls:[0,0],score:[0,0],shots:[0,0],target:[0,0],possession:[0,0],xg:[0,0],passes:[0,0],ball:[50,50],side:0,events:[]}}
 const cardCache=new WeakMap<Career["players"][number],Attributes>();
@@ -74,6 +74,30 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      })];
    const selected=new Set(lineup.map(p=>p?.id));
    if(side!==own&&lineup.length<11)lineup.push(...players.filter(p=>!selected.has(p.id)&&p.position!=="KL").slice(0,11-lineup.length));
+   if(side!==own){
+     const changes={...s.aiChanges?.[side as Side]};
+     const used=new Set([...selected,...Object.values(changes)]);
+     const count=Object.keys(changes).length;
+     const replace= lineup.findIndex((starter,slot)=>{
+       if(!starter||changes[slot]!==undefined||n.players[starter.id]?.red)return false;
+       return n.players[starter.id]?.injured||(n.minute>=57&&n.minute%7===1&&slot>0&&
+         (n.minutes[starter.id]??0)>48&&card(starter).stamina<74);
+     });
+     if(replace>=0&&count<5){
+       const outgoing=lineup[replace]!;
+       const replacement=players.find(p=>!used.has(p.id)&&!n.players[p.id]?.red&&!n.players[p.id]?.injured&&
+         (replace===0?p.position==="KL":p.position===outgoing.position));
+       if(replacement){
+         changes[replace]=replacement.id;
+         n.events.unshift(`${n.minute}′ Oyuncu değişikliği · ${outgoing.name} → ${replacement.name}`);
+         n.stoppages=(n.stoppages??0)+1;
+       }
+     }
+     n.aiChanges??=[{},{}];
+     if(n.aiChanges===s.aiChanges)n.aiChanges=[...n.aiChanges];
+     n.aiChanges[side as Side]=changes;
+     Object.entries(changes).forEach(([slot,id])=>{lineup[+slot]=players.find(p=>p.id===id);});
+   }
    return lineup.flatMap((p,slot)=>p&&!n.players[p.id]?.red&&!n.players[p.id]?.injured?[{player:p,slot}]:[]);
  }) as [{player:Career["players"][number];slot:number}[],{player:Career["players"][number];slot:number}[]];
  const squads=entries.map(team=>team.map(({player})=>player));
