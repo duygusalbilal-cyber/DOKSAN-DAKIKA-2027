@@ -173,6 +173,10 @@ export default function DatabaseEditor(){
       <p>2026/2027 · Yerel revizyon {d.revision??0}</p>
       <p>Paket kapsamı {footballCoverage.counts.countries} ülke · {footballCoverage.counts.leagues} lig · {footballCoverage.counts.clubs} kulüp · {footballCoverage.counts.players} futbolcu</p>
       <p>Oyuncu değerlendirmesi · Güncel sezon verisi {footballCoverage.ratings.current} · Kariyer verisi {footballCoverage.ratings.career} · Kadro anlık görüntüsü dışında bireysel performans yok {footballCoverage.ratings.noCurrentOrCareer}</p>
+      <details><summary>Türkiye futbol piramidi · 2026/27</summary><ul>
+        {["Süper Lig","TFF 1. Lig","TFF 2. Lig","TFF 3. Lig","Profesyonelliğe Geçiş Ligi (eski BAL)","Yerel amatör ligler"].map((name,index)=>
+           <li key={name}>{name} · {index===0?"Oynanabilir kaynak kadroları":"Doğrulanmış ve yeniden dağıtılabilir tam kadro paketi yok"}</li>)}
+      </ul><p>Türkiye Kupası ve yükselme kuralları bu pakette oyun içi biçimiyle kullanılır.</p></details>
       <p>Kaynak forma numarası: {footballCoverage.shirtNumbers} · Türkiye: {footballCoverage.turkey.filter(l=>l.playable).map(l=>l.name).join(", ")||"Oynanabilir lig yok"}</p>
       <p>Birden fazla kulüpte görülen kaynak kimliği {footballCoverage.duplicateSourceIdentities} · Kalecisiz kadro bulunan lig {footballCoverage.leaguesWithoutGoalkeeper}</p>
       <p>Paket doğrulanmış bir gerçek transfer geçmişi içermiyor. Kaynak OpenFootballBase, Wikipedia (CC BY-SA 4.0) ve Wikidata (CC0).</p>

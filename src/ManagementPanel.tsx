@@ -1,10 +1,10 @@
 import {focuses,normalWeek} from "./development";
 import type {Focus} from "./development";
-import {clubAction,transferTerms,transferInterest,reserves,assignScout,scoutReport} from "./clubOperations";
+import {clubAction,transferTerms,transferInterest,reserves,assignScout,scoutReport,requestQuote} from "./clubOperations";
 import type {ContractTerms} from "./clubOperations";
 import {weeklyWage} from "./playerRatings";
 import {useState} from "react";
-import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,sell,staffRoles,transferWindow} from "./management";
+import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,resign,sell,staffRoles,transferWindow} from "./management";
 import type {ManagedCareer,StaffRole} from "./management";
 
 const money=(value:number)=>value.toLocaleString("tr-TR")+" €";
@@ -71,7 +71,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       <label>Sözleşme yılı<input type="number" min="1" max="5" value={years} onChange={e=>setYears(+e.target.value)}/></label>
     </div>
     <details><summary>Sözleşme ve ödeme maddeleri</summary><div className="deal-grid">
-      {([["signing","İmza parası"],["goalBonus","Gol primi"],["release","Serbest kalma bedeli"],["installments","Bonservis taksiti (1–6)"],["buyObligation","Kiralama zorunlu alım bedeli"]] as const).map(([field,label])=>
+      {([["agentFee","Menajer komisyonu"],["signing","İmza parası"],["goalBonus","Gol primi"],["release","Serbest kalma bedeli"],["installments","Bonservis taksiti (1–6)"],["buyObligation","Kiralama zorunlu alım bedeli"]] as const).map(([field,label])=>
         <label key={field}>{label}<input type="number" min={field==="installments"?1:0} max={field==="installments"?6:250000000} value={terms[field]}
           onChange={e=>setTerms({...terms,[field]:Number(e.target.value)})}/></label>)}
       <p>Ayrılmış taahhüt {money(reserves(m,c.clubId))}</p>
@@ -89,6 +89,10 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       </select></label>
       <label>İzleme süresi<select value={scoutWeeks} onChange={e=>setScoutWeeks(+e.target.value)}>{[1,2,3,4].map(week=><option key={week} value={week}>{week} hafta</option>)}</select></label>
       <button disabled={busy||!(m.staff?.scout)||!!report&&!report.ready} onClick={()=>apply(()=>assignScout(c,m,observed.id,scoutWeeks))}>Gözlem görevi başlat</button>
+      {observed.clubId>=0&&<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>requestQuote(c,m,observed.id))}>Satıcıdan fiyat iste</button>}
+      {m.transferQuotes?.[observed.id]&&<p>{(m.financeWeek??0)<m.transferQuotes[observed.id].expires?
+        `Satıcı teklifi ${money(m.transferQuotes[observed.id].fee)} · ${m.transferQuotes[observed.id].expires-(m.financeWeek??0)} hafta geçerli`:
+        "Satıcı teklifinin süresi doldu."}</p>}
       <p>Oyuncu ve menajerinin istek puanı {Math.round(transferInterest(c,m,observed,wage?+wage:weeklyWage(observed)))}/100.</p>
     </section>}
     <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kulüp</th><th>Mevki</th><th>Değer</th><th>İşlem</th></tr></thead>
@@ -137,7 +141,8 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       <button disabled={busy} onClick={()=>apply(()=>promoteAcademy(c,p.id))}>A takıma al ve sözleşme imzala</button></div>)}
   </>}
   {page==="Haberler"&&<>
-    <h2>Kulüp görüşmeleri</h2>
+    <h2>Kulüp görüşmeleri ve oyun içi basın</h2>
+    <button disabled={busy||m.unemployed} onClick={()=>{if(confirm("Mevcut teknik direktörlük görevinden istifa edilsin mi?"))apply(()=>resign(c));}}>İstifa et</button>
     <p>Yönetim güveni {m.board??65}/100 · Taraftar {m.fans??65}/100 · Takım içi baskı {m.pressure??25}/100</p>
     <div className="deal-grid">
       <label>Yaklaşım<select value={approach} onChange={e=>setApproach(+e.target.value)}><option value={0}>Sakin ve destekleyici</option><option value={1}>Yüksek beklenti</option></select></label>

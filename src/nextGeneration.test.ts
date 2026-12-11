@@ -1,7 +1,7 @@
 import {expect,it} from "vitest";
 import {newCareer} from "./engine";
-import {assignScout,scoutReport} from "./clubOperations";
-import {configure,management} from "./management";
+import {assignScout,scoutReport,requestQuote} from "./clubOperations";
+import {buy,configure,management,resign} from "./management";
 import {displayMinute,matchOver,startLive,tick} from "./liveMatch";
 import {normalWeek,trainingLoad} from "./development";
 
@@ -38,4 +38,18 @@ it("charges scouting and improves confidence only after the observation period",
  expect(ready.high).toBeGreaterThanOrEqual(p.potential);
  expect(trainingLoad({trainingDays:normalWeek,personalTraining:{[p.id]:"Rehabilitasyon"}},p).recovery)
    .toBeGreaterThan(trainingLoad({},p).recovery);
+});
+
+
+it("sets dated scouting-world quotes and accounts for the agent fee",()=>{
+ const c=newCareer("Test",0),player=c.players.find(p=>p.clubId===1&&p.position==="DF")!;
+ const quoted=requestQuote(c,management(c),player.id);
+ const quote=management(quoted).transferQuotes![player.id];
+ expect(quote.expires).toBe(2);
+ const purchased=buy(quoted,player.id,undefined,undefined,2,false,{agentFee:14000});
+ expect(purchased.clubs[0].budget).toBe(c.clubs[0].budget-quote.fee-14000);
+ const resigned=resign(purchased);
+ expect(management(resigned).unemployed).toBe(true);
+ expect(management(resigned).jobOffers).not.toContain(0);
+ expect(resigned.fixtures).toBe(purchased.fixtures);
 });

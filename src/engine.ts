@@ -18,6 +18,7 @@ export interface Player {
   performance?: PerformanceEvidence;
   ratingVersion?: 1;
   development?: number;
+  formHistory?:number[];
   simulated?: boolean;
   retired?: boolean;
   position: string;

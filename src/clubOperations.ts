@@ -2,11 +2,11 @@ import {weeklyWage} from "./playerRatings";
 import type {Career,Player} from "./engine";
 import type {Management,ManagedCareer} from "./management";
 
-export interface ContractTerms {signing:number;goalBonus:number;release:number;installments:number;buyObligation:number}
+export interface ContractTerms {agentFee?:number;signing:number;goalBonus:number;release:number;installments:number;buyObligation:number}
 export interface Payment {buyer:number;seller:number;amount:number;remaining:number;nextWeek:number;player:string;seasonDue?:number}
 export interface ScoutAssignment {started:number;weeks:number;quality:number}
 export interface ClubOperations {
-  scoutAssignments?:Record<number,ScoutAssignment>; scoutRegion?:string;
+  scoutAssignments?:Record<number,ScoutAssignment>; transferQuotes?:Record<number,{fee:number;expires:number}>; scoutRegion?:string;
 
   financeWeek?:number; scoutShortlist?:number[]; debts?:Payment[]; goalBonuses?:Record<number,number>; releaseClauses?:Record<number,number>;
   seasonTickets?:number; stadiumUpgrade?:number; trainingUpgrade?:number; pressure?:number;
@@ -14,7 +14,7 @@ export interface ClubOperations {
 }
 const bound=(v:number)=>Math.max(0,Math.min(100,v));
 export function transferTerms(input:Partial<ContractTerms>={}):ContractTerms{
- const terms={signing:0,goalBonus:0,release:0,installments:1,buyObligation:0,...input};
+ const terms={agentFee:0,signing:0,goalBonus:0,release:0,installments:1,buyObligation:0,...input};
  if(Object.values(terms).some(v=>!Number.isSafeInteger(v)||v<0||v>250000000)||terms.installments<1||terms.installments>6)
    throw Error("Geçersiz sözleşme maddesi.");
  return terms;
@@ -25,6 +25,15 @@ export function transferInterest(c:Career,m:Management,p:Player,wage:number){
  const depth=c.players.filter(x=>x.clubId===c.clubId&&x.position===p.position).length;
  return bound(52+(m.reputation??30)/3+((club?.strength??60)-p.ability)*.7+
    (wage/weeklyWage(p)-1)*37-Math.max(0,depth-4)*3);
+}
+
+export function requestQuote(c:ManagedCareer,m:Management,id:number):ManagedCareer {
+ const target=c.players.find(player=>player.id===id);
+ if(!target||target.retired||target.clubId<0||target.clubId===c.clubId)throw Error("Bu oyuncudan teklif alınamıyor.");
+ const club=c.clubs.find(item=>item.id===target.clubId);
+ const roleDepth=c.players.filter(player=>player.clubId===target.clubId&&player.position===target.position).length;
+ const fee=Math.round(Math.max(10000,target.value)*(roleDepth<4?1.16:.94)*(club&&club.budget<0?.95:1));
+ return {...c,management:{...m,transferQuotes:{...m.transferQuotes,[id]:{fee,expires:(m.financeWeek??0)+2}}}};
 }
 
 export function assignScout(c:ManagedCareer,m:Management,id:number,weeks:number):ManagedCareer{

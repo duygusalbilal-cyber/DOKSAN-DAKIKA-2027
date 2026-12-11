@@ -131,6 +131,12 @@ export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player
        <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??weeklyWage(player))}/hafta · {m.contracts?.[player.id]?.until??"Bitiş belirlenmedi"}</dd></>}
      </dl><p className="muted">Yetenek, özellikler, kondisyon, moral ve finans değerleri oyun içi simülasyondur.</p>
      <button onClick={()=>onCompare(player.id)}>Oyuncuyla karşılaştır</button>
+     {!!player.formHistory?.length&&<figure><figcaption>Son maçlardaki performans</figcaption><svg viewBox="0 0 240 72" width="240" height="72" role="img"
+       aria-label={`Performans sırası: ${player.formHistory.join(", ")}`}>
+       <path d="M4 34H236 M4 66H236" stroke="currentColor" opacity=".25"/>
+       <polyline fill="none" stroke="var(--club-accent,#7fdab8)" strokeWidth="3"
+         points={player.formHistory.map((value,index)=>`${4+index*232/Math.max(1,player.formHistory!.length-1)},${66-(value-1)*6.4}`).join(" ")}/>
+     </svg></figure>}
      <PlayerRadar player={player}/><AttributeTable first={player}/>
      <PlayerEvidence player={player}/>
      <h2>Kariyer simülasyonu istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.appearances??0} maç · {stat.line?.minutes??0} dk · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist · {stat.line?.yellow??0} sarı · {stat.line?.red??0} kırmızı</p>)}
