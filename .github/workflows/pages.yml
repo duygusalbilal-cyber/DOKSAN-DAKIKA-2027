@@ -2,7 +2,7 @@ name: DD27 Mobile Web Pages
 
 on:
   push:
-    branches: [codex/dd27-next-generation-edition]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,18 +25,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - name: Convert offline football data
+        run: |
           python -m pip install pyarrow==19.0.1
           python scripts/convert_football.py
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - name: Install dependencies
+        run: npm ci
+      - name: Test simulation
+        run: npm test
+      - name: Build mobile web application
+        run: npm run build
+      - name: Verify published shell and PWA assets
+        shell: bash
+        run: |
+          test -f dist/index.html
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
+          test -f dist/icon-192.png
+          test -f dist/icon-512.png
+          test -f dist/brand.css
+          test -f dist/brand.js
+          grep -q 'assets/' dist/index.html
+          touch dist/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
