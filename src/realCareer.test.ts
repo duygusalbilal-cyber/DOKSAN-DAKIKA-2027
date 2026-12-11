@@ -80,4 +80,15 @@ describe("Real data career",()=>{
     expect(next.week).toBe(1);
     expect(standings(next).every(t=>t.p===1)).toBe(true);
   });
+  it("runs multiple selected leagues without interleague fixtures",()=>{
+    const d=fixture();
+    d.leagues.push({id:"second",countryId:"test",name:"Second League",tier:2});
+    d.clubs.slice().forEach(club=>d.clubs.push({...club,id:"b"+club.id,leagueId:"second"}));
+    d.players.slice().forEach(player=>d.players.push({...player,id:"b"+player.id,clubId:"b"+player.clubId}));
+    const c=createRealCareer(d,"Manager","league","c0",["second"]);
+    expect(c.leagues).toHaveLength(2);
+    expect(c.fixtures[0]).toHaveLength(4);
+    expect(c.fixtures.flat().every(match=>c.clubs[match.home].leagueId===c.clubs[match.away].leagueId)).toBe(true);
+    expect(standings(c)).toHaveLength(4);
+  });
 });

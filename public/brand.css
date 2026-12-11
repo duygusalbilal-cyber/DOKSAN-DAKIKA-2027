@@ -1,0 +1,76 @@
+#dd27-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, #174c32, #07100e 72%);
+  color: #b6ffcf;
+  font: 600 15px system-ui, sans-serif;
+  letter-spacing: .1em;
+  text-align: center;
+}
+
+#dd27-splash img {
+  display: block;
+  width: min(66vw, 57vh, 410px);
+  height: auto;
+  animation: dd27-enter 1.5s ease-out both;
+  filter: drop-shadow(0 0 28px #32ef7780);
+}
+
+#dd27-startup-status {
+  margin: 0;
+}
+
+#dd27-splash .dd27-track {
+  width: min(240px, 70vw);
+  height: 4px;
+  background: #244334;
+  overflow: hidden;
+}
+
+#dd27-splash .dd27-track::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: #39ed88;
+  animation: dd27-load .95s infinite alternate ease-in-out;
+}
+
+#dd27-splash[aria-busy="false"] .dd27-track::after {
+  width: 100%;
+  animation: none;
+}
+
+.dd27-brand-icon {
+  display: block;
+  width: var(--dd27-logo-size, 96px);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.dd27-brand-icon--menu { --dd27-logo-size: 42px; }
+.dd27-brand-icon--welcome { --dd27-logo-size: clamp(88px, 24vw, 132px); margin: 0 auto 12px; }
+.dd27-brand-icon--career { --dd27-logo-size: clamp(64px, 16vw, 96px); margin-bottom: 8px; }
+
+@keyframes dd27-enter {
+  from { opacity: 0; transform: scale(.72); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes dd27-load {
+  from { transform: translateX(0); }
+  to { transform: translateX(150%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dd27-splash img,
+  #dd27-splash .dd27-track::after { animation: none; }
+}

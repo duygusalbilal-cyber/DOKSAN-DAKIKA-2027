@@ -1,6 +1,7 @@
+import bundledFootball,{footballCoverage} from "./bundledFootball";
 import {describe,it,expect} from "vitest";
 import {
-  emptyDatabase,validateDatabase,applyTransfer
+  emptyDatabase,validateDatabase,applyTransfer,mergeDatabases
 } from "./database";
 
 describe("DD27 Database",()=>{
@@ -22,6 +23,18 @@ describe("DD27 Database",()=>{
     return d;
   }
 
+  it("ships source-backed leagues with full squads and a goalkeeper per club",()=>{
+    const d=validateDatabase(bundledFootball);
+    const counts=new Map<string,{total:number;keeper:boolean}>();
+    for(const p of d.players){
+      const tally=counts.get(p.clubId)??{total:0,keeper:false};
+      tally.total++;tally.keeper||=p.position==="KL";
+      counts.set(p.clubId,tally);
+    }
+    expect(d.leagues.length).toBeGreaterThan(0);
+    expect(d.players).toHaveLength(footballCoverage.counts.players);
+    expect(d.clubs.every(club=>(counts.get(club.id)?.total??0)>=11&&counts.get(club.id)?.keeper)).toBe(true);
+  });
   it("accepts an empty database",()=>{
     expect(validateDatabase(emptyDatabase()).version).toBe(1);
   });
@@ -54,5 +67,15 @@ describe("DD27 Database",()=>{
     expect(next.players[0].clubId).toBe("b");
     expect(next.transfers).toHaveLength(1);
     expect(d.players[0].clubId).toBe("a");
+  });
+  it("merges source packages while preserving local club metadata",()=>{
+    const local=fixture(), incoming=fixture();
+    local.clubs[0].stadiumCapacity=22000;
+    local.clubs[0].president="Local";
+    incoming.clubs[0].source="Imported";
+    incoming.clubs.push({id:"new",leagueId:"l1",name:"New",city:"",stadium:""});
+    const merged=mergeDatabases(local,incoming);
+    expect(merged.clubs).toHaveLength(3);
+    expect(merged.clubs[0]).toMatchObject({stadiumCapacity:22000,president:"Local",source:"Imported"});
   });
 });

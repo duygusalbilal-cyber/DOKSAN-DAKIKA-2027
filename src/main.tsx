@@ -1,21 +1,30 @@
-import MatchCentre from "./MatchCentre";
+import {clubTheme,StadiumIcon} from "./stadiumTheme";
+import {migrateCareerRatings} from "./realCareer";
+import BrandLogo from "./BrandLogo";
+import {ComparePlayers,MatchReport,Profile,SeasonView,SquadView} from "./CareerViews";
+import CyberTactics from "./CyberTactics";
+import "./cyber.css";
+import MatchCentre,{readPendingMatch} from "./MatchCentre";
 import ManagementPanel from "./ManagementPanel";
-import {advance} from "./management";
+import {advance,settleSeason,management} from "./management";
 import RealCareerSetup from "./RealCareerSetup";
 import type {RealCareer} from "./realCareer";
 import {backupCareer} from "./storage";
 import DatabaseEditor from "./DatabaseEditor";
 import "./database.css";
-import React,{useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {
   createWorld,newCareer,playWeek,standings,nextSeason
 } from "./engine";
 import type {Career} from "./engine";
-import {saveCareer,loadCareer} from "./storage";
+import {saveCareer,loadCareer,listCareers,validateCareer} from "./storage";
+import type {CareerSlot} from "./storage";
 import "./style.css";
+import "./stadiumTheme.css";
 
 const world=createWorld();
+const recoveryKey=(saved:CareerSlot)=>`dd27-match:${saved.id}:${saved.revision}`;
 const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
   style:"currency",currency:"EUR",maximumFractionDigits:0
 }).format(v);
@@ -23,56 +32,137 @@ const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
 function App(){
   const [realSetup,setRealSetup]=useState(false);
   const [career,setCareer]=useState<Career|null>(null);
+  const [slot,setSlot]=useState<CareerSlot>();
+  const [library,setLibrary]=useState<CareerSlot[]|null>(null);
+  const [inMatch,setInMatch]=useState(false);
+  const [compareId,setCompareId]=useState<number>();
+  const [profile,setProfile]=useState<{kind:"player"|"club";id:number}>();
+  const onPlayer=(id:number)=>setProfile({kind:"player",id});
+  const onClub=(id:number)=>setProfile({kind:"club",id});
+  const saving=useRef(false);
   const [loading,setLoading]=useState(true);
   const [manager,setManager]=useState("");
   const [clubId,setClubId]=useState(0);
   const [page,setPage]=useState("Merkez");
   const [status,setStatus]=useState("");
+  const [light,setLight]=useState(()=>{try{return localStorage.getItem("dd27-theme")==="light";}catch{return false;}});
+  const [transferNotice,setTransferNotice]=useState<string>();
+  useEffect(()=>{
+    if(!transferNotice)return;
+    const timer=window.setTimeout(()=>setTransferNotice(undefined),5000);
+    return ()=>window.clearTimeout(timer);
+  },[transferNotice]);
+  const [celebration,setCelebration]=useState(false);
   const [busy,setBusy]=useState(false);
 
   useEffect(()=>{
-    loadCareer().then(setCareer)
-      .catch(()=>setStatus("Kayıt okunamadı."))
+    window.dispatchEvent(new CustomEvent("dd27:startup",{
+      detail:{message:"Kariyer kayıtları okunuyor…",ready:false}
+    }));
+    loadCareer().then(saved=>{
+      if(saved){
+        setCareer(migrateCareerRatings(validateCareer(saved.career)));setSlot(saved);
+        if(readPendingMatch(recoveryKey(saved))){setPage("Maç Merkezi");setInMatch(true);}
+      }
+    }).catch(()=>setStatus("Kayıt okunamadı. Kariyer listesinden yedek açabilirsiniz."))
       .finally(()=>setLoading(false));
   },[]);
 
-  async function commit(c:Career){
+  useEffect(()=>{
+    if(!loading)window.dispatchEvent(new CustomEvent("dd27:startup",{
+      detail:{message:"Oyun hazır",ready:true}
+    }));
+  },[loading]);
+
+  async function commit(c:Career, newSlot=false):Promise<boolean>{
+    if(saving.current)return false;
+    saving.current=true;
     setBusy(true);
     try{
-      await saveCareer(c);
-      setCareer(c);
+      const saved=await saveCareer(c,newSlot?undefined:slot);
+      setSlot(saved);
+      const newest=management(saved.career).transferHistory?.[0];
+      const previous=career?management(career).transferHistory?.[0]:undefined;
+      if(!newSlot&&newest&&(newest.to===saved.career.clubId||newest.from===saved.career.clubId)&&
+        JSON.stringify(newest)!==JSON.stringify(previous))setTransferNotice(`${newest.player} · ${newest.kind}`);
+      setCareer(saved.career);
       setStatus("Kariyer kaydedildi.");
-    }catch{
-      setStatus("Kayıt başarısız. Tekrar deneyin.");
-    }finally{setBusy(false);}
+      return true;
+    }catch(e){
+      setStatus(e instanceof Error?e.message:"Kayıt başarısız. Tekrar deneyin.");
+      return false;
+    }finally{saving.current=false;setBusy(false);}
+  }
+
+  async function openLibrary(){
+    try{setLibrary(await listCareers());}
+    catch{setStatus("Kariyer listesi okunamadı.");}
+  }
+
+  function exportCareer(c:Career){
+    const url=URL.createObjectURL(new Blob([JSON.stringify(c)],{type:"application/json"}));
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="DD27-kariyer.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
+  async function importCareer(file:File){
+    try{
+      if(file.size>50*1024*1024)throw Error("Kariyer dosyası 50 MB sınırını aşıyor.");
+      if(await commit(migrateCareerRatings(validateCareer(JSON.parse(await file.text()))),true)){
+        setPage("Merkez");setInMatch(false);setLibrary(null);
+      }
+    }catch(e){setStatus(String(e));}
   }
 
   if(loading)return <main>Oyun yükleniyor...</main>;
+
+  if(library)return <main className="career-library">
+    <BrandLogo placement="career"/>
+    <h1>Kariyer kayıtları</h1>
+    <button disabled={busy} onClick={()=>setLibrary(null)}>Geri dön</button>
+    <button disabled={busy} onClick={()=>{setCareer(null);setSlot(undefined);setInMatch(false);setPage("Merkez");setLibrary(null);}}>Yeni kariyer</button>
+    <label>Kariyer içe aktar <input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{
+      const file=e.target.files?.[0];if(file)void importCareer(file);e.target.value="";
+    }}/></label>
+    <p role="status">{status}</p>
+    {library.map(saved=><div className="match" key={saved.id}>
+      <span>{saved.career?.manager??"Okunamayan kayıt"} · {saved.career?.season} · Hafta {(saved.career?.week??0)+1} {saved.id.startsWith("backup-")?"· Yedek":""}</span>
+      <button disabled={busy} onClick={async ()=>{
+        try{
+          const c=migrateCareerRatings(validateCareer(saved.career));
+          if(saved.id.startsWith("backup-")){
+            if(!await commit(c,true))return;
+          }else{setCareer(c);setSlot(saved);}
+          const recovering=!saved.id.startsWith("backup-")&&!!readPendingMatch(recoveryKey(saved));
+          setPage(recovering?"Maç Merkezi":"Merkez");setInMatch(recovering);setLibrary(null);
+        }catch(e){setStatus(String(e));}
+      }}>{saved.id.startsWith("backup-")?"Yeni kayıt olarak geri yükle":"Yükle"}</button>
+      <button disabled={busy} onClick={()=>exportCareer(saved.career)}>Dışa aktar</button>
+    </div>)}
+  </main>;
 
   if(realSetup)return <RealCareerSetup
     busy={busy}
     onBack={()=>setRealSetup(false)}
     onStart={async next=>{
-      setBusy(true);
-      try{
-        if(career)await backupCareer(career);
-        await saveCareer(next);
-        setCareer(next);
-        setPage("Merkez");
-        setStatus("Yeni kariyer kaydedildi.");
-        setRealSetup(false);
-      }finally{setBusy(false);}
+      if(!await commit(next,true))throw Error("Yeni kariyer kaydedilemedi. Tekrar deneyin.");
+      setPage("Merkez");
+      setRealSetup(false);
     }}/>;
 
   if(!career)return <div className="welcome">
     <div className="start panel">
-      <div className="logo">90′</div>
+      <BrandLogo placement="welcome" decorative/>
       <small>YENİ NESİL FUTBOL SİMÜLASYONU</small>
       <h1>DOKSAN DAKİKA <em>2027</em></h1>
       <p>Futbol sahada oynanır. Tarih kulübede yazılır.</p>
       <h2>Yeni kariyer</h2>
+      <button disabled={busy} onClick={()=>void openLibrary()}>Kariyer kayıtları</button>
       <button onClick={()=>setRealSetup(true)}>
-        Gercek futbol kariyeri
+        Gerçek futbol kariyeri
       </button>
       <p className="muted">Kurgusal deneme kariyeri</p>
       <label>Teknik direktör adı</label>
@@ -92,30 +182,33 @@ function App(){
   </div>;
 
   const c=career;
+  const persist=async (next:Career)=>{await commit(next);};
   const real=c as Partial<RealCareer>;
-  const leagueTitle=real.databaseMode==="real"
-    ?real.leagueName:"Türkiye Ulusal Ligi";
+  const leagueTitle=c.leagues?.find(league=>league.id===c.clubs.find(club=>club.id===c.clubId)?.leagueId)?.name
+    ??real.leagueName??"Türkiye Ulusal Ligi";
   const club=c.clubs.find(x=>x.id===c.clubId)!;
   const table=standings(c);
   const rank=table.findIndex(x=>x.id===c.clubId)+1;
   const squad=c.players.filter(p=>p.clubId===c.clubId);
   const current=c.fixtures[c.week]?.find(m=>
     m.home===c.clubId||m.away===c.clubId);
+  const competition=(id?:string)=>c.tournaments?.find(t=>t.id===id)?.name;
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
 
-  return <div className="shell">
+  return <div className={`shell stadium-shell ${light?"light-stand":""}`} style={clubTheme(club.name,club.color)}>
     <aside>
-      <div className="brand"><b>90′</b><span>DOKSAN DAKİKA<br/>2027</span></div>
-      <div className="club"><span style={{color:club.color}}>◆</span> {club.name}</div>
+      <div className="brand"><BrandLogo placement="menu" decorative/><span>DOKSAN DAKİKA<br/>2027</span></div>
+      <div className="club"><span className="club-mark" aria-hidden="true"/> {club.name}</div>
       <small>YÖNETİM MERKEZİ</small>
-      {["Merkez","Kadro","Puan Durumu","Fikstür","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Veritabanı"].map(p=>
+      {["Merkez","Kadro","Karşılaştırma","Puan Durumu","Takvim","Sezon","Kulüp","Taktik","Antrenman","Transfer","Finans","Haberler","Maç Merkezi","Altyapı","Veritabanı"].map(p=>
         <button key={p} className={page===p?"nav active":"nav"}
-          onClick={()=>setPage(p)}>{p}</button>
+          disabled={inMatch&&p!==page} onClick={()=>setPage(p)}><StadiumIcon name={p}/>{p==="Haberler"?`Gelen kutusu${management(c).unemployed?" •":""}`:p}</button>
       )}
-      <button className="nav" disabled={busy}
+      <button className="nav" disabled={busy||inMatch}
         onClick={()=>setRealSetup(true)}>
-        Yeni gercek kariyer
+        Yeni gerçek kariyer
       </button>
+      <button className="nav" disabled={busy||inMatch} onClick={()=>void openLibrary()}>Kariyer kayıtları</button>
       <div className="version">Geliştirme sürümü 0.5.0</div>
     </aside>
 
@@ -124,18 +217,36 @@ function App(){
         <div><small>TEKNİK DİREKTÖR</small><h2>{c.manager}</h2></div>
         <div className="headerRight">
           <span>{c.season}/{c.season+1} · Hafta {Math.min(c.week+1,c.fixtures.length)}</span>
-          <button disabled={busy} onClick={()=>{try{void commit(c.week===c.fixtures.length?nextSeason(c):advance(c));}catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
+          <button aria-pressed={light} onClick={()=>{setLight(!light);try{localStorage.setItem("dd27-theme",light?"dark":"light");}catch{}}}>{light?"Koyu tema":"Açık tema"}</button>
+          <button disabled={busy||inMatch} onClick={()=>void commit(c)}>Kaydet</button>
+          <button disabled={busy||inMatch} onClick={async ()=>{
+            try{await backupCareer(c);setStatus("Kariyer yedeği oluşturuldu.");}
+            catch{setStatus("Yedek oluşturulamadı.");}
+          }}>Yedekle</button>
+          <button disabled={busy||inMatch||management(c).unemployed} onClick={async ()=>{try{
+            const rollover=c.week===c.fixtures.length;
+            const next=rollover?settleSeason(nextSeason(c)):advance(c);
+            if(await commit(next)&&rollover&&next.seasonArchive?.at(-1)?.champions.some(winner=>winner.clubId===next.clubId))setCelebration(true);
+          }catch(e){setStatus(String(e));}}}>{c.week===c.fixtures.length?"Yeni sezon":"Haftayı oyna"} →</button>
         </div>
       </header>
       <div className="status" role="status">{status}</div>
-      {["Taktik","Antrenman","Transfer","Finans","Haberler"].includes(page)&&<ManagementPanel c={c} page={page} commit={commit} busy={busy}/>}
-      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy}/>}
+      {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
+      {["Antrenman","Transfer","Finans","Haberler","Altyapı"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
+      {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} onOpenRecords={()=>void openLibrary()} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
       {page==="Veritabanı"&&<DatabaseEditor/>}
       {page==="Merkez"&&<>
-        <section className="hero">
-          <small>KARİYER MERKEZİ</small>
-          <h1>Zaferin ilk adımı<br/> <em>kulübede başlar.</em></h1>
-          <p>{club.name} yönetim paneline hoş geldiniz.</p>
+        <section className="hero stadium-hero">
+          <div className="stadium-hero-brand">
+            <BrandLogo placement="career" decorative/>
+            <div><small>STADIUM EDITION</small><h1>{club.name}</h1><p>{leagueTitle}</p></div>
+          </div>
+          <div className="next-match">
+            <small>SIRADAKİ KARŞILAŞMA</small>
+            {current?<h2>{name(current.home)} <span>—</span> {name(current.away)}</h2>:
+              <h2>{c.week>=c.fixtures.length?"Sezon tamamlandı":"Bay hafta"}</h2>}
+            {current&&<button className="stadium-action" onClick={()=>setPage("Maç Merkezi")}>Maça git <span aria-hidden="true">↗</span></button>}
+          </div>
         </section>
         <div className="stats">
           {[
@@ -148,33 +259,19 @@ function App(){
           </div>)}
         </div>
         <section className="panel">
-          <small>SIRADAKİ KARŞILAŞMA</small>
-          {current?<h2>{name(current.home)} — {name(current.away)}</h2>
-            :<h2>{c.week>=c.fixtures.length?"Sezon tamamlandı":"Bay hafta"}</h2>}
-        </section>
-        <section className="panel">
           <h2>Son hafta sonuçları</h2>
           {c.week===0?<p>Henüz maç oynanmadı.</p>:
             c.fixtures[c.week-1].map(m=><div className="match" key={m.home}>
               <span>{name(m.home)}</span>
-              <b>{m.hg} - {m.ag}</b>
+              <b>{m.hg} - {m.ag}{m.winner!==undefined&&m.hg===m.ag?" (P) ":""}</b>
               <span>{name(m.away)}</span>
             </div>)}
         </section>
       </>}
 
-      {page==="Kadro"&&<section className="panel">
-        <h1>Birinci takım</h1>
-        <div className="tablewrap"><table>
-          <thead><tr>{["Futbolcu","Yaş","Mevki","Yetenek","Potansiyel","Değer"].map(x=>
-            <th key={x}>{x}</th>)}</tr></thead>
-          <tbody>{squad.map(p=><tr key={p.id}>
-            <td>{p.name}</td><td>{p.age}</td><td>{p.position}</td>
-            <td className="green">{p.ability}</td><td>{p.potential}</td>
-            <td>{money(p.value)}</td>
-          </tr>)}</tbody>
-        </table></div>
-      </section>}
+      {page==="Karşılaştırma"&&<ComparePlayers key={compareId??"comparison"} players={c.players} initialId={compareId}/>}
+      {page==="Kadro"&&<SquadView players={squad} onPlayer={onPlayer}/>}
+      {page==="Sezon"&&<SeasonView c={c} onClub={onClub} onPlayer={onPlayer}/>}
 
       {page==="Puan Durumu"&&<section className="panel">
         <h1>{leagueTitle}</h1>
@@ -183,33 +280,35 @@ function App(){
             <th key={x}>{x}</th>)}</tr></thead>
           <tbody>{table.map((t,i)=><tr key={t.id}
             className={t.id===c.clubId?"selected":""}>
-            <td>{i+1}</td><td>{t.name}</td><td>{t.p}</td>
+            <td>{i+1}</td><td><button className="text-button" onClick={()=>onClub(t.id)}>{t.name}</button></td><td>{t.p}</td>
             <td>{t.w}</td><td>{t.d}</td><td>{t.l}</td>
             <td>{t.gf-t.ga}</td><td><b>{t.pts}</b></td>
           </tr>)}</tbody>
         </table></div>
       </section>}
 
-      {page==="Fikstür"&&<section className="panel">
-        <h1>Sezon fikstürü</h1>
+      {page==="Takvim"&&<section className="panel">
+        <h1>Sezon takvimi</h1>
         {c.fixtures.map((round,i)=>{
           const m=round.find(x=>x.home===c.clubId||x.away===c.clubId);
           if(!m)return <div className="match" key={i}>
             <small>{i+1}. hafta</small>
             <span>Bay hafta</span>
           </div>;
-          return <div className="match" key={i}>
-            <small>{i+1}. hafta</small>
+          return <div key={i}><div className="match">
+            <small>{i+1}. hafta {competition(m.competition)}</small>
             <span>{name(m.home)}</span>
-            <b>{m.hg===undefined?"—":`${m.hg} - ${m.ag}`}</b>
+            <b>{m.hg===undefined?"—":`${m.hg} - ${m.ag}`}{m.winner!==undefined&&m.hg===m.ag?` · ${name(m.winner)} penaltılarla`:""}</b>
             <span>{name(m.away)}</span>
-          </div>;
+          </div><MatchReport c={c} match={m} onPlayer={onPlayer}/></div>;
         })}
       </section>}
 
       {page==="Kulüp"&&<section className="panel">
         <h1>{club.name}</h1>
         <p>Teknik direktör: {c.manager}</p>
+        <p>Yönetim {management(c).board??65}/100 · Taraftar {management(c).fans??65}/100 · İtibar {management(c).reputation??30}/100</p>
+        <p className="muted">Yönetim, taraftar, itibar ve finans değerleri oyun içi simülasyondur.</p>
         <p>Stadyum: {club.stadium||"Bilinmiyor"}</p><p>Başkan: {club.president||"Bilinmiyor"}</p><p>Kapasite: {club.stadiumCapacity??"Bilinmiyor"}</p>
         <p>Takım gücü: {club.strength}/100</p>
         <p>Transfer bütçesi: {money(club.budget)}</p>
@@ -217,14 +316,24 @@ function App(){
         <p className="muted">
           {real.databaseMode==="real"
             ?`${real.countryName} - ${real.leagueName}`
-            :"Kurgusal kulup - Ulusal Lig"}
+            :"Kurgusal kulüp - Ulusal Lig"}
         </p>
       </section>}
     </main>
+    {transferNotice&&<aside role="status" className="transfer-toast"><small>TRANSFER DUYURUSU</small><b>{transferNotice}</b></aside>}
+    {celebration&&<div className="profile-overlay"><section className="panel profile cup-celebration" role="dialog" aria-modal="true" aria-label="Şampiyonluk kutlaması">
+      <div aria-hidden="true" className="cup-award">★</div><h1>{club.name} şampiyon</h1>
+      {c.seasonArchive?.at(-1)?.champions.filter(winner=>winner.clubId===c.clubId).map(winner=><p key={winner.competition}>{winner.competition}</p>)}
+      <button autoFocus onClick={()=>setCelebration(false)}>Yeni sezona devam</button>
+    </section></div>}
+    {profile&&<Profile c={c}
+      player={profile.kind==="player"?c.players.find(p=>p.id===profile.id):undefined}
+      club={profile.kind==="club"?c.clubs.find(x=>x.id===profile.id):undefined}
+      close={()=>setProfile(undefined)} onCompare={id=>{setProfile(undefined);setCompareId(id);setPage("Karşılaştırma");}}/>}
   </div>;
 }
 
 createRoot(document.getElementById("root")!).render(<App/>);
-if(location.protocol==="https:" && "serviceWorker" in navigator){
+if(window.isSecureContext&&location.protocol!=="file:" && "serviceWorker" in navigator){
   navigator.serviceWorker.register("./sw.js").catch(console.error);
 }
