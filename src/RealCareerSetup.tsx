@@ -20,6 +20,7 @@ export default function RealCareerSetup({
   const [league,setLeague]=useState("");
   const [club,setClub]=useState("");
   const [extra,setExtra]=useState<string[]>([]);
+  const [levels,setLevels]=useState({pro:true,pgl:true,amateur:false});
   const [manager,setManager]=useState("");
   const [editor,setEditor]=useState(false);
   const [error,setError]=useState("");
@@ -44,10 +45,17 @@ export default function RealCareerSetup({
     p=>p.clubId===club
   )??[];
 
+  const tierNames:Record<number,string>=country==="TUR"?{1:"Süper Lig",2:"TFF 1. Lig",3:"TFF 2. Lig",4:"TFF 3. Lig",5:"Profesyonelliğe Geçiş Ligi",6:"Amatör il ligleri (temsili)"}:{};
+  const tiers=[...new Set(leagues.map(l=>l.tier))].sort((a,b)=>a-b);
+  const selectedTier=leagues.find(l=>l.id===league)?.tier??0;
+  const pyramid=country==="TUR"?leagues.filter(l=>(l.tier<=4&&levels.pro)||(l.tier===5&&(levels.pgl||selectedTier>=5))||(l.tier===6&&levels.amateur)).map(l=>l.id):[];
+  const pyramidClubs=db?.clubs.filter(c=>pyramid.includes(c.leagueId)||c.leagueId===league).length??0;
+  const generatedSquad=players.some(p=>p.generated);
+
   async function start(){
     try{
       if(!db)throw Error("Veritabanı bulunamadı");
-      const c=createRealCareer(db,manager,league,club,extra);
+      const c=createRealCareer(db,manager,league,club,[...new Set([...extra,...pyramid])].filter(id=>id!==league));
       await onStart(c);
     }catch(e){
       setError(e instanceof Error?e.message:String(e));
@@ -109,11 +117,13 @@ export default function RealCareerSetup({
         setLeague(e.target.value);setClub("");
       }}>
         <option value="">Lig seçiniz</option>
-        {leagues.map(l=>
-          <option key={l.id} value={l.id}>
-            {l.name}
-          </option>
-        )}
+        {tiers.map(tier=><optgroup key={tier} label={`${tier}. kademe${tierNames[tier]?" · "+tierNames[tier]:""}`}>
+          {leagues.filter(l=>l.tier===tier).map(l=>
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          )}
+        </optgroup>)}
       </select>
 
       <label htmlFor="real-club">Kulüp</label>
@@ -127,6 +137,19 @@ export default function RealCareerSetup({
         )}
       </select>
 
+      {country==="TUR"&&<fieldset className="pyramid-picker">
+        <legend>Türkiye lig piramidi (yükselme ve düşme ile)</legend>
+        <label className="pick"><input type="checkbox" checked={levels.pro} onChange={e=>setLevels({...levels,pro:e.target.checked})}/>
+          Profesyonel ligler · Süper Lig, 1. Lig, 2. Lig (2 grup), 3. Lig (3 grup)</label>
+        <label className="pick"><input type="checkbox" checked={levels.pgl||selectedTier>=5} disabled={selectedTier>=5} onChange={e=>setLevels({...levels,pgl:e.target.checked})}/>
+          Profesyonelliğe Geçiş Ligi · 12 grup (eski BAL)</label>
+        <label className="pick"><input type="checkbox" checked={levels.amateur||selectedTier===6} disabled={selectedTier===6} onChange={e=>setLevels({...levels,amateur:e.target.checked})}/>
+          Amatör il ligleri · 81 il, temsili kulüpler</label>
+        <p className="muted">Kariyerde {pyramidClubs} kulüp simüle edilecek.
+          {(levels.amateur||selectedTier===6)?" Amatör ligler kayıt dosyasını büyütür; telefonda haftalar biraz daha yavaş ilerleyebilir.":""}</p>
+        <p className="muted">1. Lig'den itibaren kulüp adları 2026/27 TFF listelerinden gelir; bu liglerin kaynakta kadrosu olmadığı için oyuncular oyun tarafından üretilir. Amatör il liglerindeki kulüpler temsilidir.</p>
+      </fieldset>}
+
       <details>
         <summary>Eş zamanlı simüle edilecek diğer ligler ({extra.filter(id=>id!==league).length})</summary>
         <div className="league-picker">{db?.leagues.filter(l=>l.id!==league).map(l=><label className="pick" key={l.id}>
@@ -135,7 +158,7 @@ export default function RealCareerSetup({
         </label>)}</div>
       </details>
       {club&&<p>
-        Kadro: {players.length} futbolcu
+        Kadro: {players.length} futbolcu{generatedSquad?" (oyun tarafından üretilen kadro)":""}
       </p>}
 
       <p className="muted">

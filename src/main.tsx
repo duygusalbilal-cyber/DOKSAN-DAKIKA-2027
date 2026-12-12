@@ -41,6 +41,7 @@ const money=(v:number)=>new Intl.NumberFormat("tr-TR",{
 
 function App(){
   const [realSetup,setRealSetup]=useState(false);
+  const [tableLeague,setTableLeague]=useState("");
   const [career,setCareer]=useState<Career|null>(null);
   const [slot,setSlot]=useState<CareerSlot>();
   const [library,setLibrary]=useState<CareerSlot[]|null>(null);
@@ -228,7 +229,18 @@ function App(){
   const leagueTitle=c.leagues?.find(league=>league.id===c.clubs.find(club=>club.id===c.clubId)?.leagueId)?.name
     ??real.leagueName??"Türkiye Ulusal Ligi";
   const club=c.clubs.find(x=>x.id===c.clubId)!;
-  const table=standings(c);
+  const ownLeague=c.clubs.find(club=>club.id===c.clubId)?.leagueId;
+  const shownLeague=c.leagues?.find(l=>l.id===tableLeague)??c.leagues?.find(l=>l.id===ownLeague);
+  const table=standings(c,shownLeague?.id??ownLeague);
+  const zone=(index:number)=>{
+    const rules=shownLeague;if(!rules||rules.relegate===undefined&&rules.promote===undefined)return "";
+    const promote=rules.promote??0,playoff=rules.playoff??0,lower=c.leagues?.some(l=>l.countryId===rules.countryId&&l.tier===rules.tier+1);
+    const upper=c.leagues?.some(l=>l.countryId===rules.countryId&&l.tier===rules.tier-1);
+    if(upper&&index<promote)return "zone-up";
+    if(upper&&index<promote+playoff)return "zone-playoff";
+    if(lower&&rules.relegate&&index>=table.length-rules.relegate)return "zone-down";
+    return "";
+  };
   const squad=c.players.filter(p=>p.clubId===c.clubId);
   const competition=(id?:string)=>c.tournaments?.find(t=>t.id===id)?.name;
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
@@ -247,7 +259,7 @@ function App(){
         Yeni gerçek kariyer
       </button>
       <button className="nav" disabled={busy||inMatch} onClick={()=>void openLibrary()}>Kariyer kayıtları</button>
-      <div className="version">Sürüm 0.6.0 · FM Edition</div>
+      <div className="version">Sürüm 0.7.0 · FM Edition</div>
     </aside>
 
     <main>
@@ -280,12 +292,18 @@ function App(){
       {page==="Sezon"&&<SeasonView c={c} onClub={onClub} onPlayer={onPlayer}/>}
 
       {page==="Puan Durumu"&&<section className="panel">
-        <h1>{leagueTitle}</h1>
+        <h1>{shownLeague?.name??leagueTitle}</h1>
+        {(c.leagues?.length??0)>1&&<label>Lig / grup<select value={shownLeague?.id??""} onChange={e=>setTableLeague(e.target.value)}>
+          {[...new Set(c.leagues!.map(l=>l.tier))].sort((a,b)=>a-b).map(tier=><optgroup key={tier} label={`${tier}. kademe`}>
+            {c.leagues!.filter(l=>l.tier===tier).map(l=><option key={l.id} value={l.id}>{l.name}{l.id===ownLeague?" (sizin lig)":""}</option>)}
+          </optgroup>)}
+        </select></label>}
+        {shownLeague?.relegate!==undefined&&<p className="muted zone-legend"><span className="zone-up">Doğrudan yükselme</span> <span className="zone-playoff">Play-off</span> <span className="zone-down">Küme düşme</span></p>}
         <div className="tablewrap"><table>
           <thead><tr>{["#","Kulüp","O","G","B","M","AV","P"].map(x=>
             <th key={x}>{x}</th>)}</tr></thead>
           <tbody>{table.map((t,i)=><tr key={t.id}
-            className={t.id===c.clubId?"selected":""}>
+            className={`${t.id===c.clubId?"selected":""} ${zone(i)}`}>
             <td>{i+1}</td><td><button className="text-button" onClick={()=>onClub(t.id)}>{t.name}</button></td><td>{t.p}</td>
             <td>{t.w}</td><td>{t.d}</td><td>{t.l}</td>
             <td>{t.gf-t.ga}</td><td><b>{t.pts}</b></td>

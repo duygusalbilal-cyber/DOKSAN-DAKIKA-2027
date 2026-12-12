@@ -1,5 +1,6 @@
 import type {PerformanceEvidence} from "./playerRatings";
 import bundledFootball from "./bundledFootball";
+import {withTurkishPyramid} from "./turkishPyramid";
 export {footballCoverage} from "./bundledFootball";
 export interface Country {
   id: string;
@@ -12,6 +13,10 @@ export interface League {
   name: string;
   tier: number;
   tieBreak?: "overall" | "headToHead";
+  promote?: number;
+  playoff?: number;
+  relegate?: number;
+  region?: string;
 }
 
 export interface RealClub {
@@ -36,10 +41,14 @@ export interface RealPlayer {
   sourceIdentity?: string;
   shirtNumber?: number;
   performance?: PerformanceEvidence;
+  /** Kaynakta kadrosu olmayan alt lig kulüpleri için oyunun ürettiği oyuncu puanları. */
+  generated?: {ability:number;potential:number};
 }
 
+let source:Database|undefined;
 export function sourceDatabase():Database {
- return bundledFootball as Database;
+ source??=withTurkishPyramid(bundledFootball as Database);
+ return source;
 }
 
 export interface Transfer {
@@ -215,7 +224,7 @@ export async function readDatabase(): Promise<Database> {
         try {
           const stored=r.result as Database|undefined;
           const useStored=stored&&(stored.revision!==undefined||stored.clubs?.length);
-          resolve(validateDatabase(useStored?stored:bundledFootball));
+          resolve(validateDatabase(useStored?withTurkishPyramid(stored):sourceDatabase()));
         } catch(e) { reject(e); }
       };
       r.onerror=()=>reject(r.error);

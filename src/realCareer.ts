@@ -123,6 +123,12 @@ export function clubColor(name:string){
 
 export function scoutPlayer(p:RealPlayer,id:number,clubId:number,tier:number):Player{
   const age=ageAtSnapshot(p.birthDate);
+  if(p.generated){
+    const {ability,potential}=p.generated;
+    return {id,clubId,name:p.name,age,position:p.position,birthDate:p.birthDate,nationality:p.nationality,source:p.source,
+      sourceId:p.id,shirtNumber:p.shirtNumber,ability,potential,ratingVersion:1,simulated:true,
+      value:marketValue({ability,potential,age,performance:{}})};
+  }
   return {id,clubId,name:p.name,age,position:p.position,birthDate:p.birthDate,
     nationality:p.nationality,source:p.source,sourceId:p.id,shirtNumber:p.shirtNumber,...evaluatePlayer(age,p.position,tier,p.performance)};
 }
