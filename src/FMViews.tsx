@@ -62,7 +62,7 @@ export function Dashboard({c,leagueTitle,onPage,onClub,onPlayer}:{c:Career;leagu
   const date=matchDate(c.season,Math.min(c.week,c.fixtures.length),c.fixtures.length);
 
   return <div className="fm-dashboard">
-    <section className="fm-hero" style={clubTheme(club.name,club.color)}>
+    <section className="fm-hero stadium-hero" style={clubTheme(club.name,club.color)}>
       <div>
         <small>{formatDate(date)} · {leagueTitle}</small>
         <h1>{club.name}</h1>
