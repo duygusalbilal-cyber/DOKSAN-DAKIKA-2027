@@ -5,6 +5,7 @@ import type {ContractTerms} from "./clubOperations";
 import {weeklyWage} from "./playerRatings";
 import {contractEnd} from "./calendar";
 import {useState} from "react";
+import TransferCentre from "./TransferCentre";
 import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,resign,sell,staffRoles,transferWindow} from "./management";
 import type {ManagedCareer,StaffRole} from "./management";
 
@@ -55,28 +56,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
        }}><option value="">Takımla birlikte</option>{focuses.map(option=><option key={option}>{option}</option>)}</select></td></tr>)}</tbody></table></div>
   </>}
   {page==="Transfer"&&<>
-    <p>Transfer dönemi {transferWindow(c)?"açık":"kapalı"}. Fiyatlar, teklifler ve gözlemci değerlendirmeleri oyun içi simülasyondur.</p>
-    <div className="deal-grid">
-      <label>Oyuncu ara<input value={query} onChange={e=>{setQuery(e.target.value);setOffset(0);}}/></label>
-      <label>Mevki<select value={position} onChange={e=>{setPosition(e.target.value);setOffset(0);}}>
-        <option value="">Tümü</option>{["KL","DF","OS","FV","?"].map(x=><option key={x}>{x}</option>)}
-      </select></label>
-      <label>Kulüp<select value={club} onChange={e=>{setClub(e.target.value);setOffset(0);}}>
-        <option value="">Tümü</option><option value="-1">Serbest</option>{c.clubs.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
-      </select></label>
-      <label>Sırala<select value={sort} onChange={e=>{setSort(e.target.value);setOffset(0);}}>
-        <option value="name">Ad</option><option value="ability">Yetenek</option><option value="value">Değer</option>
-      </select></label>
-      <label>Bonservis veya kira bedeli<input type="number" min="0" value={offer} onChange={e=>setOffer(e.target.value)} placeholder="Önerilen bedel"/></label>
-      <label>Haftalık maaş<input type="number" min="0" value={wage} onChange={e=>setWage(e.target.value)}/></label>
-      <label>Sözleşme yılı<input type="number" min="1" max="5" value={years} onChange={e=>setYears(+e.target.value)}/></label>
-    </div>
-    <details><summary>Sözleşme ve ödeme maddeleri</summary><div className="deal-grid">
-      {([["agentFee","Menajer komisyonu"],["signing","İmza parası"],["goalBonus","Gol primi"],["release","Serbest kalma bedeli"],["installments","Bonservis taksiti (1–6)"],["buyObligation","Kiralama zorunlu alım bedeli"]] as const).map(([field,label])=>
-        <label key={field}>{label}<input type="number" min={field==="installments"?1:0} max={field==="installments"?6:250000000} value={terms[field]}
-          onChange={e=>setTerms({...terms,[field]:Number(e.target.value)})}/></label>)}
-      <p>Ayrılmış taahhüt {money(reserves(m,c.clubId))}</p>
-    </div></details>
+    <p className="muted">Fiyatlar, pazarlıklar ve gözlemci değerlendirmeleri oyun içi simülasyondur. Oyuncu kadroları her hafta gerçek kaynaktan güncellenir.</p>
     {!!m.rumors?.length&&<details><summary>Transfer söylentileri</summary>{m.rumors.map((rumor,index)=><p key={index}>{rumor}</p>)}</details>}
     {!!shortlist.length&&<details><summary>İzleme listesi ({shortlist.length})</summary>{shortlist.map(id=>{
       const p=c.players.find(x=>x.id===id);return p?<div className="match" key={id}><span>{p.name}</span><button onClick={()=>setScout(id)}>Raporu aç</button><button disabled={busy} onClick={()=>apply(()=>configure(c,{scoutShortlist:shortlist.filter(x=>x!==id)}))}>Kaldır</button></div>:null;
@@ -96,15 +76,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
         "Satıcı teklifinin süresi doldu."}</p>}
       <p>Oyuncu ve menajerinin istek puanı {Math.round(transferInterest(c,m,observed,wage?+wage:weeklyWage(observed)))}/100.</p>
     </section>}
-    <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kulüp</th><th>Mevki</th><th>Değer</th><th>İşlem</th></tr></thead>
-      <tbody>{market.slice(offset,offset+40).map(p=><tr key={p.id}>
-      <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td><td>{name(p.clubId)}</td><td>{p.position}</td><td>{money(p.value)}</td>
-      <td><button disabled={busy} onClick={()=>{setScout(p.id);if(!shortlist.includes(p.id))apply(()=>configure(c,{scoutShortlist:[...shortlist,p.id]}));}}>Gözlemle</button>{" "}
-        <button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>buy(c,p.id,offer?+offer:undefined,wage?+wage:undefined,years,false,terms))}>{p.clubId===-1?"Sözleşme teklif et":"Teklif ver"}</button>{" "}
-        {p.clubId>=0&&<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>buy(c,p.id,offer?+offer:undefined,wage?+wage:undefined,1,true,terms))}>Kirala</button>}</td></tr>)}</tbody>
-    </table></div>
-    <div className="pager"><button disabled={!offset} onClick={()=>setOffset(offset-40)}>Önceki</button> {market.length} futbolcu
-      <button disabled={offset+40>=market.length} onClick={()=>setOffset(offset+40)}>Sonraki</button></div>
+    <TransferCentre c={c} busy={busy} apply={apply} onPlayer={onPlayer} onScout={id=>{setScout(id);window.scrollTo({top:0,behavior:"smooth"});}}/>
     <details><summary>Kadro ve transfer listesi</summary>{squad.map(p=><div className="match" key={p.id}>
       <span>{p.name}</span>{m.loans?.[p.id]?.obligation?<small>Zorunlu alım · {money(m.loans[p.id].obligation!)}</small>:m.loans?.[p.id]?<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>exerciseOption(c,p.id))}>Opsiyonu kullan · {money(m.loans![p.id].option)}</button>:
       <><button disabled={busy} onClick={()=>apply(()=>listForTransfer(c,p.id))}>{m.listed?.includes(p.id)?"Listeden çıkar":"Transfer listesine al"}</button>
