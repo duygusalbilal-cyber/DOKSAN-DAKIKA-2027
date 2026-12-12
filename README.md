@@ -10,6 +10,21 @@ Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası iç
 
 Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
+## FM Edition (0.6.0)
+
+Football Manager tarzı yönetim katmanı:
+
+- **Ana sayfa:** sıradaki maç ve rakip formu, sezon hedefi, yönetim/taraftar/moral göstergeleri, mini lig tablosu, gelen kutusu, kadro uyarıları ve yaklaşan fikstür.
+- **Oyun takvimi:** haftalar gerçek tarihlere çevrilir (sezon ağustosun ikinci cumartesisi başlar, devre arası 3 haftadır). Üst bardaki **Devam** düğmesi haftayı ilerletir.
+- **Yönetim beklentisi:** sezon başında kadro gücüne göre hedef belirlenir; sezon sonunda değerlendirilir ve kötü sezon görevden alınmaya yol açabilir.
+- **Sözleşmeler:** bütün kadro oyuncularının bitiş tarihi (30.06.YYYY) vardır; biten sözleşmeler serbest kalır, bir sezon önceden uyarı gelir.
+- **Oyuncu morali:** forma şansı ve sonuçlara göre oyuncu bazında değişir; ilk 11 seçimini ve gelişimi etkiler.
+- **1–20 özellikler:** oyuncu profili Teknik / Zihinsel / Fiziksel / Kalecilik gruplarıyla gösterilir.
+- **Yeni nesil oyuncular:** akademi ve yeni nesil oyuncular ülkeye uygun gerçekçi isimlerle üretilir; emeklilik yaşa ve seviyeye göre 33–40 arasında gerçekleşir; diğer kulüplerin genç oyuncuları da her yaz gelişir.
+- **Yardımcı antrenör:** sakat veya cezalı oyuncu ilk 11'de kalırsa kadroyu otomatik düzeltir.
+
+Gerçek futbol veritabanı (12 MB) artık yalnızca gerçek kariyer, veritabanı editörü veya eski kayıt göçü gerektiğinde yüklenir; ilk açılış paketi ~340 KB'tır. Taktik ve antrenman değişiklikleri anında ekrana yansır ve otomatik kaydedilir.
+
 ## Futbol verileri
 
 Paket yalnızca repodaki Parquet dosyalarından üretilir. Dönüştürme sırasında SHA-256 özetleri, satır sayıları, kadro yeterliliği ve kaleci bulunması kontrol edilir. Paket kapsamı ile uyarılar web çıktısındaki `football-coverage.json` dosyasında bulunur. Kaynak ve lisans bilgileri `football-data/SCHEMA.md` ve `public/football-attribution.txt` dosyalarında tutulur.

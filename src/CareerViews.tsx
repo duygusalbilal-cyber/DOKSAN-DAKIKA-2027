@@ -4,7 +4,8 @@ import {useState} from "react";
 import {recentForm,seasonLeaders,standings} from "./engine";
 import type {Career,Club,Match,Player} from "./engine";
 import {performance} from "./liveMatch";
-import {management} from "./management";
+import {management,moraleLabel} from "./management";
+import {contractEnd} from "./calendar";
 
 const money=(v:number)=>v.toLocaleString("tr-TR")+" €";
 
@@ -15,16 +16,36 @@ export function RatingStars({value}:{value:number}){
  </span>;
 }
 
+/** Football Manager tarzı 1–20 özellik ölçeği. */
+export const fm20=(value:number)=>Math.max(1,Math.min(20,Math.round((value-30)/3.45)));
+const tone=(value:number)=>value>=16?"attr-elite":value>=13?"attr-good":value>=9?"attr-ok":"attr-low";
+const groups:{title:string;keys:Attribute[];keeper?:boolean}[]=[
+ {title:"Kalecilik",keeper:true,keys:["reflexes","goalkeeping","positioning","longPassing","composure"]},
+ {title:"Teknik",keys:["corners","control","dribbling","finishing","freeKicks","heading","longShots","marking","passing","penalties","tackling","technique","longPassing"]},
+ {title:"Zihinsel",keys:["composure","decisions","leadership","positioning","teamwork","vision","creativity"]},
+ {title:"Fiziksel",keys:["acceleration","agility","pace","stamina","strength","shotPower","weakFoot"]}
+];
+
 export function AttributeTable({first,second}:{first:Player;second?:Player}){
  const a=attributesFor(first),b=second?attributesFor(second):undefined;
+ const keeper=first.position==="KL"&&(!second||second.position==="KL");
+ const shown=groups.filter(group=>!group.keeper||keeper||first.position==="KL"||second?.position==="KL");
+ if(!second)return <div className="fm-attributes">
+   {shown.map(group=><div key={group.title} className="fm-attr-group"><h3>{group.title}</h3>
+     {group.keys.filter((key,i,list)=>list.indexOf(key)===i).map(key=><div className="fm-attr" key={key}>
+       <span>{descriptions[key]}</span><b className={tone(fm20(a[key]))}>{fm20(a[key])}</b></div>)}
+   </div>)}
+ </div>;
  return <div className="tablewrap"><table className="attribute-table">
-   <thead><tr><th>Oyun içi değerlendirme</th><th>{first.name}</th>{second&&<th>{second.name}</th>}</tr></thead>
+   <thead><tr><th>Özellik (1–20)</th><th>{first.name}</th><th>{second.name}</th></tr></thead>
    <tbody>
-    <tr><th scope="row">Genel güç</th><td><RatingStars value={first.ability}/></td>{second&&<td><RatingStars value={second.ability}/></td>}</tr>
-    <tr><th scope="row">Gelişim potansiyeli</th><td><RatingStars value={first.potential}/></td>{second&&<td><RatingStars value={second.potential}/></td>}</tr>
-    {(Object.entries(descriptions) as [Attribute,string][]).map(([key,label])=><tr key={key}>
-      <th scope="row">{label}</th><td>{a[key]}</td>{b&&<td>{b[key]}</td>}
-    </tr>)}
+    <tr><th scope="row">Mevcut yetenek</th><td><RatingStars value={first.ability}/></td><td><RatingStars value={second.ability}/></td></tr>
+    <tr><th scope="row">Potansiyel</th><td><RatingStars value={first.potential}/></td><td><RatingStars value={second.potential}/></td></tr>
+    {(Object.entries(descriptions) as [Attribute,string][]).map(([key,label])=>{
+      const x=fm20(a[key]),y=fm20(b![key]);
+      return <tr key={key}>
+        <th scope="row">{label}</th><td className={tone(x)}>{x}{x>y?" ▲":""}</td><td className={tone(y)}>{y}{y>x?" ▲":""}</td>
+      </tr>;})}
    </tbody>
  </table></div>;
 }
@@ -86,26 +107,46 @@ export function ComparePlayers({players,initialId}:{players:Player[];initialId?:
  </section>;
 }
 
-export function SquadView({players,onPlayer}:{players:Player[];onPlayer:(id:number)=>void}){
+const positionNames:Record<string,string>={KL:"Kaleci",DF:"Defans",OS:"Orta saha",FV:"Forvet","?":"Belirsiz"};
+type SquadKey="name"|"age"|"position"|"ability"|"potential"|"value"|"fitness"|"morale"|"form"|"contract"|"wage";
+
+export function SquadView({c,players,onPlayer}:{c:Career;players:Player[];onPlayer:(id:number)=>void}){
+ const m=management(c);
  const [query,setQuery]=useState(""),[position,setPosition]=useState("");
- const [order,setOrder]=useState<{key:"name"|"age"|"position"|"ability"|"potential"|"value";direction:number}>({key:"name",direction:1});
- const columns=[["name","Futbolcu"],["age","Yaş"],["position","Mevki"],["ability","Yetenek"],["potential","Potansiyel"],["value","Değer"]] as const;
+ const [order,setOrder]=useState<{key:SquadKey;direction:number}>({key:"position",direction:1});
+ const positionOrder=["KL","DF","OS","FV","?"];
+ const info=(p:Player)=>({
+   fitness:Math.round(m.fitness[p.id]??100), morale:m.playerMorale?.[p.id]??m.morale,
+   form:recentForm(c,p.id)??0, contract:m.contracts?.[p.id]?.until??0, wage:m.contracts?.[p.id]?.wage??weeklyWage(p)
+ });
+ const value=(p:Player,key:SquadKey):number|string=>key==="position"?positionOrder.indexOf(p.position)*1000-p.ability:
+   key in p?(p as unknown as Record<string,number|string>)[key]:info(p)[key as keyof ReturnType<typeof info>];
+ const columns:[SquadKey,string][]=[["position","Mvk"],["name","Futbolcu"],["age","Yaş"],["ability","Yetenek"],["potential","Potansiyel"],
+   ["fitness","Kondisyon"],["morale","Moral"],["form","Form"],["contract","Sözleşme"],["wage","Maaş/hf"],["value","Değer"]];
  const rows=players.filter(p=>(!position||p.position===position)&&p.name.toLocaleLowerCase("tr").includes(query.toLocaleLowerCase("tr")))
    .sort((a,b)=>{
-     const left=a[order.key],right=b[order.key];
+     const left=value(a,order.key),right=value(b,order.key);
      return order.direction*(typeof left==="number"?left-Number(right):left.localeCompare(String(right),"tr"));
    });
- return <section className="panel"><h1>Birinci takım</h1><div className="deal-grid">
+ const lineup=new Set(m.lineup);
+ return <section className="panel"><h1>Birinci takım <small>{players.length} oyuncu</small></h1><div className="deal-grid">
    <label>Oyuncu ara<input value={query} onChange={e=>setQuery(e.target.value)}/></label>
    <label>Mevki<select value={position} onChange={e=>setPosition(e.target.value)}>
-     <option value="">Tümü</option>{["KL","DF","OS","FV","?"].map(x=><option key={x}>{x}</option>)}
+     <option value="">Tümü</option>{positionOrder.map(x=><option key={x} value={x}>{positionNames[x]}</option>)}
    </select></label></div>
-   <div className="tablewrap"><table><thead><tr>{columns.map(([key,label])=><th key={key} aria-sort={order.key===key?(order.direction===1?"ascending":"descending"):"none"}>
-     <button className="text-button" onClick={()=>setOrder({key,direction:order.key===key?-order.direction:1})}>{label} {order.key===key?(order.direction===1?"↑":"↓"):""}</button>
-   </th>)}</tr></thead><tbody>{rows.map(p=><tr key={p.id}>
-      <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td><td>{p.age||"Bilinmiyor"}</td>
-      <td>{p.position}</td><td><RatingStars value={p.ability}/></td><td><RatingStars value={p.potential}/></td><td>{money(p.value)}</td>
-   </tr>)}</tbody></table></div></section>;
+   <div className="tablewrap"><table className="fm-squad"><thead><tr><th aria-label="Durum"/>{columns.map(([key,label])=><th key={key} aria-sort={order.key===key?(order.direction===1?"ascending":"descending"):"none"}>
+     <button className="text-button" onClick={()=>setOrder({key,direction:order.key===key?-order.direction:key==="name"||key==="position"?1:-1})}>{label} {order.key===key?(order.direction===1?"↑":"↓"):""}</button>
+   </th>)}</tr></thead><tbody>{rows.map(p=>{const x=info(p);const injured=(m.injuries?.[p.id]??0)>0,banned=(m.suspensions?.[p.id]??0)>0;
+     return <tr key={p.id} className={lineup.has(p.id)?"starter":""}>
+      <td className="status-cell">{injured?<span className="badge bad" title={`${m.injuries![p.id]} hafta sakat`}>✚</span>:banned?<span className="badge warn" title="Cezalı">■</span>:lineup.has(p.id)?<span className="badge good" title="İlk 11">●</span>:""}</td>
+      <td><span className={`pos pos-${p.position==="?"?"X":p.position}`}>{p.position}</span></td>
+      <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button>{p.nationality?<small> {p.nationality}</small>:null}</td>
+      <td>{p.age||"—"}</td><td><RatingStars value={p.ability}/></td><td><RatingStars value={p.potential}/></td>
+      <td><span className={`fit ${x.fitness>=90?"good":x.fitness>=75?"mid":"bad"}`}>{x.fitness}%</span></td>
+      <td>{moraleLabel(x.morale)}</td><td>{x.form?x.form.toFixed(1):"—"}</td>
+      <td className={x.contract&&x.contract<=c.season+1?"bad-text":""}>{x.contract?contractEnd(x.contract):"—"}</td>
+      <td>{money(x.wage)}</td><td>{money(p.value)}</td>
+   </tr>;})}</tbody></table></div></section>;
 }
 
 export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player;club?:Club;close:()=>void;onCompare:(id:number)=>void}){
@@ -118,7 +159,8 @@ export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player
    <button autoFocus onClick={close}>Kapat</button>
    <h1>{player?.name??club?.name}</h1>
    {player&&<>
-     {player.simulated&&<p>Oyun tarafından üretilen altyapı oyuncusu</p>}
+     {player.simulated&&<p className="muted">Yeni nesil oyuncu (oyun tarafından üretildi)</p>}
+     <p className="fm-profile-head"><RatingStars value={player.ability}/> <span className="muted">Potansiyel</span> <RatingStars value={player.potential}/></p>
      <dl><dt>Kulüp</dt><dd>{c.clubs.find(x=>x.id===player.clubId)?.name??(player.retired?"Emekli":"Serbest")}</dd>
        <dt>Yaş ve doğum tarihi</dt><dd>{player.age||"Bilinmiyor"} · {player.birthDate||"Bilinmiyor"}</dd>
        <dt>Forma numarası ve baskın ayak</dt><dd>{player.shirtNumber??"Bilinmiyor"} · {player.preferredFoot==="left"?"Sol":player.preferredFoot==="right"?"Sağ":player.preferredFoot==="both"?"İki ayak":"Bilinmiyor"}</dd>
@@ -127,8 +169,8 @@ export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player
        <dt>Değerlendirme düzeyi</dt><dd>{ratingBand(player.ability)}</dd>
        <dt>Son beş maç formu</dt><dd>{recentForm(c,player.id)?.toFixed(1)??"Henüz ölçülmedi"}</dd>
        <dt>Simülasyon değeri</dt><dd>{money(player.value)}</dd>
-       {player.clubId===c.clubId&&<><dt>Kondisyon ve moral</dt><dd>{Math.round(m.fitness[player.id]??100)}% · {m.morale}/100</dd>
-       <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??weeklyWage(player))}/hafta · {m.contracts?.[player.id]?.until??"Bitiş belirlenmedi"}</dd></>}
+       {player.clubId===c.clubId&&<><dt>Kondisyon ve moral</dt><dd>{Math.round(m.fitness[player.id]??100)}% · {moraleLabel(m.playerMorale?.[player.id]??m.morale)}</dd>
+       <dt>Sözleşme</dt><dd>{money(m.contracts?.[player.id]?.wage??weeklyWage(player))}/hafta · {m.contracts?.[player.id]?contractEnd(m.contracts[player.id].until):"Bitiş belirlenmedi"}</dd></>}
      </dl><p className="muted">Yetenek, özellikler, kondisyon, moral ve finans değerleri oyun içi simülasyondur.</p>
      <button onClick={()=>onCompare(player.id)}>Oyuncuyla karşılaştır</button>
      {!!player.formHistory?.length&&<figure><figcaption>Son maçlardaki performans</figcaption><svg viewBox="0 0 240 72" width="240" height="72" role="img"
@@ -137,7 +179,7 @@ export function Profile({c,player,club,close,onCompare}:{c:Career;player?:Player
        <polyline fill="none" stroke="var(--club-accent,#7fdab8)" strokeWidth="3"
          points={player.formHistory.map((value,index)=>`${4+index*232/Math.max(1,player.formHistory!.length-1)},${66-(value-1)*6.4}`).join(" ")}/>
      </svg></figure>}
-     <PlayerRadar player={player}/><AttributeTable first={player}/>
+     <h2>Özellikler</h2><AttributeTable first={player}/><PlayerRadar player={player}/>
      <PlayerEvidence player={player}/>
      <h2>Kariyer simülasyonu istatistikleri</h2>{stats.map(stat=><p key={stat.season}>{stat.season}/{stat.season+1} · {stat.line?.appearances??0} maç · {stat.line?.minutes??0} dk · {stat.line?.goals??0} gol · {stat.line?.assists??0} asist · {stat.line?.yellow??0} sarı · {stat.line?.red??0} kırmızı</p>)}
      <p>Sezon içi maç sakatlık kaydı {marks.length}</p>

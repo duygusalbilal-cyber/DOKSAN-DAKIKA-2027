@@ -3,7 +3,22 @@ import type {CSSProperties} from "react";
 const official:Record<string,readonly [string,string]> = {
   galatasaray:["#ffc72c","#a71930"],
   fenerbahce:["#ffe145","#11235b"],
-  besiktas:["#f4f5f7","#161922"]
+  besiktas:["#f4f5f7","#161922"],
+  trabzonspor:["#8b1e3f","#4fa3db"],
+  basaksehir:["#f26522","#13284b"],
+  goztepe:["#ffd200","#c8102e"],
+  samsunspor:["#e30613","#ffffff"],
+  kasimpasa:["#1b3c8c","#ffffff"],
+  konyaspor:["#00843d","#ffffff"],
+  antalyaspor:["#e30613","#ffffff"],
+  alanyaspor:["#ff7f00","#00843d"],
+  kayserispor:["#ffd200","#c8102e"],
+  rizespor:["#00843d","#1b4fa0"],
+  gaziantep:["#c8102e","#1d1d1b"],
+  eyupspor:["#7b2d8e","#ffd200"],
+  karagumruk:["#c8102e","#1d1d1b"],
+  genclerbirligi:["#c8102e","#1d1d1b"],
+  kocaelispor:["#00843d","#1d1d1b"]
 };
 
 export function clubTheme(name:string,color:string):CSSProperties & {"--club-accent":string;"--club-shade":string} {
@@ -14,6 +29,7 @@ export function clubTheme(name:string,color:string):CSSProperties & {"--club-acc
 }
 
 const icons:Record<string,string> = {
+  "Ana Sayfa":"M3 10l9-7 9 7v10h-6v-6H9v6H3z",
   Merkez:"M3 10l9-7 9 7v10h-6v-6H9v6H3z",
   Kadro:"M3 5h18v14H3z M6 9h4m3 0h5M6 14h4m3 0h5",
   "Karşılaştırma":"M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4",
