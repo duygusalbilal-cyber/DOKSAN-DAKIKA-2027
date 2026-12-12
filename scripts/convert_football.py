@@ -120,7 +120,7 @@ for code,teams in sorted(groups.items()):
  if not any(x['id']==country for x in out['countries']): out['countries'].append(dict(id=country,name=s(countries[country]['name_en']) or country))
  out['leagues'].append(dict(id=code,countryId=country,name=s(c['name_en']) or code,tier=level))
  for name in sorted(teams):
-  x=clubs.get(name,{}); cid=key(code,name); out['clubs'].append(dict(id=cid,leagueId=code,name=s(x.get('name_local')) or s(x.get('name_en')) or name,city=s(x.get('city')),stadium=s(x.get('stadium')),source='OpenFootballBase / Wikidata',**({'stadiumCapacity':x['stadium_capacity']} if (x.get('stadium_capacity') or 0)>0 else {})))
+  x=clubs.get(name,{}); cid=key(code,name); out['clubs'].append(dict(id=cid,leagueId=code,name=s(x.get('name_local')) or s(x.get('name_en')) or name,city=s(x.get('city')),stadium=s(x.get('stadium')),source='OpenFootballBase / Wikidata',**({'colors':[c.strip() for c in s(x.get('colors_hex')).split('|') if c.strip()][:2]} if s(x.get('colors_hex')) else {}),**({'stadiumCapacity':x['stadium_capacity']} if (x.get('stadium_capacity') or 0)>0 else {})))
   for pid,p in squads[code,name].items():
    qid=s(p['player_qid'])
    if qid: identity_clubs[qid].add(cid)

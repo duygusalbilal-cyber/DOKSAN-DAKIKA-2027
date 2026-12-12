@@ -1,5 +1,6 @@
 import {clubTheme,StadiumIcon} from "./stadiumTheme";
 import {prepareCareer} from "./careerPrep";
+import {officialColors} from "./clubColors";
 import {formatDate,matchDate} from "./calendar";
 import {Dashboard} from "./FMViews";
 import BrandLogo from "./BrandLogo";
@@ -245,7 +246,7 @@ function App(){
   const competition=(id?:string)=>c.tournaments?.find(t=>t.id===id)?.name;
   const name=(id:number)=>c.clubs.find(x=>x.id===id)!.name;
 
-  return <div className={`shell stadium-shell ${light?"light-stand":""}`} style={clubTheme(club.name,club.color)}>
+  return <div className={`shell stadium-shell ${light?"light-stand":""}`} style={clubTheme(club.name,club.color,club.color2)}>
     <aside>
       <div className="brand"><BrandLogo placement="menu" decorative/><span>DOKSAN DAKİKA<br/>2027</span></div>
       <div className="club"><span className="club-mark" aria-hidden="true"/> {club.name}</div>
@@ -334,6 +335,17 @@ function App(){
         <p>Yönetim {management(c).board??65}/100 · Taraftar {management(c).fans??65}/100 · İtibar {management(c).reputation??30}/100</p>
         <p className="muted">Yönetim, taraftar, itibar ve finans değerleri oyun içi simülasyondur.</p>
         <p>Stadyum: {club.stadium||"Bilinmiyor"}</p><p>Başkan: {club.president||"Bilinmiyor"}</p><p>Kapasite: {club.stadiumCapacity??"Bilinmiyor"}</p>
+        <div className="club-colors">
+          <h2>Kulüp renkleri</h2>
+          <p className="muted">{officialColors(club.name)?"Resmi kulüp renkleri kullanılıyor. İstersen değiştirebilirsin.":"Bu kulübün resmi renkleri veritabanında yok. Doğru renkleri buradan seçebilirsin."}</p>
+          <div className="club-color-row">
+            <label>Birincil renk<input type="color" value={clubTheme(club.name,club.color,club.color2)["--club-accent"]}
+              onChange={e=>void persist({...c,clubs:c.clubs.map(x=>x.id===club.id?{...x,color:e.target.value,color2:clubTheme(club.name,club.color,club.color2)["--club-shade"]}:x)})}/></label>
+            <label>İkincil renk<input type="color" value={clubTheme(club.name,club.color,club.color2)["--club-shade"]}
+              onChange={e=>void persist({...c,clubs:c.clubs.map(x=>x.id===club.id?{...x,color:clubTheme(club.name,club.color,club.color2)["--club-accent"],color2:e.target.value}:x)})}/></label>
+            {officialColors(club.name)&&<button className="ghost" onClick={()=>{const [a,b]=officialColors(club.name)!;void persist({...c,clubs:c.clubs.map(x=>x.id===club.id?{...x,color:a,color2:b}:x)});}}>Resmi renklere dön</button>}
+          </div>
+        </div>
         <p>Takım gücü: {club.strength}/100</p>
         <p>Transfer bütçesi: {money(club.budget)}</p>
         <p>Kadro değeri: {money(squad.reduce((s,p)=>s+p.value,0))}</p>

@@ -50,3 +50,22 @@ describe("FM Edition",()=>{
     expect(generateName(5,"DEU",0).nationality).toBe("GER");
   });
 });
+
+import {officialColors} from "./clubColors";
+import {withOfficialColors} from "./careerPrep";
+describe("Kulüp renkleri",()=>{
+  it("uses official colors and does not confuse similar names",()=>{
+    expect(officialColors("Bursaspor")).toEqual(["#00843d","#ffffff"]);
+    expect(officialColors("Çaykur Rizespor")?.[0]).toBe("#00843d");
+    expect(officialColors("Şehitkamil Karşıyaka Futbol Spor")).toBeUndefined();
+    expect(officialColors("Darıca 1934 Gençlerbirliği Spor")).toBeUndefined();
+    expect(officialColors("Gaziantep Şehit Kamil Bld. Spor")).toBeUndefined();
+  });
+  it("migrates saved careers without touching custom colors",()=>{
+    const c=newCareer("T",0);
+    const saved={...c,clubs:[{...c.clubs[0],name:"Bursaspor",color:"#ff6f00"},{...c.clubs[1],name:"Galatasaray",color:"#123456",color2:"#654321"}]};
+    const next=withOfficialColors(saved);
+    expect(next.clubs[0].color).toBe("#00843d");
+    expect(next.clubs[1].color).toBe("#123456");
+  });
+});

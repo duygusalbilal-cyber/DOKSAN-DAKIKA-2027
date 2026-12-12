@@ -23,6 +23,8 @@ export interface RealClub {
   id: string;
   leagueId: string;
   name: string;
+  /** Resmi kulüp renkleri (birincil, ikincil). */
+  colors?: string[];
   city: string;
   stadium: string;
   president?: string;
