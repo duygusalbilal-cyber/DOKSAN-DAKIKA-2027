@@ -1,4 +1,4 @@
-const CACHE = "dd27-v5";
+const CACHE = "dd27-v6";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -8,6 +8,16 @@ self.addEventListener("install", event => {
     const assets = [...html.matchAll(/(?:src|href)=["']([^"']*assets\/[^"']+)["']/g)]
       .map(match => new URL(match[1], self.registration.scope));
     const images = new Set();
+    // Ana betikteki tembel yüklenen parçalar (futbol veritabanı, editör) çevrimdışı kullanım için önbelleğe alınır.
+    await Promise.all(assets.filter(url=>url.pathname.endsWith(".js")).map(async url=>{
+      const script=await fetch(url);
+      if(!script.ok)throw Error("Game script unavailable");
+      const code=await script.text();
+      for(const match of code.matchAll(/["'`](\.\/[\w.-]+-[\w-]{8,}\.(?:js|css))["'`]/g)){
+        const chunk=new URL(match[1],url);
+        if(chunk.origin===self.location.origin)assets.push(chunk);
+      }
+    }));
     await Promise.all(assets.filter(url=>url.pathname.endsWith(".css")).map(async url=>{
       const style=await fetch(url);
       if(!style.ok)throw Error("Game style unavailable");
@@ -17,7 +27,9 @@ self.addEventListener("install", event => {
         if(image.origin===self.location.origin)images.add(image.href);
       }
     }));
-    await cache.addAll(["./", "./brand.css", "./brand.js", "./icon.ico", "./icon-192.png", "./icon-512.png", "./manifest.webmanifest", ...assets, ...images]);
+    const shell = ["./", "./brand.css", "./brand.js", "./icon.ico", "./icon-192.png", "./icon-512.png", "./manifest.webmanifest"]
+      .map(path => new URL(path, self.registration.scope).href);
+    await cache.addAll([...new Set([...shell, ...assets.map(url => url.href), ...images])]);
     await cache.put("./index.html", page);
     await self.skipWaiting();
   })());

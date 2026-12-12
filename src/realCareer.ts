@@ -64,7 +64,7 @@ export function createRealCareer(
     stadium:c.stadium, president:c.president, stadiumCapacity:c.stadiumCapacity,
     strength:65,
     budget:5000000,
-    color:"#26e88a"
+    color:clubColor(c.name)
   }));
 
   const sourcePlayers=d.players.filter(p=>ids.has(p.clubId));
@@ -112,6 +112,13 @@ export function createRealCareer(
     sourceClubIds:sourceClubs.map(c=>c.id),
     sourcePlayerIds:sourcePlayers.map(p=>p.id)
   };
+}
+
+const kitPalette=["#c8102e","#1b4fa0","#f2c500","#00843d","#6a1b9a","#ff6f00","#0097a7","#8d1b3d","#2e7d32","#1565c0","#d84315","#ad1457","#455a64","#f9a825","#004d40","#283593","#e53935","#5d4037"];
+export function clubColor(name:string){
+  let hash=0;
+  for(const char of name)hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
+  return kitPalette[hash%kitPalette.length];
 }
 
 export function scoutPlayer(p:RealPlayer,id:number,clubId:number,tier:number):Player{

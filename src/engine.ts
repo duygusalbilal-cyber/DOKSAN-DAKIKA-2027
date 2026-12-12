@@ -3,6 +3,7 @@ import type {Plan} from "./matchTactics";
 import {marketValue,rating} from "./playerRatings";
 import type {PerformanceEvidence} from "./playerRatings";
 import type {MatchSummary} from "./liveMatch";
+import {uniqueName} from "./names";
 
 export interface Player {
   id: number;
@@ -103,34 +104,23 @@ const names = [
   "Kocaeli Sanayi", "Sakarya Nehir", "Mersin Akdeniz"
 ];
 
-const first = [
-  "Arda","Emir","Kerem","Mert","Efe","Barış","Deniz",
-  "Can","Yiğit","Oğuz","Burak","Kaan","Ali","Umut",
-  "Berk","Onur","Selim","Tolga","Eren","Yusuf"
-];
-
-const last = [
-  "Yılmaz","Kaya","Demir","Çelik","Şahin","Aydın",
-  "Koç","Arslan","Öztürk","Aksoy","Kurt","Güneş",
-  "Yıldız","Doğan","Tekin","Kaplan","Acar","Polat",
-  "Erdem","Bulut","Keskin","Çetin","Kılıç"
-];
+const palette=["#c8102e","#1b4fa0","#f2c500","#00843d","#6a1b9a","#ff6f00","#0097a7","#212121","#8d1b3d","#2e7d32","#1565c0","#d84315","#ad1457","#455a64","#f9a825","#004d40","#b71c1c","#283593"];
 
 export function createWorld() {
   const clubs: Club[] = names.map((name,id) => ({
     id, name,
     strength: 82-id,
     budget: (30-id)*1000000,
-    color: ["#26e88a","#4388ff","#ff5656","#eac84a"][id%4]
+    color: palette[id%palette.length]
   }));
-
+  const taken=new Set<string>();
   const players: Player[] = clubs.flatMap(c =>
     Array.from({length:25},(_,i) => {
       const id = c.id*25+i;
       const ability = Math.max(40,c.strength+(id*17%15)-7);
+      const {name,nationality}=uniqueName(id+1,"TUR",taken,.15);
       return {
-        id, clubId:c.id,
-        name:first[id%first.length]+" "+last[Math.floor(id/20)%last.length],
+        id, clubId:c.id, name, nationality,
         age:18+(id*7%17),
         position:i<3?"KL":i<11?"DF":i<20?"OS":"FV",
         ability,
@@ -420,7 +410,10 @@ export function nextSeason(c:Career):Career {
       if(p.age===0||p.retired)return p;
       const age=p.age+1;
       const decline=age>(p.position==="KL"?34:31)?Math.min(3,1+Math.floor((age-(p.position==="KL"?34:31))/4)):0;
-      const ability=rating(p.ability-decline);
+      // Yönetilen kulübün oyuncuları haftalık gelişir; diğer kulüplerin oyuncuları sezon arasında gelişir.
+      const room=Math.max(0,p.potential-p.ability);
+      const growth=p.clubId!==c.clubId&&p.clubId>=0&&age<=28?Math.round(room*(age<=19?.3:age<=22?.24:age<=25?.15:.07)):0;
+      const ability=rating(p.ability-decline+growth);
       const potential=Math.max(ability,rating(p.potential-decline));
       const player={...p,age,ability,potential};
       return p.ratingVersion?{...player,value:marketValue(player)}:player;

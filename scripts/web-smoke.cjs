@@ -52,7 +52,7 @@ async function verify(){
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
     await page.locator("aside .dd27-brand-icon--menu").waitFor();
     const imageCache=await page.evaluate(async()=>{
-      const cache=await caches.open("dd27-v5");
+      const cache=await caches.open("dd27-v6");
       const names=(await cache.keys()).map(request=>request.url);
       return ["stadium-night","stadium-turf"].every(name=>names.some(url=>url.includes(name)));
     });
@@ -60,7 +60,7 @@ async function verify(){
     await context.setOffline(true);
     await page.reload();
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
-    await page.getByRole("button",{name:"Haftayı oyna"}).click();
+    await page.getByRole("button",{name:/^Devam/}).click();
     await page.getByText("Hafta 2",{exact:false}).first().waitFor();
     await page.getByRole("button",{name:"Yedekle",exact:true}).click();
     await page.getByText("Kariyer yedeği oluşturuldu.",{exact:true}).waitFor();
@@ -71,8 +71,8 @@ async function verify(){
     await page.getByRole("button",{name:"Otomatik ilk 11",exact:true}).click();
     await page.getByRole("button",{name:"Maç merkezi →",exact:true}).click();
     await page.getByRole("button",{name:"Maçı başlat",exact:true}).click();
-    await page.getByRole("button",{name:/Haftayı oyna/}).waitFor();
-    if(await page.getByRole("button",{name:/Haftayı oyna/}).isEnabled())throw Error("A live week can be played twice.");
+    await page.getByRole("button",{name:/^Devam/}).waitFor();
+    if(await page.getByRole("button",{name:/^Devam/}).isEnabled())throw Error("A live week can be played twice.");
     await page.getByLabel("Maç hızı").selectOption("100");
     await page.getByRole("button",{name:"İkinci yarıyı başlat",exact:true}).click();
     const finish=page.getByRole("button",{name:"Sonucu kaydet",exact:true});
@@ -108,7 +108,7 @@ async function verify(){
     await page.getByRole("button",{name:"Karşılaştırma",exact:true}).click();
     await page.getByRole("heading",{name:"Oyuncu karşılaştırma",exact:true}).waitFor();
     await page.getByRole("rowheader",{name:"Hızlanma",exact:true}).waitFor();
-    await page.getByRole("rowheader",{name:"Gelişim potansiyeli",exact:true}).waitFor();
+    await page.getByRole("rowheader",{name:"Potansiyel",exact:true}).waitFor();
     await page.getByRole("button",{name:"Maç Merkezi",exact:true}).click();
     await page.locator(".stadium-strip").getByText(/seyirci · Simülasyon/).waitFor();
     await page.getByRole("button",{name:"Veritabanı",exact:true}).click();

@@ -173,7 +173,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
     <option value={7500}>8×</option><option value={3750}>16×</option><option value={350}>Yayın özeti</option><option value={100}>Hızlı özet</option></select></label><p className="ultra-actions">
      <button onClick={()=>{if(full)void document.exitFullscreen();else void screen.current?.requestFullscreen().catch(()=>setError("Tam ekran açılamadı."));}}>{full?"Tam ekrandan çık":"Tam ekran"}</button>
      <button aria-pressed={!muted} onClick={()=>void toggleSound()}>{muted?"Sesi aç":"Sesi kapat"}</button>
-     <label>Ses seviyesi <input type="range" min="0" max="100" value={volume} onChange={e=>{const next=+e.target.value;setVolume(next);localStorage.setItem("dd27-match-volume",String(next));}}/></label>
+     <label>Ses seviyesi <input type="range" min="0" max="100" value={volume} onChange={e=>{const next=+e.target.value;setVolume(next);try{localStorage.setItem("dd27-match-volume",String(next));}catch{}}}/></label>
      <button disabled={final} onClick={()=>{setReplay(undefined);setPaused(p=>!p);}}>{paused?'Devam':'Duraklat'}</button> {!final&&<button disabled={busy} onClick={()=>{if(confirm("Oynanan dakikalar bırakılıp maç başa alınsın mı?")){if(document.fullscreenElement===screen.current)void document.exitFullscreen().catch(()=>{});setLive(null);setParallel({});onActive(false);}}}>Maçı bırak</button>} <button disabled={busy||!final} onClick={save}>Sonucu kaydet</button></p></div></>}<p role="alert">{error}</p>
    {error&&final&&readPendingMatch(recoveryKey)&&<button disabled={busy} onClick={onOpenRecords}>Sonucu sakla ve kariyer kayıtlarına dön</button>}
  </section>

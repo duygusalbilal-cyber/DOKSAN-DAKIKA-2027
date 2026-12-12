@@ -1,0 +1,71 @@
+/* FM Edition: ana sayfa, kadro ve özellik ekranları */
+.game-date{text-align:right;line-height:1.35}
+.game-date b{color:#fff;font-size:14px;text-transform:capitalize}
+.light-stand .game-date b{color:#132430}
+.shell .continue-button{background:var(--club-accent);color:#08131a;font-weight:850;padding:9px 18px;box-shadow:0 4px 14px #0006}
+
+.fm-dashboard{display:grid;gap:14px}
+.fm-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;border-radius:10px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--club-accent) 38%,#0d1820) 0%,color-mix(in srgb,var(--club-shade) 80%,#0b151c) 55%,#0d1820e6 100%);
+  border:1px solid color-mix(in srgb,var(--club-accent) 45%,transparent);box-shadow:0 10px 28px #0007;color:#fff}
+.fm-hero h1{margin:4px 0;font-size:clamp(24px,3.4vw,40px);letter-spacing:-.5px}
+.fm-hero p{margin:0;color:#dfe8ee}
+.fm-hero small{color:#e6eef3;text-transform:capitalize}
+.fm-hero-rank{display:grid;justify-items:end;gap:4px}
+.fm-hero-rank>b{font-size:42px;line-height:1}
+.fm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.shell .fm-card{margin:0;display:flex;flex-direction:column;gap:8px}
+.fm-card h2{margin:0 0 4px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--club-accent)}
+.fm-card>button:last-child{align-self:flex-start;margin-top:auto}
+.shell button.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+.fm-versus{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:800}
+.fm-versus span{color:var(--muted);font-weight:500}
+.fm-facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
+.fm-facts dt{color:var(--muted)}.fm-facts dd{margin:0}
+.fm-actions{display:flex;gap:8px;flex-wrap:wrap}
+.form-chips{display:inline-flex;gap:3px}
+.chip{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;font-size:11px;color:#fff}
+.chip-G{background:#2e9e5b}.chip-B{background:#8a8f96}.chip-M{background:#c8473d}
+.fm-objective{display:grid;gap:2px;margin:0 0 6px}
+.fm-objective b{font-size:16px}
+.good-text{color:#59d98e}.bad-text{color:#ff8a7a}
+.meter{display:grid;gap:4px}
+.meter-head{display:flex;justify-content:space-between;font-size:13px}
+.meter-bar{height:8px;border-radius:5px;background:#ffffff1f;overflow:hidden}
+.meter-bar span{display:block;height:100%;border-radius:inherit}
+.meter-bar.good span{background:#3ccf7e}.meter-bar.mid span{background:#e9b949}.meter-bar.bad span{background:#e2574c}
+.fm-mini{font-size:13px}.shell .fm-mini td,.shell .fm-mini th{padding:4px 6px}
+.fm-inbox{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13px}
+.fm-alerts{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13px}
+.fm-alerts li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{display:inline-grid;place-items:center;min-width:22px;padding:1px 6px;border-radius:5px;font-size:12px;color:#fff;font-style:normal}
+.badge.bad{background:#c8473d}.badge.warn{background:#c98a1b}.badge.mid{background:#5a6f7d}.badge.info{background:#2f6fb2}.badge.good{background:#2e9e5b}
+.fm-fixture{display:grid;grid-template-columns:62px 80px 1fr;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.fm-money{margin-top:0}
+
+/* Kadro tablosu */
+.fm-squad{font-size:13px}
+.fm-squad tr.starter td:nth-child(3){font-weight:700}
+.fm-squad small{color:var(--muted);font-size:10px}
+.status-cell{width:26px}
+.pos{display:inline-block;min-width:30px;text-align:center;padding:2px 5px;border-radius:4px;font-size:11px;font-weight:800;color:#fff}
+.pos-KL{background:#d39b16}.pos-DF{background:#2f6fb2}.pos-OS{background:#2e9e5b}.pos-FV{background:#c8473d}.pos-X{background:#5a6f7d}
+.fit{font-variant-numeric:tabular-nums}.fit.good{color:#59d98e}.fit.mid{color:#e9b949}.fit.bad{color:#ff8a7a}
+
+/* 1–20 özellikler */
+.fm-profile-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fm-attributes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 18px;margin:8px 0 16px}
+.fm-attr-group h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--club-accent)}
+.fm-attr{display:flex;justify-content:space-between;align-items:center;padding:3px 6px;font-size:13px;border-bottom:1px solid var(--line)}
+.fm-attr b,.attribute-table td{font-variant-numeric:tabular-nums}
+.fm-attr b{min-width:26px;text-align:center;border-radius:4px;padding:1px 4px}
+.attr-elite{color:#62f0a0;font-weight:850}.attr-good{color:#c8e86a;font-weight:750}.attr-ok{color:#e8edf0}.attr-low{color:#ff9b8d}
+.light-stand .attr-elite{color:#127a3f}.light-stand .attr-good{color:#5d7a08}.light-stand .attr-ok{color:#1e2f3a}.light-stand .attr-low{color:#b23a2c}
+
+@media(max-width:750px){
+  .fm-hero{padding:14px;flex-direction:column;align-items:flex-start}
+  .fm-hero-rank{justify-items:start;grid-auto-flow:column;align-items:center;gap:10px}
+  .fm-hero-rank>b{font-size:30px}
+  .fm-grid{grid-template-columns:1fr}
+  .game-date{font-size:12px}
+}
