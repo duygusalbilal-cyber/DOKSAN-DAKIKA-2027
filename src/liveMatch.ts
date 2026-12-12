@@ -258,3 +258,15 @@ export function performance(stats:PlayerMatch|undefined,minutes:number){
  return Math.max(1,Math.min(10,6+minutes/180+(stats?.goals??0)*1.25+
    (stats?.assists??0)*.7-(stats?.yellow??0)*.35-(stats?.red?2:0)));
 }
+
+/** Canlı oyuncu puanı: gol/asist/kart üstüne kurtarış, yenilen gol ve skor etkisi. */
+export function liveRating(live:Live,player:Career["players"][number],side:0|1){
+ const minutes=live.minutes[player.id]??0;
+ if(!minutes)return undefined;
+ const base=performance(live.players[player.id],minutes);
+ const saves=live.timeline.filter(e=>e.kind==="save"&&e.player===player.id).length;
+ const conceded=live.score[side===0?1:0], diff=live.score[side]-live.score[side===0?1:0];
+ const exposure=Math.min(1,minutes/90);
+ const defensive=player.position==="KL"?.32:player.position==="DF"?.14:0;
+ return Math.max(3,Math.min(10,base+saves*.3-conceded*defensive*exposure+Math.max(-2,Math.min(2,diff))*.12*exposure));
+}
