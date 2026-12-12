@@ -44,7 +44,7 @@ export interface RealPlayer {
   shirtNumber?: number;
   performance?: PerformanceEvidence;
   /** Kaynakta kadrosu olmayan alt lig kulüpleri için oyunun ürettiği oyuncu puanları. */
-  generated?: {ability:number;potential:number};
+  generated?: {ability:number;potential:number;value?:number};
 }
 
 let source:Database|undefined;

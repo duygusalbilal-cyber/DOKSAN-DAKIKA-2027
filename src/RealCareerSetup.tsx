@@ -45,10 +45,10 @@ export default function RealCareerSetup({
     p=>p.clubId===club
   )??[];
 
-  const tierNames:Record<number,string>=country==="TUR"?{1:"Süper Lig",2:"TFF 1. Lig",3:"TFF 2. Lig",4:"TFF 3. Lig",5:"Profesyonelliğe Geçiş Ligi",6:"Amatör il ligleri (temsili)"}:{};
+  const tierNames:Record<number,string>=country==="TUR"?{1:"Süper Lig",2:"TFF 1. Lig",3:"TFF 2. Lig",4:"TFF 3. Lig",5:"Profesyonelliğe Geçiş Ligi",6:"Süper Amatör il ligleri",7:"1. Amatör il ligleri"}:{};
   const tiers=[...new Set(leagues.map(l=>l.tier))].sort((a,b)=>a-b);
   const selectedTier=leagues.find(l=>l.id===league)?.tier??0;
-  const pyramid=country==="TUR"?leagues.filter(l=>(l.tier<=4&&levels.pro)||(l.tier===5&&(levels.pgl||selectedTier>=5))||(l.tier===6&&levels.amateur)).map(l=>l.id):[];
+  const pyramid=country==="TUR"?leagues.filter(l=>(l.tier<=4&&levels.pro)||(l.tier===5&&(levels.pgl||selectedTier>=5))||(l.tier>=6&&(levels.amateur||selectedTier>=6))).map(l=>l.id):[];
   const pyramidClubs=db?.clubs.filter(c=>pyramid.includes(c.leagueId)||c.leagueId===league).length??0;
   const generatedSquad=players.some(p=>p.generated);
 
@@ -143,11 +143,11 @@ export default function RealCareerSetup({
           Profesyonel ligler · Süper Lig, 1. Lig, 2. Lig (2 grup), 3. Lig (3 grup)</label>
         <label className="pick"><input type="checkbox" checked={levels.pgl||selectedTier>=5} disabled={selectedTier>=5} onChange={e=>setLevels({...levels,pgl:e.target.checked})}/>
           Profesyonelliğe Geçiş Ligi · 12 grup (eski BAL)</label>
-        <label className="pick"><input type="checkbox" checked={levels.amateur||selectedTier===6} disabled={selectedTier===6} onChange={e=>setLevels({...levels,amateur:e.target.checked})}/>
-          Amatör il ligleri · 81 il, temsili kulüpler</label>
+        <label className="pick"><input type="checkbox" checked={levels.amateur||selectedTier>=6} disabled={selectedTier>=6} onChange={e=>setLevels({...levels,amateur:e.target.checked})}/>
+          Amatör il ligleri · 81 il (gerçek kulüpler: Düzce, Bursa, Ankara, Bilecik, Nevşehir; diğer iller temsili)</label>
         <p className="muted">Kariyerde {pyramidClubs} kulüp simüle edilecek.
-          {(levels.amateur||selectedTier===6)?" Amatör ligler kayıt dosyasını büyütür; telefonda haftalar biraz daha yavaş ilerleyebilir.":""}</p>
-        <p className="muted">1. Lig'den itibaren kulüp adları 2026/27 TFF listelerinden gelir; bu liglerin kaynakta kadrosu olmadığı için oyuncular oyun tarafından üretilir. Amatör il liglerindeki kulüpler temsilidir.</p>
+          {(levels.amateur||selectedTier>=6)?" Amatör ligler kayıt dosyasını büyütür; telefonda haftalar biraz daha yavaş ilerleyebilir.":""}</p>
+        <p className="muted">1. Lig kadroları Wikipedia kulüp sayfalarından gelir (Boluspor hariç). 2. Lig, 3. Lig, PGL ve amatör liglerde kulüp adları gerçek 2026/27 listelerinden gelir, oyuncular oyun tarafından üretilir.</p>
       </fieldset>}
 
       <details>

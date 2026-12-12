@@ -1,0 +1,522 @@
+# TFF 1. Lig 2026/27 kadroları — kaynak: İngilizce Wikipedia kulüp sayfaları (Kasım–Aralık 2026 erişimi). Biçim: kulüp|tarih ; numara|mevki|uyruk|ad
+@Bursaspor|2026-08
+1|GK|TUR|Anıl Atağ
+4|DF|TUR|Ertuğrul Ersoy
+5|DF|TUR|Zeki Yavru
+6|MF|COL|Juergen Elitim
+8|MF|TUR|Soner Aydoğdu
+9|FW|TUR|Emir Kaan Gültekin
+10|MF|BRA|Lincoln
+11|FW|TUR|İlhan Depe
+14|FW|NGA|Kelechi Iheanacho
+17|MF|TUR|Zeki Dursun
+18|FW|FRA|Amine Boutrah
+20|FW|TUR|Baran Başyiğit
+24|DF|TUR|Alperen Babacan
+27|DF|AZE|Toral Bayramov
+28|FW|TUR|Salih Kavrazlı
+34|MF|TUR|Eyüp Akcan
+39|GK|TUR|Ahmet Kıvanç
+42|MF|ENG|Lewis Baker
+44|DF|TUR|Emir Kayacık
+52|MF|TUR|Tayfun Aydoğan
+57|DF|TUR|Batuhan Yayıkcı
+66|DF|TUR|Hüseyin Maldar
+77|DF|TUR|Rahmetullah Berişbek
+93|DF|TUR|Barış Gök
+98|GK|TUR|Kerem Matışlı
+99|FW|TUR|Ertuğrul Furat
+@Antalyaspor|2026-08
+1|GK|ESP|Julián Cuesta
+4|DF|TUR|Ensar Buğra Tivsiz
+5|MF|TUR|Ömer Faruk Beyaz
+6|MF|TUR|Soner Dikmen
+7|DF|TUR|Bünyamin Balcı
+8|MF|ISR|Ramzi Safouri
+10|FW|CIV|Yohan Boli
+11|DF|TUR|Güray Vural
+13|GK|TUR|Doğukan Özkan
+14|MF|POR|Pedrinho
+15|DF|CGO|Francis Nzaba
+16|MF|TUR|Ufuk Akyol
+17|DF|TUR|Erdoğan Yeşilyurt
+19|DF|TUR|Samet Karakoç
+20|MF|TUR|Yakub İlçin
+21|GK|TUR|Abdullah Yiğiter
+22|MF|NED|Sander van de Streek
+23|FW|TUR|Ahmet Sağat
+24|FW|SEN|Bachir Gueye
+26|FW|BEL|Nikola Storm
+27|DF|TUR|Mert Yılmaz
+44|MF|ALG|Ismail Chehaima
+70|FW|TUR|Doğukan Sinik
+88|MF|BIH|Dario Šarić
+89|DF|TUR|Veysel Sarı
+92|MF|TUR|Hasan Ürkmez
+97|FW|TUR|Mevlüt Şimşek
+98|DF|TUR|Ege İzmirli
+99|GK|TUR|Kağan Arıcan
+@Bandırmaspor|2026-08
+3|DF|TUR|Hüseyin Biler
+6|MF|BRA|Lucas Lima
+8|MF|ALB|Dean Liço
+9|FW|BEL|Gianni Bruno
+10|MF|TUR|Muhammed Gümüşkaya
+11|FW|NGA|Tosin Kehinde
+14|DF|TUR|Yusuf Kocatürk
+16|GK|TUR|Akın Alkan
+17|MF|TUR|Emirhan Ayhan
+18|MF|TUR|Cem Türkmen
+19|DF|TUR|Arda Midiliç
+20|MF|TUR|Enes Çinemre
+22|DF|TUR|Ali Ülgen
+23|MF|TUR|Kerem Dönertaş
+25|GK|TUR|Bartu Kulbilge
+27|FW|SEN|Dame Seck
+29|FW|SEN|Amidou Badji
+30|MF|TUR|Emirhan Acar
+34|DF|TUR|Enes Aydın
+77|DF|TUR|Hakan Bilgiç
+86|DF|TUR|Burak Bekaroğlu
+90|FW|TUR|Yalın Dilek
+92|MF|COD|Rémi Mulumba
+99|GK|TUR|Furkan Bekleviç
+-|MF|SEN|Joseph Namatane
+-|FW|TUR|Tümer Oruç
+@Batman Petrolspor|2026-08
+3|DF|TUR|Yasir Subaşı
+4|DF|TUR|Metehan Mert
+5|MF|TUR|Emirhan Aydoğan
+8|MF|TUR|Oğuz Gürbulak
+10|MF|BRA|Pedrinho
+11|DF|ALB|Omar Imeri
+13|GK|TUR|Birkan Tetik
+15|MF|BRA|David Kaiki
+17|MF|TUR|Gökhan Karadeniz
+18|FW|TUR|Karan Topdemir
+21|DF|BRA|Dória
+25|GK|TUR|Çağlar Akbaba
+26|MF|TUR|Rahman Buğra Çağıran
+27|DF|TUR|Ömürcan Artan
+28|DF|TUR|Murat Sipahioğlu
+34|MF|SEN|Mamadou Cissokho
+46|DF|TUR|Devran Bozardiç
+53|DF|TUR|Mücahit Albayrak
+72|FW|TUR|Polat Yaldır
+77|MF|POR|Benny
+79|FW|TUR|Gökhan Altıparmak
+84|DF|TUR|Turgut Arda Görmüş
+85|DF|TUR|Ali İmran Işık
+86|GK|TUR|Yusuf Bakır
+@Bodrumspor|2026-08
+1|GK|POR|Diogo Sousa
+4|DF|TUR|Ali Şahin Yılmaz
+5|DF|ALB|Arlind Ajeti
+6|MF|LUX|Tomás Moreira
+8|MF|TUR|Mustafa Erdilman
+9|FW|TUR|Kerem Kayaarası
+10|FW|BRA|Fernando Andrade
+11|FW|TUR|Ege Bilsel
+14|MF|KOS|Florian Loshaj
+17|MF|TUR|Ege Arslan
+19|FW|TUR|Berkay Aslan
+20|MF|TUR|Yusuf Sertkaya
+21|MF|TUR|Ahmet Aslan
+23|DF|TUR|Furkan Apaydın
+25|FW|TUR|Adem Metin Türk
+26|FW|CMR|Vincent Aboubakar
+27|MF|TUR|Kartal Cengizer
+30|MF|KOS|Elvir Gashijan
+32|GK|TUR|Bahri Can Tosun
+34|DF|TUR|Ali Aytemur
+42|MF|TUR|Kenan Fakılı
+48|FW|TUR|Celal Dumanlı
+52|FW|TUR|Devrim Şahin
+68|DF|TUR|İsmail Tarım
+70|MF|TUR|Enes Koç
+75|DF|TUR|Emre Kaplan
+77|DF|TUR|Berşan Yavuzay
+80|MF|HAI|Ruben Providence
+82|MF|TUR|Boran Başkan
+@Esenler Erokspor|2026-08
+2|DF|TUR|Oğulcan Kestane
+4|DF|BRA|Luccas Claro
+5|MF|TUR|Mikail Okyar
+6|MF|TUR|Tugay Kacar
+7|MF|FRA|Nicolas Janvier
+8|MF|GAB|Guélor Kanga
+9|FW|TUR|Kubilay Kanatsızkuş
+10|MF|TUR|Recep Niyaz
+14|DF|TUR|Onur Ulaş
+17|MF|TUR|Burak Çoban
+18|FW|PAR|Braian Samudio
+21|DF|TUR|Bahadır Öztürk
+27|MF|TUR|Ferhat Yazgan
+33|DF|TUR|Enes Alıç
+34|GK|TUR|Ertuğrul Çetin
+39|DF|TUR|Erkan Kaş
+52|FW|TUR|Yusuf Özyurt
+53|MF|TUR|Yusuf Erdoğan
+67|GK|TUR|Doğukan Demir
+77|DF|TUR|Hayrullah Bilazer
+88|FW|KOS|Altin Zeqiri
+@Fatih Karagümrük|2026-08
+1|GK|ITA|Marco Silvestri
+3|DF|TUR|Atınç Nukan
+4|DF|ITA|Davide Biraschi
+5|MF|TUR|Emre Akbaba
+6|DF|GER|Robin Yalçın
+7|MF|TUR|Barış Kalaycı
+8|MF|TUR|Dorukhan Toköz
+9|FW|TUR|Cenk Tosun
+10|FW|ITA|Daniele Verde
+11|FW|TUR|Tiago Çukur
+14|MF|CIV|Marius Trésor Doh
+17|FW|TUR|Tarık Buğra Kalpaklı
+19|MF|CIV|Yaya Onogo
+20|MF|GRE|Manolis Siopis
+21|MF|TUR|Candan Başkale
+22|DF|TUR|Ramazan Civelek
+23|GK|TUR|Batuhan Şen
+24|DF|TUR|Burhan Ersoy
+25|DF|TUR|Muhammed Sarıkaya
+26|FW|CIV|Ahmed Traore
+27|DF|TUR|Muhammed Kadıoğlu
+28|DF|TUR|Anıl Yiğit Çınar
+33|DF|TUR|Çağtay Kurukalıp
+41|MF|WAL|Josh Esen
+72|FW|SRB|Aleksandar Pešić
+98|GK|TUR|Berke Can Evli
+@Iğdır FK|2026-09-02
+1|GK|TUR|Muhammet Taha Tepe
+2|DF|TUR|Baran Moğultay
+3|DF|TUR|Emrecan Terzi
+4|DF|TUR|Arda Öztürk
+5|DF|TUR|Alim Öztürk
+6|DF|TUR|Devran Şenyurt
+7|FW|SEN|Moustapha Camara
+8|MF|TUR|Efe Kaan Şıhlaroğlu
+9|FW|TUR|Arda Çolak
+10|MF|CUW|Leandro Bacuna
+11|MF|TUR|Malik Yılmaz
+17|MF|TUR|Emirhan Altundağ
+18|DF|FRA|Loïc Kouagba
+19|FW|TUR|Özder Özcan
+21|MF|TUR|Doğan Erdoğan
+22|DF|TUR|Alperen Selvi
+23|FW|BIH|Dino Hotić
+24|MF|ITA|Giovanni Crociata
+28|DF|TUR|Soner Gönül
+29|GK|POL|Jakub Szumski
+33|FW|GHA|Felix Afena-Gyan
+35|GK|TUR|Eren Karataş
+39|DF|TUR|Hüseyin Karabey
+44|MF|TUR|Leon Çalıskan
+58|MF|TUR|Gökcan Kaya
+61|DF|TUR|Serkan Asan
+77|DF|TUR|Ahmet Köse
+94|DF|TUR|Fahri Pınar
+95|DF|TUR|Yiğit Ali Buz
+99|FW|BRA|Douglas Tanque
+-|MF|TUR|Ertuğrul Yıldırım
+@İstanbulspor|2026-09-23
+1|GK|TUR|İsa Doğan
+2|DF|ENG|Demeaco Duhaney
+3|DF|TUR|Yusuf Özer
+4|DF|TUR|Duran Şahin
+5|DF|NGA|Michael Ologo
+6|MF|AUT|Isa Dayakli
+7|MF|BRA|Phellipe
+8|MF|TUR|Vefa Temel
+9|FW|TUR|Mustafa Sol
+10|MF|BUL|Ilian Iliev Jr.
+11|MF|TUR|Berk Nizam
+12|MF|TUR|Kubilay Sönmez
+13|DF|TUR|Fatih Tultak
+15|MF|GAM|Elvin Mendy
+16|MF|GHA|Saviour Kagbetor
+17|FW|GAM|Essap Njie
+18|DF|TUR|Deniz Tuncer
+20|DF|TUR|Özcan Şahan
+21|MF|TUR|Abdullah Dıjlan Aydın
+23|MF|TUR|Furkan Çiftçi
+25|DF|TUR|Batuhan Yavuz
+26|GK|TUR|Mücahit Serbest
+27|MF|SEN|Mamadou Fall
+28|GK|TUR|Alp Tutar
+29|MF|GAM|Yorro Savage
+30|FW|GAM|Alieu Cham
+31|FW|TUR|Ertuğrul Sandıkcı
+34|MF|TUR|Aytaç Kara
+37|DF|TUR|Umut İslamoğlu
+42|FW|TUR|Soner Salih Yavuz
+44|MF|TUR|Erdem Seçgin
+52|MF|TUR|Ömer Faruk Duymaz
+54|FW|TUR|Ünal Durmuşhan
+58|DF|TUR|Muhlis Dağaşan
+61|MF|TUR|Enver Sarıalioğlu
+77|FW|MKD|Mario Krstovski
+81|FW|TUR|Ali Akman
+89|DF|TUR|Emrecan Uzunhan
+-|DF|TUR|İzzet Erdal
+-|DF|TUR|Yakuphan Sarıalioğlu
+@Kayserispor|2026-06-23
+2|DF|ENG|Jadel Katongo
+3|DF|TUR|Abdulsamet Burak
+6|DF|TUR|Semih Güler
+7|FW|POR|Miguel Cardoso
+9|FW|RUS|German Onugkha
+10|MF|POR|João Mendes
+11|FW|ENG|Sam Mather
+15|MF|MAR|Youssef Ait Bennasser
+21|MF|TUR|Yiğit Emre Çeltik
+24|MF|TUR|Dorukhan Toköz
+27|GK|TUR|Deniz Dönmezer
+28|DF|TUR|Ramazan Civelek
+30|DF|CUW|Joshua Brenet
+33|MF|TUR|Furkan Soyalp
+38|DF|TUR|Kayra Cihan
+61|MF|TUR|Görkem Sağlam
+77|FW|TUR|Nurettin Korkmaz
+-|FW|TUR|Ethem Balcı
+-|MF|TUR|Baran Ali Gezek
+-|MF|TUR|Necip Özer
+-|FW|TUR|Alperen Öztaş
+-|GK|TUR|Hasan Kaan Yalçı
+@Keçiörengücü|2026-08-19
+1|GK|TUR|Mehmet Erdoğan
+2|DF|TUR|Yunus Bahadır
+3|DF|BRA|Wellington
+4|DF|AUT|Abdullah Çelik
+5|DF|TUR|Oğuzcan Çalışkan
+7|MF|ALB|Odise Roshi
+8|MF|TUR|İshak Karaoğul
+9|FW|TUR|Ali Akman
+10|MF|BRA|Jefferson
+11|FW|SEN|Pape Marega
+12|DF|TUR|Berkan Keskin
+14|MF|TUR|İbrahim Akdağ
+16|MF|TUR|Oğuzhan Ayaydın
+17|MF|TUR|Recep Taşbakır
+18|GK|TUR|Emre Satılmış
+19|MF|TUR|Enes Yılmaz
+21|FW|NGA|Francis Ezeh
+22|MF|TUR|Halil Can Ayan
+33|DF|TUR|Süleyman Luş
+45|FW|POR|Herculano Nabian
+55|FW|SEN|Mame Biram Diouf
+77|FW|CIV|Moryké Fofana
+-|DF|TUR|Duhan Aksu
+-|DF|TUR|Oktay Gürdal
+-|DF|TUR|Yunus Metin
+-|GK|TUR|Efe Kaan Yıldız
+@Manisa FK|2026-09-23
+1|GK|TUR|Vedat Karakuş
+2|DF|TUR|Yunus Köse
+3|DF|TUR|Osman Kaynak
+4|DF|TUR|Fırat İnal
+5|DF|MTQ|Christophe Hérelle
+6|DF|TUR|Atakan Çankaya
+7|DF|TUR|Yusuf Talum
+8|MF|TUR|Kerem Arık
+9|FW|MLI|Cheikne Sylla
+10|MF|NOR|Jonathan Lindseth
+11|MF|GAB|Noha Lemina
+13|GK|TUR|Egemen Yaylı
+17|FW|TUR|Osman Kahraman
+20|MF|MAR|Yassine Benrahou
+21|MF|TUR|Emre Akboğa
+22|MF|TUR|Kadir Yurdakul
+23|MF|FRA|Julien Anziani
+24|MF|TUR|Yunus Emre Dursun
+25|MF|TUR|Ahmet Şen
+27|DF|TUR|Yasin Güreler
+45|DF|TUR|Ada İbik
+60|MF|MLI|Birama Touré
+70|FW|HON|Alenis Vargas
+96|DF|TUR|Bican Tibukoğlu
+99|GK|TUR|Metehan Başar
+@Mardin 1969|2026-07-21
+1|GK|TUR|Erce Kardeşler
+3|DF|TUR|Nafican Yardımcı
+4|DF|TUR|Ömer Karslıoğlu
+7|MF|TUR|Şahverdi Çetin
+8|MF|SRB|Đorđe Denić
+9|FW|NGA|Olarenwaju Kayode
+10|FW|BUL|Zdravko Dimitrov
+11|MF|TUR|Bünyamin Balat
+15|DF|TUR|Uğur Gezer
+19|MF|TUR|Ahmet Ülük
+25|DF|TUR|Mustafa Şengül
+27|DF|TUR|Kerim Alıcı
+29|GK|TUR|Ömer Kahveci
+31|GK|TUR|Emir Kireççi
+33|DF|TUR|Emre Taşdemir
+42|MF|UGA|Baba Alhassan
+45|FW|TUR|Osman Yıldırım
+47|FW|ENG|Mallik Wilks
+64|DF|AUT|Berkay Doğan
+70|MF|TUR|Enes Erol
+77|FW|TUR|Denizhan Taşkan
+@Muğlaspor|2026-11-14
+3|DF|TUR|Ali Barak
+5|DF|TUR|Oğuzhan Matur
+7|FW|MNE|Driton Camaj
+10|MF|MKD|Daniel Avramovski
+11|FW|MLI|Mamady Diarra
+15|DF|TUR|Orhan Nahırcı
+17|GK|TUR|Ekrem Kılıçarslan
+21|MF|ALB|Jurgen Çelhaka
+22|DF|TUR|Bilal Ceylan
+25|MF|TUR|Selim Dilli
+27|FW|MLI|Ibrahim Sissoko
+28|FW|TUR|Ahmet Engin
+30|MF|TUR|Baran Ekiz
+31|GK|TUR|Arel Ekinci
+33|DF|TUR|Batuhan Yılmaz
+35|GK|TUR|Batıhan Gebecelioğlu
+44|DF|VEN|Luis Mago
+48|FW|TUR|Ozan Sol
+53|DF|TUR|Alihan Kazmaz
+99|FW|TUR|Yasin Uzunoğlu
+-|MF|AUT|Oğuzhan Özleşen
+@Pendikspor|2026-11-14
+2|DF|TUR|Taha Emre İnce
+4|DF|TUR|Ahmet Özkaya
+5|DF|TUR|Berkay Sülüngöz
+6|DF|CRO|Vinko Soldo
+7|FW|TUR|Emrah Başsan
+9|FW|JAM|Jonson Clarke-Harris
+14|MF|TUR|Hakan Yeşil
+17|DF|GER|Samuel Abifade
+19|MF|TUR|Baran Demiroğlu
+20|MF|TUR|Yekta Sönmez
+21|MF|TUR|Safa Yıldırım
+22|DF|TUR|Kerem Kalafat
+23|DF|TUR|Erdem Gökçe
+25|DF|CMR|Favour Fomujang
+27|MF|SEN|Ismaila Manga
+28|MF|TUR|Efehan Pekdemir
+30|GK|TUR|Emre Koyuncu
+33|GK|TUR|Hüseyin İşlek
+34|FW|BRA|Thuram
+41|MF|TUR|Mesut Özdemir
+50|MF|CRO|Mirko Sušak
+60|MF|TUR|Bekir Karadeniz
+61|FW|TUR|Onuralp Çakıroğlu
+66|DF|TUR|Furkan Doğan
+77|MF|BEL|Adnan Uğur
+78|GK|TUR|Emir Dadük
+87|FW|TUR|Oğulcan Aşıkcı
+88|FW|BIH|Damir Hrelja
+93|MF|TUR|Burak Gültekin
+97|GK|TUR|Utku Yuvakuran
+99|FW|TUR|Muhammed Kiprit
+@Sarıyer|2026-11-14
+1|GK|TUR|Furkan Onur Akyüz
+3|DF|GHA|Joseph Larweh Attamah
+4|DF|TUR|Erdi Dikmen
+5|DF|TUR|Eşref Korkmazoğlu
+7|FW|TUR|Barış Alıcı
+8|MF|ANG|Marcos Silva
+9|FW|TUR|Batuhan Kör
+10|FW|TUR|Efecan Karaca
+11|FW|TUR|Eren Karadağ
+13|GK|BIH|Ibrahim Šehić
+14|MF|TUR|Tunahan Ergül
+17|MF|TUR|Doğan Can Davas
+19|MF|TUR|Yağız Şen
+21|FW|GER|Berke Sanlitürk
+23|DF|TUR|Üzeyir Ergün
+24|DF|TUR|Işık Kaan Arslan
+27|MF|TUR|Mahmut Celal Yücel
+28|MF|TUR|Hasan Emre Yeşilyurt
+35|DF|TUR|Hasan Berat Kayalı
+41|MF|TUR|Furkan Gedik
+53|MF|GAB|André Biyogo Poko
+61|MF|TUR|Emirhan Özkan
+77|DF|TUR|Cebrail Karayel
+88|DF|TUR|Caner Osmanpaşa
+90|FW|NGA|Emeka Eze
+91|GK|TUR|Ahmet Göcen
+93|FW|SEN|Mamadou Thiam
+99|FW|CIV|Stann Élysée Dalo
+-|MF|TUR|İsmail Korkut
+@Sivasspor|2026-09-02
+1|GK|TUR|Göktuğ Bakırbaş
+2|DF|GAB|Aaron Appindangoyé
+4|DF|AZE|Mert Çelik
+6|MF|TUR|Kamil Fidan
+7|DF|TUR|Murat Paluli
+8|MF|GRE|Charis Charisis
+9|FW|ALB|Rey Manaj
+11|FW|TUR|Burak Kapacak
+16|GK|TUR|Arda Erdursun
+19|MF|TUR|Emre Gökay
+20|MF|GHA|Musah Mohammed
+22|DF|TUR|Okan Erdoğan
+23|MF|TUR|Cihat Çelik
+25|DF|TUR|Süleyman Özdamar
+27|MF|MKD|Valon Ethemi
+43|MF|TUR|Eymen Yurdcu
+53|MF|TUR|Yiğit Baynazoğlu
+58|DF|TUR|Uğur Çiftçi
+66|MF|TUR|Oğuzhan Aksoy
+77|DF|TUR|Yusuf Kefkir
+89|FW|BRA|Amilton
+92|MF|TUR|Savaş Ala
+99|FW|TUR|Yılmaz Cin
+@Ümraniyespor|2026-02-01
+1|GK|TUR|Übeyd Adıyaman
+4|DF|TUR|Mustafa Eser
+5|MF|TUR|Kubilay Aktaş
+8|MF|TUR|Serkan Göksu
+10|MF|ALB|Jurgen Bardhi
+11|FW|AZE|Barış Ekincier
+12|DF|NGA|Adeola Kosoko
+14|MF|TUR|Yusuf Kocatürk
+17|MF|GER|Engjëll Hoti
+20|MF|TUR|Atalay Babacan
+27|FW|BEN|Cebio Soukou
+30|MF|TUR|Yusuf Deniz Şaş
+34|GK|TUR|Efe Anaç
+35|GK|TUR|Cihan Topaloğlu
+44|DF|CRO|Tomislav Glumac
+53|DF|TUR|Burak Öksüz
+59|DF|TUR|Yunus Emre Yılmaz
+70|DF|TUR|Oğuz Yıldırım
+77|FW|POR|Benny
+88|MF|BIH|Andrej Đokanović
+92|FW|TUR|Talha Bartu Özdemir
+97|DF|TUR|Yusuf Saitoğlu
+99|GK|TUR|Onur Yıldırım
+@Vanspor|2026-11-15
+1|GK|TUR|Alperen Uysal
+3|DF|TUR|Şahan Aslan
+5|DF|TUR|Sinan Osmanoğlu
+6|MF|TUR|Anıl Yıldırım
+7|FW|NED|Ilias Alhaft
+8|MF|TTO|Molik Khan
+9|FW|UAE|Álvaro de Oliveira
+10|MF|AZE|Ozan Kökçü
+11|FW|TUR|Mehmet Manış
+13|DF|GUI|Naby Oularé
+19|MF|TUR|Hikmet Çiftçi
+22|GK|TUR|Abdulsamed Damlu
+26|DF|TUR|Emre Aytun
+27|MF|ALB|Jurgen Bardhi
+30|FW|CUW|Richairo Živković
+33|GK|TUR|Çınar Tuna Benzer
+35|DF|TUR|Batuhan İşçiler
+39|GK|TUR|Muhammet Elyesa Çakmak
+41|MF|TUR|Mehmet Özcan
+46|FW|TUR|Mehmet Can Davarcıoğlu
+53|DF|TUR|Güvenç Usta
+57|MF|TUR|Abdulsamet Kayman
+58|MF|TUR|Özkan Yiğiter
+61|DF|TUR|Faruk Can Genç
+65|DF|TUR|Medeni Bingöl
+77|DF|TUR|Celal Hanalp
+80|MF|TUR|Soran Tümen
+91|FW|TUR|Boran Yağızer
+97|DF|TUR|Engin Taş
