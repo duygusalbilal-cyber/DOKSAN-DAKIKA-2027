@@ -2,6 +2,7 @@ import {evaluatePlayer,marketValue,rating,weeklyWage} from "./playerRatings";
 import {sourceDatabase,validateDatabase} from "./database";
 import type {Database,RealPlayer} from "./database";
 import {schedule,leagueFixtures} from "./engine";
+import {officialColors} from "./clubColors";
 import type {Career,Club,Player,Match} from "./engine";
 
 export interface RealCareer extends Career {
@@ -64,7 +65,7 @@ export function createRealCareer(
     stadium:c.stadium, president:c.president, stadiumCapacity:c.stadiumCapacity,
     strength:65,
     budget:5000000,
-    color:clubColor(c.name)
+    ...kitColors(c.name,c.colors)
   }));
 
   const sourcePlayers=d.players.filter(p=>ids.has(p.clubId));
@@ -115,6 +116,15 @@ export function createRealCareer(
 }
 
 const kitPalette=["#c8102e","#1b4fa0","#f2c500","#00843d","#6a1b9a","#ff6f00","#0097a7","#8d1b3d","#2e7d32","#1565c0","#d84315","#ad1457","#455a64","#f9a825","#004d40","#283593","#e53935","#5d4037"];
+/** Kulüp renkleri: resmi Türk kulüp renkleri, sonra veritabanı renkleri, en son ada göre sabit bir renk. */
+export function kitColors(name:string,colors?:string[]):{color:string;color2?:string}{
+  const known=officialColors(name);
+  if(known)return {color:known[0],color2:known[1]};
+  const valid=(colors??[]).filter(x=>/^#[0-9a-f]{6}$/i.test(x)).map(x=>x.toLowerCase());
+  if(valid.length)return {color:valid[0],color2:valid[1]&&valid[1]!==valid[0]?valid[1]:valid[0]==="#ffffff"?"#1d1d1b":"#ffffff"};
+  return {color:clubColor(name)};
+}
+
 export function clubColor(name:string){
   let hash=0;
   for(const char of name)hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;

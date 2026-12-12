@@ -230,7 +230,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const kits=useMemo(()=>{
    if(!match)return [];
    const home=c.clubs.find(x=>x.id===match.home),away=c.clubs.find(x=>x.id===match.away);
-   const h=clubTheme(home?.name??"",home?.color??"#70bbef"),a=clubTheme(away?.name??"",away?.color??"#ffd765");
+   const h=clubTheme(home?.name??"",home?.color??"#70bbef",home?.color2),a=clubTheme(away?.name??"",away?.color??"#ffd765",away?.color2);
    const clash=colorGap(h["--club-accent"],a["--club-accent"])<150||colorGap(h["--club-shade"],a["--club-accent"])<90;
    return [{primary:h["--club-accent"],secondary:h["--club-shade"]},
      clash?{primary:"#f4f6fb",secondary:a["--club-accent"]}:{primary:a["--club-accent"],secondary:a["--club-shade"]}];
@@ -281,7 +281,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    if(!match)return null;
    const id=side===0?match.home:match.away;
    return <span className="broadcast-team">
-     <span className="match-crest" title="Temsili arma" aria-label="Temsili arma" style={clubTheme(name(id),c.clubs.find(x=>x.id===id)?.color??"#65bcff")}/>
+     <span className="match-crest" title="Temsili arma" aria-label="Temsili arma" style={clubTheme(name(id),c.clubs.find(x=>x.id===id)?.color??"#65bcff",c.clubs.find(x=>x.id===id)?.color2)}/>
      <small>{side===0?"EV SAHİBİ":"DEPLASMAN"}</small>{name(id)}{reds(side)>0&&<i className="red-count" title="Kırmızı kart">{"▮".repeat(reds(side))}</i>}
      <span className="scorers">{scorers(side).join(" · ")}</span>
    </span>;

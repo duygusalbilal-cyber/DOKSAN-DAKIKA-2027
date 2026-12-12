@@ -1,30 +1,15 @@
 import type {CSSProperties} from "react";
+import {officialColors} from "./clubColors";
 
-const official:Record<string,readonly [string,string]> = {
-  galatasaray:["#ffc72c","#a71930"],
-  fenerbahce:["#ffe145","#11235b"],
-  besiktas:["#f4f5f7","#161922"],
-  trabzonspor:["#8b1e3f","#4fa3db"],
-  basaksehir:["#f26522","#13284b"],
-  goztepe:["#ffd200","#c8102e"],
-  samsunspor:["#e30613","#ffffff"],
-  kasimpasa:["#1b3c8c","#ffffff"],
-  konyaspor:["#00843d","#ffffff"],
-  antalyaspor:["#e30613","#ffffff"],
-  alanyaspor:["#ff7f00","#00843d"],
-  kayserispor:["#ffd200","#c8102e"],
-  rizespor:["#00843d","#1b4fa0"],
-  gaziantep:["#c8102e","#1d1d1b"],
-  eyupspor:["#7b2d8e","#ffd200"],
-  karagumruk:["#c8102e","#1d1d1b"],
-  genclerbirligi:["#c8102e","#1d1d1b"],
-  kocaelispor:["#00843d","#1d1d1b"]
-};
-
-export function clubTheme(name:string,color:string):CSSProperties & {"--club-accent":string;"--club-shade":string} {
-  const key=name.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
-  const team=Object.keys(official).find(team=>key.includes(team));
-  const [accent,shade]=team?official[team]:[/^#[0-9a-f]{6}$/i.test(color)?color:"#6ce7ae","#132c2a"];
+/**
+ * Kulüp teması: önce kullanıcının seçtiği renkler (color2 varsa), sonra resmi Türk kulüp renkleri,
+ * sonra veritabanındaki kulüp rengi.
+ */
+export function clubTheme(name:string,color:string,color2?:string):CSSProperties & {"--club-accent":string;"--club-shade":string} {
+  const valid=(value?:string)=>!!value&&/^#[0-9a-f]{6}$/i.test(value);
+  if(valid(color)&&valid(color2))return {"--club-accent":color,"--club-shade":color2!};
+  const known=officialColors(name);
+  const [accent,shade]=known??[valid(color)?color:"#6ce7ae","#132c2a"];
   return {"--club-accent":accent,"--club-shade":shade};
 }
 

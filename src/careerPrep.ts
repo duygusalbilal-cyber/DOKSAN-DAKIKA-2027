@@ -1,5 +1,6 @@
 import type {Career} from "./engine";
 import {ensureContracts} from "./management";
+import {officialColors} from "./clubColors";
 
 /**
  * Hafif kariyer hazırlığı. 12 MB'lık futbol veri paketini yalnızca
@@ -17,5 +18,18 @@ export async function prepareCareer(career:Career):Promise<Career>{
     const {migrateCareerRatings}=await import("./realCareer");
     next=migrateCareerRatings(next);
   }
-  return ensureContracts(next);
+  return ensureContracts(withOfficialColors(next));
+}
+
+/** Eski kayıtlardaki kulüplere resmi renkleri uygular; kullanıcının seçtiği renklere dokunmaz. */
+export function withOfficialColors(career:Career):Career{
+  let changed=false;
+  const clubs=career.clubs.map(club=>{
+    if(club.color2)return club;
+    const known=officialColors(club.name);
+    if(!known)return club;
+    changed=true;
+    return {...club,color:known[0],color2:known[1]};
+  });
+  return changed?{...career,clubs}:career;
 }

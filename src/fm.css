@@ -202,3 +202,8 @@ tr.zone-down td:first-child{box-shadow:inset 4px 0 0 #c8473d}
 .zone-legend .zone-up{border-color:#2e9e5b}.zone-legend .zone-playoff{border-color:#2f6fb2}.zone-legend .zone-down{border-color:#c8473d}
 .pyramid-picker{border:1px solid var(--line,#ffffff2b);border-radius:8px;padding:8px 12px;margin:10px 0}
 .pyramid-picker legend{font-weight:800;padding:0 6px}
+.club-colors{margin:12px 0;padding:10px 12px;border:1px solid var(--line,#ffffff2b);border-radius:8px}
+.club-colors h2{margin:0 0 4px;font-size:1rem}
+.club-color-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.club-color-row label{display:grid;gap:4px;font-size:.8rem}
+.club-color-row input[type=color]{width:64px;height:38px;padding:2px;border-radius:6px;cursor:pointer}

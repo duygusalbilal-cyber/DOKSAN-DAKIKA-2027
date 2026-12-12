@@ -34,6 +34,8 @@ export interface Club {
   strength: number;
   budget: number;
   color: string;
+  /** İkincil renk; tanımlıysa tema bu iki renkten oluşur. */
+  color2?: string;
   leagueId?: string;
   city?: string;
   source?: string;
