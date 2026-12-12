@@ -71,3 +71,67 @@
   .fm-grid{grid-template-columns:1fr}
   .game-date{font-size:12px}
 }
+
+/* Canlı maç merkezi · FM Edition */
+.broadcast-clock{display:flex;align-items:center;justify-content:center;gap:8px}
+.half-badge{font-style:normal;font-size:.68rem;font-weight:850;letter-spacing:.08em;padding:2px 7px;border-radius:4px;background:var(--club-accent);color:#08131a}
+.broadcast-team .scorers{display:block;font-size:.68rem;font-weight:500;color:#d6e3ea;opacity:.9;line-height:1.25;margin-top:2px;min-height:.8em}
+.red-count{font-style:normal;color:#ff4b3e;margin-left:5px;letter-spacing:-2px}
+.strip-form{margin-left:auto;color:var(--club-accent)}
+.feed-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.feed-head h2{margin:0}
+.ultra-columns .feed-list{list-style:none;padding:0}
+.ultra-columns .feed-list li{display:flex;gap:6px;align-items:flex-start;padding:4px 3px}
+.feed-icon{flex:none;width:16px;text-align:center}
+.feed-goal{background:linear-gradient(90deg,color-mix(in srgb,var(--club-accent) 35%,transparent),transparent);font-weight:800;border-radius:4px}
+.feed-red{background:#c8473d33;font-weight:700}
+.feed-card{color:#ffe28a}
+.feed-sub{color:#9fd4ff}
+.feed-injury{color:#ff9b8d}
+.feed-key{color:#c6f5d9}
+.feed-play{opacity:.72}
+.ultra-field{position:relative}
+.pitch-player.carrier>path{filter:drop-shadow(0 0 4px #fff8)}
+.carrier-ring{fill:none;stroke:#fff;stroke-width:1.4;stroke-dasharray:3 3;opacity:.75}
+.pitch-ball-glow,.pass-line{pointer-events:none}
+.pitch-ball-glow{transition:transform var(--frame-ms,250ms) ease-out}
+.talk-overlay{position:absolute;inset:8% 10%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:16px;border-radius:10px;
+  background:#08131ce8;border:1px solid var(--club-accent);box-shadow:0 12px 40px #000a;text-align:center;overflow:auto}
+.talk-overlay h2{margin:0;color:var(--club-accent)}
+.talk-overlay p{margin:0}
+.talk-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.stadium-shell .talk-options button,.stadium-shell .shout-grid button{display:grid;gap:2px;text-align:left;background:#ffffff14;color:#fff;border:1px solid #ffffff2b;padding:7px 9px}
+.talk-options small,.shout-grid small{font-weight:500;color:#c7d6de;font-size:.7rem}
+.stadium-shell .shout-grid button[aria-pressed=true]{background:color-mix(in srgb,var(--club-accent) 30%,#0c1624);border-color:var(--club-accent)}
+.shouts{display:grid;gap:6px;font-size:.78rem}
+.shouts label{display:grid;gap:2px}
+.shouts select,.shouts input{padding:4px 6px;margin:0;font-size:.76rem}
+.shout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.stat-bars{display:grid;gap:7px;margin-top:7px}
+.stat-bar-head{display:flex;justify-content:space-between;font-size:.74rem;gap:6px}
+.stat-bar-head span{color:#c2cdd4;text-align:center}
+.stat-bar-track{display:flex;height:6px;border-radius:4px;overflow:hidden;background:#ffffff18;gap:2px}
+.stat-bar-track span{display:block;height:100%;transition:width .4s}
+.motm{font-size:.76rem;margin:8px 0 0}
+.live-players{display:grid;gap:8px;font-size:.74rem}
+.live-players h3{margin:4px 0;font-size:.78rem;color:var(--club-accent)}
+.stadium-shell .live-players td{padding:2px 4px;border-bottom:1px solid #ffffff14}
+.live-players .pos{min-width:24px;font-size:.6rem;padding:1px 3px}
+.live-players tr.subbed{opacity:.5}
+.rate-great{color:#5cf09c;font-weight:850}.rate-good{color:#c8e86a;font-weight:750}.rate-ok{color:#e8edf0}.rate-bad{color:#ff9b8d}
+.momentum svg{width:100%;height:110px;color:#c2cdd4;background:#ffffff0a;border-radius:6px;margin-top:6px}
+.momentum p{font-size:.7rem}
+.own-row{color:var(--club-accent);font-weight:800}
+.stadium-shell .ultra-controls button.primary-action{background:var(--club-accent);color:#08131a;font-weight:850;box-shadow:0 0 0 2px #fff3}
+.final-summary{margin:4px 0 0;font-size:.82rem;font-weight:700;color:var(--club-accent)}
+@media(max-width:600px){
+  .talk-overlay{inset:3%;padding:10px}
+  .talk-options{grid-template-columns:1fr}
+  .broadcast-team .scorers{font-size:.58rem}
+  .strip-form{margin-left:0}
+}
+@media(max-width:600px){
+  .ultra-live .ultra-columns{grid-template-columns:1fr}
+  .ultra-live .ultra-columns aside{max-height:300px}
+  .ultra-live .ultra-data{order:2}
+}
