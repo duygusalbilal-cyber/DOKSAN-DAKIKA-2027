@@ -193,3 +193,12 @@
   .sub-column{overflow:visible}
   .sub-actions{position:sticky;bottom:0;background:#08131cf5;padding:8px 0}
 }
+
+/* Lig tablosu bölgeleri */
+tr.zone-up td:first-child{box-shadow:inset 4px 0 0 #2e9e5b}
+tr.zone-playoff td:first-child{box-shadow:inset 4px 0 0 #2f6fb2}
+tr.zone-down td:first-child{box-shadow:inset 4px 0 0 #c8473d}
+.zone-legend span{display:inline-block;padding-left:10px;margin-right:12px;border-left:4px solid}
+.zone-legend .zone-up{border-color:#2e9e5b}.zone-legend .zone-playoff{border-color:#2f6fb2}.zone-legend .zone-down{border-color:#c8473d}
+.pyramid-picker{border:1px solid var(--line,#ffffff2b);border-radius:8px;padding:8px 12px;margin:10px 0}
+.pyramid-picker legend{font-weight:800;padding:0 6px}

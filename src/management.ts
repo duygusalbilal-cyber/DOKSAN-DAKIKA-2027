@@ -125,11 +125,18 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
  }else if(c.fixtures[c.week].some(x=>x.home===c.clubId||x.away===c.clubId))matchLineup(c);
  const m=management(c), squad=c.players.filter(p=>p.clubId===c.clubId);
  const matchCareer={...c,management:m};
+ // Kendi ligimiz ve kupalar ayrıntılı (dakika dakika), diğer lig ve gruplar FM gibi hızlı motorla oynanır.
+ const ownLeague=c.clubs.find(club=>club.id===c.clubId)?.leagueId;
+ const quick=quickSimulator(c);
  const next:ManagedCareer={...c,week:c.week+1,fixtures:c.fixtures.map((round,index)=>index!==c.week?round:round.map(match=>{
    const own=match.home===c.clubId||match.away===c.clubId;
    const completed=simultaneous?.[match.home];
    if(!own&&completed)return finalScore(match,completed.score,completed.report,rng);
    if(own&&liveScore)return finalScore(match,liveScore,report,rng);
+   if(!own&&c.leagues&&match.competition&&!match.competition.startsWith("cup:")&&match.competition!==ownLeague){
+     const result=quick(match,rng);
+     return finalScore(match,result.score,result.report,rng);
+   }
    let live=startLive();
    while(!matchOver(live))live=tick(live,matchCareer,match,own?m.tempo:50,own?m.press:50,rng);
    if(own){minutes=live.minutes;report=summary(live);}
@@ -525,4 +532,55 @@ export function reviewSeason(c:ManagedCareer):ManagedCareer{
  return configure(c,{board,reviews:[...(m.reviews??[]),review].slice(-30),news,
    unemployed:sacked&&!!jobOffers?.length?true:m.unemployed,jobOffers,
    reputation:Math.max(0,Math.min(100,(m.reputation??30)+Math.sign(delta)*4))});
+}
+
+/** Uzak ligler için hızlı maç motoru: kadro gücüne dayalı skor ve hafif maç raporu (golcüler, dakikalar). */
+export function quickSimulator(c:Career){
+ const byClub=new Map<number,Career["players"]>();
+ for(const p of c.players){
+   if(p.retired||p.clubId<0)continue;
+   const list=byClub.get(p.clubId);
+   if(list)list.push(p);else byClub.set(p.clubId,[p]);
+ }
+ const elevens=new Map<number,Career["players"]>();
+ const eleven=(clubId:number)=>{
+   let team=elevens.get(clubId);
+   if(!team){
+     const squad=(byClub.get(clubId)??[]).slice().sort((a,b)=>b.ability-a.ability);
+     const keeper=squad.find(p=>p.position==="KL");
+     team=[...(keeper?[keeper]:[]),...squad.filter(p=>p!==keeper).slice(0,10)];
+     elevens.set(clubId,team);
+   }
+   return team;
+ };
+ const power=(team:Career["players"])=>team.reduce((sum,p)=>sum+p.ability,0)/Math.max(1,team.length);
+ const poisson=(mean:number,rng:()=>number)=>{let k=0,p=1;const limit=Math.exp(-mean);do{k++;p*=rng();}while(p>limit);return k-1;};
+ return (match:Match,rng:()=>number):{score:[number,number];report:MatchSummary}=>{
+   const teams=[eleven(match.home),eleven(match.away)];
+   const diff=(power(teams[0])-power(teams[1]))/22;
+   const score:[number,number]=[poisson(Math.max(.2,1.42+diff),rng),poisson(Math.max(.2,1.08-diff),rng)];
+   const minutes:Record<number,number>={};
+   const players:MatchSummary["players"]={};
+   const timeline:MatchSummary["timeline"]=[];
+   teams.forEach((team,side)=>{
+     for(const p of team)minutes[p.id]=90;
+     const shooters=team.filter(p=>p.position!=="KL");
+     for(let goal=0;goal<score[side];goal++){
+       const weights=shooters.map(p=>(p.position==="FV"?5:p.position==="OS"?2.4:.8)*(p.ability/60));
+       let roll=rng()*weights.reduce((a,b)=>a+b,0),pick=shooters[0];
+       for(let i=0;i<shooters.length;i++){roll-=weights[i];if(roll<=0){pick=shooters[i];break;}}
+       if(!pick)continue;
+       const assist=shooters[Math.floor(rng()*shooters.length)];
+       const stat=players[pick.id]??={goals:0,assists:0,yellow:0,red:false,injured:false};
+       stat.goals++;
+       if(assist&&assist!==pick&&rng()<.7){(players[assist.id]??={goals:0,assists:0,yellow:0,red:false,injured:false}).assists++;}
+       timeline.push({minute:1+Math.floor(rng()*90),side:side as 0|1,player:pick.id,kind:"goal"});
+     }
+   });
+   timeline.sort((a,b)=>a.minute-b.minute);
+   const shots:[number,number]=[score[0]*3+2+Math.floor(rng()*6),score[1]*3+2+Math.floor(rng()*6)];
+   return {score,report:{players,minutes,timeline,fouls:[8+Math.floor(rng()*8),8+Math.floor(rng()*8)],
+     xg:[+(score[0]*.8+rng()*.9).toFixed(2),+(score[1]*.8+rng()*.9).toFixed(2)],passes:[300,300],shots,
+     target:[score[0]+Math.floor(rng()*4),score[1]+Math.floor(rng()*4)],possession:[50,50]}};
+ };
 }

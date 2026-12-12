@@ -47,7 +47,7 @@ export function evidenceLevel(e:PerformanceEvidence={}){
 export function evaluatePlayer(age:number,position:string,tier:number,e:PerformanceEvidence={}){
   const years=age||25;
   const market=e.marketEstimate;
-  const league=[0,64,56,49,43,37][Math.min(5,Math.max(1,tier))];
+  const league=[0,64,56,49,43,37,32][Math.min(6,Math.max(1,tier))];
   const ageCurve=years<23?(years-23)*.8:years>30?(years-30)*(position==="KL"?.6:1.05):0;
   const experience=Math.min(7,Math.log1p(Math.max(e.careerApps??0,e.priorLineupApps??0))*1.15);
   const caps=Math.min(7,Math.log1p(e.seniorCaps??0)*1.55);

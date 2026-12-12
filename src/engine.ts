@@ -75,6 +75,14 @@ export interface CareerLeague {
   countryId:string;
   tier:number;
   tieBreak?:"overall"|"headToHead";
+  /** Grup başına doğrudan yükselen takım sayısı. */
+  promote?:number;
+  /** Grup başına play-off'a kalan takım sayısı (ör. 2.–5. sıralar için 4). */
+  playoff?:number;
+  /** Grup başına küme düşen takım sayısı. Tanımlıysa piramit kuralları kullanılır. */
+  relegate?:number;
+  /** Amatör il ligleri gibi bölgesel liglerde il adı. */
+  region?:string;
 }
 
 export interface Tournament {
@@ -295,11 +303,75 @@ export function seasonLeaders(fixtures:Match[][]){
   return [...totals.values()].sort((a,b)=>b.goals-a.goals||b.assists-a.assists);
 }
 
+/**
+ * Çok gruplu lig piramidi (ör. Türkiye: Süper Lig → 1. Lig → 2. Lig grupları → 3. Lig grupları → PGL → il amatör ligleri).
+ * Her kademe arasında düşen takım sayısı kadar takım yükselir; böylece grup büyüklükleri korunur.
+ * Yükselenler: önce grup birincileri, sonra play-off bölgesindeki takımlar sıra ve maç başı puana göre.
+ * Takımlar boşalan yerlere, aynı şehir/il kulüplerinin bulunduğu gruplara öncelik verilerek yerleştirilir.
+ */
+export function pyramidMoves(c:Career){
+ const moves=new Map<number,string>();
+ const leagues=c.leagues??[];
+ const countries=new Set(leagues.filter(l=>l.relegate!==undefined).map(l=>l.countryId));
+ const clubById=new Map(c.clubs.map(club=>[club.id,club]));
+ const regionOf=(clubId:number)=>{
+   const club=clubById.get(clubId);
+   const league=leagues.find(l=>l.id===club?.leagueId);
+   return (league?.region??club?.city??"").toLocaleLowerCase("tr");
+ };
+ for(const country of countries){
+   const tiers=[...new Set(leagues.filter(l=>l.countryId===country).map(l=>l.tier))].sort((a,b)=>a-b);
+   const size=new Map(leagues.map(l=>[l.id,c.clubs.filter(club=>club.leagueId===l.id).length]));
+   for(let i=0;i<tiers.length-1;i++){
+     const upper=leagues.filter(l=>l.countryId===country&&l.tier===tiers[i]&&l.relegate!==undefined);
+     const lower=leagues.filter(l=>l.countryId===country&&l.tier===tiers[i+1]);
+     if(!upper.length||!lower.length||tiers[i+1]!==tiers[i]+1)continue;
+     const down:number[]=[];
+     for(const league of upper){
+       const table=standings(c,league.id);
+       if(table.length<4)continue;
+       down.push(...table.slice(-Math.min(league.relegate??0,table.length-2)).map(row=>row.id));
+     }
+     const candidates=lower.flatMap(league=>standings(c,league.id).map((row,index)=>({
+       id:row.id,league,position:index+1,ppg:row.p?row.pts/row.p:0,
+       zone:index<(league.promote??1)?0:index<(league.promote??1)+(league.playoff??0)?1:2
+     }))).filter(row=>row.zone<2||!lower.some(l=>l.promote!==undefined||l.playoff!==undefined));
+     candidates.sort((a,b)=>a.zone-b.zone||a.position-b.position||b.ppg-a.ppg||a.id-b.id);
+     const up=candidates.slice(0,down.length).map(row=>row.id);
+     const relegated=down.slice(0,up.length);
+     const place=(ids:number[],groups:CareerLeague[],leaving:number[])=>{
+       const vacancy=new Map(groups.map(g=>[g.id,0]));
+       for(const id of leaving){
+         const from=clubById.get(id)?.leagueId;
+         if(from&&vacancy.has(from))vacancy.set(from,(vacancy.get(from)??0)+1);
+       }
+       for(const id of ids){
+         const region=regionOf(id);
+         const scored=groups.map(g=>{
+           const regional=g.region!==undefined?Number(g.region.toLocaleLowerCase("tr")===region)*100:
+             Math.min(4,c.clubs.filter(club=>club.leagueId===g.id&&regionOf(club.id)===region).length);
+           return {g,score:regional+(vacancy.get(g.id)??0)*10};
+         }).sort((a,b)=>b.score-a.score);
+         const target=scored[0]?.g;
+         if(!target)continue;
+         moves.set(id,target.id);
+         vacancy.set(target.id,(vacancy.get(target.id)??0)-1);
+       }
+     };
+     // Yükselenler düşenlerin, düşenler yükselenlerin boşalttığı yerleri doldurur.
+     place(up,upper,relegated);
+     place(relegated,lower,up);
+   }
+ }
+ return moves;
+}
+
 function promotionPairs(c:Career){
  const pairs:{upper:CareerLeague;lower:CareerLeague}[]=[];
  for(const upper of c.leagues??[]){
    const upperGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier)??[];
    const lowerGroups=c.leagues?.filter(league=>league.countryId===upper.countryId&&league.tier===upper.tier+1)??[];
+   if(upper.relegate!==undefined)continue;
    if(upperGroups.length===1&&lowerGroups.length===1)pairs.push({upper,lower:lowerGroups[0]});
  }
  return pairs;
@@ -309,7 +381,7 @@ function createTournaments(c:Career):Tournament[]{
  const countries=new Set(c.leagues?.map(league=>league.countryId)??["fictional"]);
  const tournaments:Tournament[]=[];
  for(const country of countries){
-   const teams=c.leagues?c.clubs.filter(club=>c.leagues?.some(l=>l.id===club.leagueId&&l.countryId===country)):c.clubs;
+   const teams=c.leagues?c.clubs.filter(club=>c.leagues?.some(l=>l.id===club.leagueId&&l.countryId===country&&l.tier<=4)):c.clubs;
    if(teams.length>=4)tournaments.push({id:"cup:national:"+country,name:country==="fictional"?"Ulusal Kupa":country+" Ulusal Kupası",teams:teams.map(x=>x.id),byes:[]});
  }
  const nations=[...countries].flatMap(country=>{
@@ -390,6 +462,7 @@ export function nextSeason(c:Career):Career {
       placement.set(rule.challenged,rule.lower);
     }
   }
+  for(const [clubId,leagueId] of pyramidMoves(c))if(!placement.has(clubId))placement.set(clubId,leagueId);
   const leaders=seasonLeaders(c.fixtures);
  const award=(title:string,eligible:SeasonPlayerStats|undefined)=>eligible?[{title,playerId:eligible.playerId}]:[];
  const awards=[...award("Gol kralı",leaders.find(row=>row.goals>0)),

@@ -25,6 +25,25 @@ Football Manager tarzı yönetim katmanı:
 
 Gerçek futbol veritabanı (12 MB) artık yalnızca gerçek kariyer, veritabanı editörü veya eski kayıt göçü gerektiğinde yüklenir; ilk açılış paketi ~340 KB'tır. Taktik ve antrenman değişiklikleri anında ekrana yansır ve otomatik kaydedilir.
 
+## Türkiye lig piramidi (0.7.0)
+
+Gerçek kariyerde Türkiye seçildiğinde bütün kademeler oynanabilir ve yükselme/düşme ile birbirine bağlıdır:
+
+| Kademe | Lig | Grup | Kulüp |
+|---|---|---|---|
+| 1 | Süper Lig | 1 | 18 (gerçek kadrolar) |
+| 2 | TFF 1. Lig | 1 | 20 |
+| 3 | TFF 2. Lig | Beyaz, Kırmızı | 36 |
+| 4 | TFF 3. Lig | 3 grup | 54 |
+| 5 | Profesyonelliğe Geçiş Ligi (eski BAL) | 12 grup | 150 |
+| 6 | Süper Amatör Lig | 81 il | 648 (temsili) |
+
+- 1.–5. kademe kulüp adları ve grupları 2026/27 TFF listelerinden alınmıştır. Bu liglerin kaynakta oyuncu kadrosu bulunmadığı için oyuncular oyun tarafından üretilir (kurgusal isimler, kademeye uygun yetenek).
+- Amatör il ligleri temsili kulüplerden oluşur ve isteğe bağlıdır (kayıt dosyasını büyütür).
+- Sezon sonunda düşen takım sayısı kadar takım yükselir: önce grup birincileri, sonra play-off bölgesi. Takımlar boşalan yerlere, aynı il kulüplerinin olduğu gruplara öncelik verilerek yerleşir.
+- Kendi ligin ve kupalar ayrıntılı maç motoruyla, diğer ligler hızlı motorla oynanır (FM'deki gibi).
+- Lig Tablosu ekranından bütün lig ve gruplar yükselme/play-off/düşme renkleriyle izlenebilir.
+
 ## Futbol verileri
 
 Paket yalnızca repodaki Parquet dosyalarından üretilir. Dönüştürme sırasında SHA-256 özetleri, satır sayıları, kadro yeterliliği ve kaleci bulunması kontrol edilir. Paket kapsamı ile uyarılar web çıktısındaki `football-coverage.json` dosyasında bulunur. Kaynak ve lisans bilgileri `football-data/SCHEMA.md` ve `public/football-attribution.txt` dosyalarında tutulur.
