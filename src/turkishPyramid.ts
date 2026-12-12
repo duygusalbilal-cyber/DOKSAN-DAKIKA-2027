@@ -34,7 +34,7 @@ const secondRed:Row[]=[
  ["52 Orduspor","Ordu"],["Sakaryaspor","Sakarya"],["Ankara Demirspor","Ankara"],["12 Bingölspor","Bingöl"],["Serikspor","Antalya"],
  ["Beyoğlu Yeni Çarşı","İstanbul"],["Kütahyaspor","Kütahya"],["Kırklarelispor","Kırklareli"],["Erzincanspor","Erzincan"],
  ["Kahramanmaraş İstiklalspor","Kahramanmaraş"],["Karacabey Belediyespor","Bursa"],["İnegölspor","Bursa"],["Adana 01","Adana"],
- ["1461 Trabzon","Trabzon"],["Ankaragücü","Ankara"],["İskenderunspor","Hatay"],["Fethiyespor","Muğla"],["Altınordu","İzmir"]
+ ["1461 Trabzon","Trabzon"],["Ankaragücü","Ankara"],["İskenderunspor","Hatay"],["Fethiyespor","Muğla"]
 ];
 const third:Row[][]=[
  [["Amasyaspor","Amasya"],["Beykoz Anadoluspor","İstanbul"],["Beykoz İshaklıspor","İstanbul"],["Bulvarspor","Kocaeli"],["Düzcespor","Düzce"],
@@ -121,7 +121,7 @@ function squad(club:RealClub,tier:number,taken:Set<string>,seed:number):RealPlay
 }
 
 /** Wikipedia'dan alınan gerçek kadro; yetenek, eşleşen OpenFootballBase kartından ya da lig seviyesinden tahmin edilir. */
-function realSquad(club:RealClub,tier:number,real:{asOf:string;players:(number|string|null)[][]},taken:Set<string>):RealPlayer[]{
+function realSquad(club:RealClub,tier:number,real:{asOf:string;source?:string;players:(number|string|null)[][]},taken:Set<string>):RealPlayer[]{
  const base=[0,64,56,51,46,41,36][tier]??34;
  const used=new Set<number>();
  return real.players.map((row,i)=>{
@@ -135,7 +135,7 @@ function realSquad(club:RealClub,tier:number,real:{asOf:string;players:(number|s
    const shirt=num!==null&&!used.has(num)?num:undefined;
    if(shirt!==undefined)used.add(shirt);
    return {id:`${club.id}-r${i+1}`,clubId:club.id,name,nationality,position,shirtNumber:shirt,birthDate:birth,
-     source:`Wikipedia kadro listesi (${real.asOf})`,sourceIdentity:"wikipedia",
+     source:`${real.source??"Wikipedia"} kadro listesi (${real.asOf})`,sourceIdentity:"wikipedia",
      generated:{ability:Math.max(30,Math.min(82,ability)),potential:Math.min(90,Math.max(30,Math.min(82,ability))+growth),value:value??undefined}};
  });
 }
@@ -156,7 +156,7 @@ export function turkishPyramid(existing:Set<string>=new Set()):Generated{
  };
  add({id:"TUR-1L",countryId:"TUR",name:"TFF 1. Lig",tier:2,promote:2,playoff:4,relegate:4},firstLeague);
  add({id:"TUR-2L-B",countryId:"TUR",name:"TFF 2. Lig · Beyaz Grup",tier:3,promote:1,playoff:4,relegate:3},secondWhite);
- add({id:"TUR-2L-K",countryId:"TUR",name:"TFF 2. Lig · Kırmızı Grup",tier:3,promote:1,playoff:4,relegate:3},secondRed);
+ add({id:"TUR-2L-K",countryId:"TUR",name:"TFF 2. Lig · Kırmızı Grup",tier:3,promote:1,playoff:4,relegate:2},secondRed);
  third.forEach((rows,i)=>add({id:`TUR-3L-${i+1}`,countryId:"TUR",name:`TFF 3. Lig · ${i+1}. Grup`,tier:4,promote:1,playoff:4,relegate:4},rows));
  pgl.forEach((group,i)=>add({id:`TUR-PGL-${i+1}`,countryId:"TUR",name:`Profesyonelliğe Geçiş Ligi · ${i+1}. Grup`,tier:5,promote:1,playoff:3,
    relegate:4},group.split(";").map(item=>{

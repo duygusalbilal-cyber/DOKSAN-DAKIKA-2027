@@ -1,0 +1,55 @@
+# TFF 3. Lig — Wikipedia kulüp sayfalarının çoğu güncel değil; yalnızca 2025/26 ikinci yarısına ait listeler alındı.
+@Adanaspor|2025-12
+5|MF|TUR|Emir Can Aksu
+9|FW|TUR|Burhan Tüzün
+13|MF|TUR|Çağan Gediktaş
+19|MF|TUR|Hasan Dağlı
+21|DF|TUR|Tuğra Gül
+22|FW|TUR|Bünyamin Oklu
+23|FW|TUR|Cebeli Baturhan Ünal
+31|GK|TUR|Koray Anlar
+45|FW|TUR|Bartu Büyüköztürk
+60|MF|TUR|Görkem Gökçe
+62|DF|TUR|Ulaş Uzun
+63|DF|TUR|Ömer Faruk Gökalp
+66|DF|TUR|Arda Bulca
+70|GK|TUR|Talha Eğribayat
+72|FW|TUR|İsmail Solmaz
+74|MF|TUR|Serdar Yakıcı
+77|MF|TUR|Türker Kaplan
+80|GK|TUR|Ali Ateş
+81|FW|TUR|Mehmet Taşçı
+82|FW|TUR|Kürşad Duran Şaş
+83|FW|TUR|Mücahit Beliren
+84|DF|TUR|Emir Işık
+85|DF|TUR|Muhammed Tap
+88|DF|TUR|Miraç Akay
+90|DF|TUR|Semih İsmail Bakır
+91|DF|TUR|Mesut İncekara
+94|DF|TUR|Samet Emlik
+95|MF|TUR|Devrim Deniz Özcan
+@Yeni Malatyaspor|2025-12
+3|DF|TUR|Eray Şişman
+4|DF|TUR|Muhammed Göktürk Gök
+5|DF|TUR|Talha Garip
+6|MF|TUR|Ömer Çağrı Ataş
+7|FW|TUR|Mehmet Emin Taştan
+8|MF|TUR|Enes Nas
+10|MF|TUR|Burak Efe Yaz
+13|GK|TUR|Çınar Yıldızlı
+17|FW|TUR|Kerem Altunışık
+18|FW|TUR|Ahmet Barman
+19|FW|TUR|Onur Nazlı
+21|FW|TUR|Mehmet Veysi Yılmaz
+25|GK|TUR|Erhan Açıkgöz
+33|DF|TUR|Kürşat Selamoğlu
+44|DF|TUR|Ferhat Canlı
+47|MF|TUR|Kemalcan Esen
+55|DF|TUR|Miraç Küçük
+66|MF|TUR|Murat Şamil Güler
+77|DF|TUR|Ekrem Anuk
+81|DF|TUR|Emirhan Yılmazer
+85|DF|TUR|Muhammet Emir Ulusoy
+94|MF|TUR|Muhammed Mustafa Tatar
+97|GK|TUR|Cemil Semih Uğur
+99|FW|TUR|Osman Katipoğlu
