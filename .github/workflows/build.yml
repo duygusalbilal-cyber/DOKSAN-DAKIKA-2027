@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -77,3 +77,15 @@ jobs:
           name: DD27-Web
           path: dist/
           if-no-files-found: error
+      - name: Publish Windows EXE to GitHub Releases
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh release delete son-surum --cleanup-tag --yes || true
+          gh release create son-surum release/DOKSAN-DAKIKA-2027.exe \
+            --target "$GITHUB_SHA" --latest \
+            --title "DOKSAN DAKİKA 2027 v$version (Windows)" \
+            --notes "Taşınabilir Windows sürümü. DOKSAN-DAKIKA-2027.exe dosyasını indirip çalıştırın; kurulum gerekmez. Commit: $GITHUB_SHA"
