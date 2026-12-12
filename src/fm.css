@@ -5,9 +5,11 @@
 .shell .continue-button{background:var(--club-accent);color:#08131a;font-weight:850;padding:9px 18px;box-shadow:0 4px 14px #0006}
 
 .fm-dashboard{display:grid;gap:14px}
-.fm-hero{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 22px;border-radius:10px;
-  background:linear-gradient(110deg,color-mix(in srgb,var(--club-accent) 38%,#0d1820) 0%,color-mix(in srgb,var(--club-shade) 80%,#0b151c) 55%,#0d1820e6 100%);
-  border:1px solid color-mix(in srgb,var(--club-accent) 45%,transparent);box-shadow:0 10px 28px #0007;color:#fff}
+.fm-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:18px 22px;border-radius:10px;
+  background-color:#0d1820;
+  background-image:linear-gradient(90deg,color-mix(in srgb,color-mix(in srgb,var(--club-accent) 30%,#081019) 85%,transparent) 0%,#101b24a8 32%,#09131a1a 72%),var(--stadium-photo);
+  background-size:cover,cover;background-position:center,center 52%;
+  border:1px solid color-mix(in srgb,var(--club-accent) 45%,transparent);box-shadow:0 10px 28px #0007;color:#fff;min-height:clamp(190px,20vw,260px);text-shadow:0 2px 6px #000c}
 .fm-hero h1{margin:4px 0;font-size:clamp(24px,3.4vw,40px);letter-spacing:-.5px}
 .fm-hero p{margin:0;color:#dfe8ee}
 .fm-hero small{color:#e6eef3;text-transform:capitalize}
