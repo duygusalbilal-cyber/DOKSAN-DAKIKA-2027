@@ -260,7 +260,7 @@ function App(){
         Yeni gerçek kariyer
       </button>
       <button className="nav" disabled={busy||inMatch} onClick={()=>void openLibrary()}>Kariyer kayıtları</button>
-      <div className="version">Sürüm 0.7.0 · FM Edition</div>
+      <div className="version">Sürüm 0.8.0 · FM Edition</div>
     </aside>
 
     <main>

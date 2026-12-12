@@ -62,7 +62,7 @@ squad.player_qid ──< career.player_qid, national.player_qid, birth.player_qi
 
 A club's squad for one season: **one row = one player in a club's squad that season**. One file per season (`squad/<season>.<sha8>.parquet`). Players loaned out elsewhere (`loan_out`) are not listed.
 
-- Files : 27 files (one per season), e.g. `squad/2026-27.0ee0b822.parquet` — **322 108 rows**
+- Files : 27 files (one per season), e.g. `squad/2026-27.7119a93f.parquet` — **322 108 rows**
 - Key : (season, club, player_qid or player)
 
 | Column | Type | Description |
@@ -172,7 +172,7 @@ Every known football club (≈ 43,000, source: Wikidata). `has_squads` tells the
 
 The competitions covered: leagues in scope, partial leagues of countries outside the scope, and cups (`UEFA-CL`, `CONMEBOL-CL`…).
 
-- Files : `competition/competition.4d0f257c.parquet` — **151 rows**
+- Files : `competition/competition.1dca7b73.parquet` — **151 rows**
 - Key : code
 
 | Column | Type | Description |
@@ -398,16 +398,16 @@ Honours: the winner of each season of a competition, from Wikidata (one row per 
 
 ### `award`
 
-Rankings of individual awards: one row per ranked player of an edition of the Ballon d'Or (since 2000), from the edition's Wikipedia page.
+Individual awards: the ranking of every Ballon d'Or edition (since 1956), the winners (and rankings when the page gives them) of the other awards, and the “teams of the year” (one row per player), from Wikipedia pages.
 
-- Files : `award/award.e18a6e69.parquet` — **609 rows**
+- Files : `award/award.b5966a5d.parquet` — **3 176 rows**
 - Key : (award, year, rank, player_name)
 
 | Column | Type | Description |
 |---|---|---|
-| `award` | VARCHAR | Award (`BALLON_DOR`). |
-| `year` | INTEGER | Edition year (of the ceremony). |
-| `rank` | INTEGER | Rank (1 = winner). Some editions only give the podium. |
+| `award` | VARCHAR | Award (`BALLON_DOR`, `FIFA_WORLD_PLAYER`, `FIFA_BEST`, `UEFA_BEST_PLAYER`, `GOLDEN_SHOE`, `AFRICAN_FOOTBALLER_FF`, `AFRICAN_FOOTBALLER_CAF`, `SOUTH_AMERICAN_EL_MUNDO`, `SOUTH_AMERICAN_EL_PAIS`, `GOLDEN_BOY`, `KOPA`, `YASHIN`, `GERD_MULLER`, `PFA_PLAYERS`, `FWA`, `UCL_PLAYER`, `UCL_YOUNG_PLAYER`, `UCL_GOALKEEPER`, `UCL_DEFENDER`, `UCL_MIDFIELDER`, `UCL_FORWARD`, `UEFA_TEAM_OF_THE_YEAR`, `FIFPRO_WORLD_XI`). Season-based awards are dated by the year the season ends. |
+| `year` | INTEGER | Edition year (of the ceremony, or the end of the season). |
+| `rank` | INTEGER | Rank (1 = winner; several winners when tied). Some editions only give the podium. For a “team of the year”, the order of the list: goalkeeper, defenders, midfielders, forwards. |
 | `player_name` | VARCHAR | Player name. |
 | `player_qid` | VARCHAR | Wikidata QID of the player (join key with `squad.player_qid`); empty if his page has no item. |
 | `club_name` | VARCHAR | Club at the time of the edition, as written on the page. |
@@ -471,7 +471,7 @@ Coach profile (Wikidata): birth and Wikipedia pages, one row per coach of `coach
 
 Coaching career from the infobox of the coach's English Wikipedia page ("Teams managed"): clubs and national teams, assistant roles included, one row per team in the infobox order. Complements `coach` (Wikidata tenures of the clubs with squads).
 
-- Files : `coach_career/coach_career.7f7ca45e.parquet` — **38 052 rows**
+- Files : `coach_career/coach_career.b2034465.parquet` — **38 052 rows**
 - Key : (coach_qid, seq)
 
 | Column | Type | Description |
@@ -487,9 +487,9 @@ Coaching career from the infobox of the coach's English Wikipedia page ("Teams m
 
 ### `match`
 
-Matches: results, fixtures and details (ground, attendance, referee) of the league championships, the Champions League, World Cups, Euros, the Club World Cup, the Libertadores, the `world` repository and national teams since 1872. **Source: the open data of the OpenFootball project (github.com/openfootball, CC0)**, not Wikipedia; it covers recent seasons and some leagues only. A match without a score has not been played yet.
+Matches: results, fixtures and details (ground, attendance, referee) of the league championships, the Champions League, World Cups, Euros, the Club World Cup, the Libertadores, the `world` repository and national teams since 1872. **Source: the open data of the OpenFootball project (github.com/openfootball, CC0)**, not Wikipedia; coverage depends on the competition (since 2000 for England, mostly recent seasons elsewhere). A match without a score has not been played yet.
 
-- Files : `match/match.020a8702.parquet` — **191 238 rows**
+- Files : `match/match.15f58476.parquet` — **286 901 rows**
 - Key : (match_id)
 
 | Column | Type | Description |
@@ -523,7 +523,7 @@ Matches: results, fixtures and details (ground, attendance, referee) of the leag
 
 Name of the `OF:*` competitions of `match` (those we do not have as a championship), read from the source file's header; in English.
 
-- Files : `match_competition/match_competition.420f56fa.parquet` — **33 rows**
+- Files : `match_competition/match_competition.cdd2c5ad.parquet` — **59 rows**
 - Key : (code)
 
 | Column | Type | Description |
@@ -538,7 +538,7 @@ Name of the `OF:*` competitions of `match` (those we do not have as a championsh
 
 Goalscorers of a match, when the source gives them (World Cups, Euros).
 
-- Files : `match_goal/match_goal.9d38f98b.parquet` — **192 782 rows**
+- Files : `match_goal/match_goal.d4b06c2a.parquet` — **200 632 rows**
 - Key : (match_id, seq)
 
 | Column | Type | Description |
@@ -555,7 +555,7 @@ Goalscorers of a match, when the source gives them (World Cups, Euros).
 
 Line-ups of a match, when the source gives them (6 championships: Premier League, Bundesliga, Liga, Serie A, Ligue 1, Austrian Bundesliga, since 2025/26).
 
-- Files : `match_lineup/match_lineup.306978ef.parquet` — **101 443 rows**
+- Files : `match_lineup/match_lineup.993514ba.parquet` — **101 443 rows**
 - Key : (match_id, side, seq)
 
 | Column | Type | Description |
@@ -573,7 +573,7 @@ Line-ups of a match, when the source gives them (6 championships: Premier League
 
 Cards of a match, when the source gives the detail.
 
-- Files : `match_card/match_card.b9b444f4.parquet` — **118 592 rows**
+- Files : `match_card/match_card.43867e43.parquet` — **119 588 rows**
 - Key : (match_id, seq)
 
 | Column | Type | Description |
@@ -603,7 +603,7 @@ Height and birthplace from the `players` repository of OpenFootball (public doma
 
 External identifiers of a player read from Wikidata (never guessed): Transfermarkt (P2446) and FBref (P5750). One row per player that has at least one; they serve as outbound links.
 
-- Files : `player_external_id/player_external_id.92d07844.parquet` — **66 629 rows**
+- Files : `player_external_id/player_external_id.b604124e.parquet` — **66 628 rows**
 - Key : (player_qid)
 
 | Column | Type | Description |
@@ -616,7 +616,7 @@ External identifiers of a player read from Wikidata (never guessed): Transfermar
 
 Top scorers of each league and each season, read from the "Top scorers" table of the season's Wikipedia page (no other computation). The rank is recomputed from the goals (standard competition ranking: 1, 2, 2, 4).
 
-- Files : `top_scorer/top_scorer.bb65494c.parquet` — **1 863 rows**
+- Files : `top_scorer/top_scorer.cc8e5c5c.parquet` — **2 042 rows**
 - Key : (competition, season, rank, player_name)
 
 | Column | Type | Description |
@@ -634,7 +634,7 @@ Top scorers of each league and each season, read from the "Top scorers" table of
 
 Points deducted in a league (sanctions), read from the season's Wikipedia page: scores don't show them, a table computed from matches has to add them.
 
-- Files : `points_adjustment/points_adjustment.3556a07f.parquet` — **18 rows**
+- Files : `points_adjustment/points_adjustment.492af2e7.parquet` — **22 rows**
 - Key : (competition, season, club)
 
 | Column | Type | Description |
@@ -645,6 +645,39 @@ Points deducted in a league (sanctions), read from the season's Wikipedia page: 
 | `points` | INTEGER | Points deducted (a negative number). |
 | `source_lang` | VARCHAR | Language of the Wikipedia page read (`en`, or the local language when only that one gives the sanction). |
 | `source_title` | VARCHAR | Title of the page read. |
+
+### `transfer`
+
+Transfers and loans read from Wikipedia's transfer lists (one page per window and country: "List of English football transfers summer 2025"). The fee exists only when the page gives it (mostly England, Spain, Italy); the French and German lists almost never do. A move read in two lists (out of one club, into the other) is merged.
+
+- Files : `transfer/transfer.38e0d810.parquet` — **132 430 rows**
+- Key : (season, transfer_window, country, source_title, player_name, from_club, to_club)
+
+| Column | Type | Description |
+|---|---|---|
+| `season` | VARCHAR | Season of the move's date (1 July), or of the page's window when the row has no date. Example `2025/26`. |
+| `transfer_window` | VARCHAR | `summer` or `winter`, from the page title. |
+| `country` | VARCHAR | Country of the list: `ENG`, `FRA`, `ESP`, `DEU`, `ITA`. |
+| `kind` | VARCHAR | `transfer` or `loan`. |
+| `moved_on` | VARCHAR | Date of the move (`YYYY-MM-DD`). Empty for the per-club lists (France, Germany, part of Spain) which give no date. |
+| `end_on` | VARCHAR | End of the loan, when the page gives it. |
+| `player_qid` | VARCHAR | Wikidata QID of the player, when he is in the database. Empty otherwise. |
+| `player` | VARCHAR | **(undocumented)** |
+| `player_name` | VARCHAR | Player name, as written in the list. |
+| `player_link` | VARCHAR | Title of the player's English Wikipedia page. |
+| `nationality` | VARCHAR | Country code of the list's flag, when there is one. |
+| `from_club` | VARCHAR | Club left, as written (`Unattached`: no club). |
+| `from_link` | VARCHAR | Title of the English Wikipedia page of the club left (same key as the `club` table). |
+| `from_club_key` | VARCHAR | Key of the club left in the `club` and `squad` tables (`club` column); empty when the club is not recognised. |
+| `to_club` | VARCHAR | Club joined, as written. |
+| `to_link` | VARCHAR | Title of the English Wikipedia page of the club joined (same key as the `club` table). |
+| `to_club_key` | VARCHAR | Key of the club joined in the `club` and `squad` tables (`club` column); empty when the club is not recognised. |
+| `fee_text` | VARCHAR | The list's "Fee" cell, cleaned (`£12m`, `Free`, `Undisclosed`…). |
+| `fee_kind` | VARCHAR | `fee` (known amount), `free`, `undisclosed`, `loan`, `swap`. Empty: the list says nothing about the fee. |
+| `fee_amount` | DOUBLE | Published amount, in the page's currency. Never for a loan or a co-ownership. |
+| `fee_currency` | VARCHAR | `GBP`, `EUR` or `USD`. |
+| `fee_eur` | DOUBLE | Amount in euros, at the average rate of the transfer's year: APPROXIMATE (good for orders of magnitude, not an exact price). |
+| `source_title` | VARCHAR | Title of the Wikipedia page the row comes from. |
 
 ### `tournament_squad`
 
@@ -900,7 +933,7 @@ Profile read from the English Wikipedia infobox: full name, birthplace, height, 
 
 Birth dates (Wikidata P569) of identified players.
 
-- Files : `birth/birth.dda2bcd3.parquet` — **68 278 rows**
+- Files : `birth/birth.799f8706.parquet` — **68 277 rows**
 - Key : player_qid
 
 | Column | Type | Description |
@@ -929,11 +962,13 @@ Wikipedia page of a club or a player in each language (en, fr, it, de, es for cl
 
 | Files | rows | Description |
 |---|---|---|
-| `work_squad_movement/work_squad_movement.808a3d4e.parquet` | 63 327 | player movements: date, transfer window, origin or destination club, loan or transfer |
-| `work_loan_out/work_loan_out.7335f6a7.parquet` | 25 568 | players loaned out elsewhere (not in their parent club's squad, hence not in `squad`) |
+| `work_squad_movement/work_squad_movement.3a59a211.parquet` | 63 327 | player movements: date, transfer window, origin or destination club, loan or transfer |
+| `work_loan_out/work_loan_out.78c8590e.parquet` | 25 568 | players loaned out elsewhere (not in their parent club's squad, hence not in `squad`) |
 | `work_entity_label/work_entity_label.f3341b47.parquet` | 10 057 | English and French labels of Wikidata entities (cities, stadiums, leagues, clubs) |
 | `work_player_alias/work_player_alias.c402c405.parquet` | 2 | name patches mapping a player name to their Wikipedia page |
-| `work_amendment_log/work_amendment_log.90119f18.parquet` | 888 | log of corrections made to seasons or club-seasons |
+| `work_amendment_log/work_amendment_log.62165704.parquet` | 888 | log of corrections made to seasons or club-seasons |
+| `work_player_sitelinks/work_player_sitelinks.7f58d693.parquet` | 68 278 |  |
+| `work_uefa_country_coefficient/work_uefa_country_coefficient.10583681.parquet` | 53 |  |
 | `work_competition_wikidata/work_competition_wikidata.e5980bb3.parquet` | 92 | Wikidata identifier of competitions |
 | `work_club_work/work_club_work.e441f049.parquet` | 40 660 | Wikidata identifiers of clubs (country, city, stadium, league) whose labels are in `entity_label` |
 

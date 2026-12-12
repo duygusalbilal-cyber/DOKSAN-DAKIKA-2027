@@ -44,6 +44,12 @@ Gerçek kariyerde Türkiye seçildiğinde bütün kademeler oynanabilir ve yüks
 - Kendi ligin ve kupalar ayrıntılı maç motoruyla, diğer ligler hızlı motorla oynanır (FM'deki gibi).
 - Lig Tablosu ekranından bütün lig ve gruplar yükselme/play-off/düşme renkleriyle izlenebilir.
 
+## Transfer Merkezi ve haftalık kadro güncellemesi (0.8.0)
+
+- **Transfer Merkezi:** bütün liglerdeki oyuncular; lig, kulüp, mevki, yaş, değer ve durum filtreleri; sütunlara göre sıralama; oyuncunun kulübünüze ilgisi; izleme listesi.
+- **FM tarzı görüşme:** 1) kulüple bonservis pazarlığı (karşı teklif, en fazla 3 tur, taksit), 2) kişisel şartlar (maaş, süre, imza parası, gol primi, serbest kalma bedeli, menajer komisyonu), 3) imza. Kiralık ve zorunlu alım opsiyonlu kiralama.
+- **Gerçek kadrolar her hafta güncellenir:** `DD27 Weekly Squad Update` iş akışı her salı OpenFootballBase'in son sürümünü indirir; kadrolar ve transferler değiştiyse `football-data` klasörünü günceller, testleri çalıştırır, main'e kaydeder, web sitesini ve Windows EXE'yi yeniden derler. Actions sekmesinden **Run workflow** ile elle de çalıştırılabilir. Yeni kadrolar yeni başlatılan gerçek kariyerlerde görünür.
+
 ## Futbol verileri
 
 Paket yalnızca repodaki Parquet dosyalarından üretilir. Dönüştürme sırasında SHA-256 özetleri, satır sayıları, kadro yeterliliği ve kaleci bulunması kontrol edilir. Paket kapsamı ile uyarılar web çıktısındaki `football-coverage.json` dosyasında bulunur. Kaynak ve lisans bilgileri `football-data/SCHEMA.md` ve `public/football-attribution.txt` dosyalarında tutulur.
