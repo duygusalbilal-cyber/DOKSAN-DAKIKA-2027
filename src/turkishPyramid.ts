@@ -8,10 +8,13 @@
  */
 import type {Database,League,RealClub,RealPlayer} from "./database";
 import {uniqueName} from "./names";
+import {realSquads} from "./turkishRealSquads";
+import {realAmateur} from "./turkishAmateurClubs";
 
 export const PYRAMID_VERSION=1;
 const SOURCE="DD27 · 2026/27 TFF lig listeleri (kulüp adları) · oyuncular oyun tarafından üretildi";
 const AMATEUR_SOURCE="DD27 · temsili amatör kulüp (kurgusal)";
+const AMATEUR_REAL="2026/27 il amatör lig kura listesi";
 
 type Row=[name:string,city:string];
 
@@ -91,6 +94,8 @@ interface Generated {leagues:League[];clubs:RealClub[];players:RealPlayer[]}
 
 /** Bir kulübe kademe düzeyine uygun, kurgusal bir kadro üretir. */
 function squad(club:RealClub,tier:number,taken:Set<string>,seed:number):RealPlayer[]{
+ const real=realSquads[club.name];
+ if(real&&real.players.length>=16&&real.players.some(row=>row[1]==="KL"))return realSquad(club,tier,real,taken);
  const size=tier<=4?24:tier===5?21:19;
  const keepers=tier<=5?3:2;
  const defenders=Math.round((size-keepers)*.36),mids=Math.round((size-keepers)*.38);
@@ -112,6 +117,26 @@ function squad(club:RealClub,tier:number,taken:Set<string>,seed:number):RealPlay
      birthDate:`${2026-age}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`,
      source:"DD27 üretimi",sourceIdentity:"dd27-generated",
      generated:{ability,potential:Math.min(90,ability+growth)}};
+ });
+}
+
+/** Wikipedia'dan alınan gerçek kadro; yetenek, eşleşen OpenFootballBase kartından ya da lig seviyesinden tahmin edilir. */
+function realSquad(club:RealClub,tier:number,real:{asOf:string;players:(number|string|null)[][]},taken:Set<string>):RealPlayer[]{
+ const base=[0,64,56,51,46,41,36][tier]??34;
+ const used=new Set<number>();
+ return real.players.map((row,i)=>{
+   const [num,position,nationality,name,birthDate,card,value]=row as [number|null,string,string,string,string,number|null,number|null];
+   taken.add(name);
+   const h=hash(textHash(club.id),i,17);
+   const birth=birthDate&&/^\d{4}-\d{2}-\d{2}$/.test(birthDate)?birthDate:"";
+   const age=birth?Math.max(15,2026-Number(birth.slice(0,4))):0;
+   const ability=Math.round(card&&card>45?base*.55+card*.45+2:base+(h%9)-4+(nationality!=="TUR"?2:0));
+   const growth=!age?3:age<=19?10+h%10:age<=22?5+h%8:age<=26?1+h%5:0;
+   const shirt=num!==null&&!used.has(num)?num:undefined;
+   if(shirt!==undefined)used.add(shirt);
+   return {id:`${club.id}-r${i+1}`,clubId:club.id,name,nationality,position,shirtNumber:shirt,birthDate:birth,
+     source:`Wikipedia kadro listesi (${real.asOf})`,sourceIdentity:"wikipedia",
+     generated:{ability:Math.max(30,Math.min(82,ability)),potential:Math.min(90,Math.max(30,Math.min(82,ability))+growth),value:value??undefined}};
  });
 }
 
@@ -137,17 +162,26 @@ export function turkishPyramid(existing:Set<string>=new Set()):Generated{
    relegate:4},group.split(";").map(item=>{
    const [province,name]=item.split("|");return [titleCase(name),titleCase(province)] as Row;
  })));
- {
-   for(const province of provinces){
-     const rows:Row[]=[];
-     for(let k=0;rows.length<8&&k<60;k++){
-       const suffix=amateurSuffixes[(textHash(province)+k*7)%amateurSuffixes.length];
-       const name=`${province} ${suffix}`;
-       if(names.has(name.toLocaleLowerCase("tr"))||rows.some(r=>r[0]===name))continue;
-       rows.push([name,province]);
-     }
-     add({id:`TUR-SAL-${slug(province)}`,countryId:"TUR",name:`Süper Amatör Lig · ${province}`,tier:6,promote:1,playoff:0,region:province},rows,AMATEUR_SOURCE);
+ for(const province of provinces){
+   const real=realAmateur[province];
+   if(real){
+     // Gerçek 2026/27 il ligleri: Süper Amatör grupları ve varsa 1. Amatör grupları.
+     real.super.forEach((group,g)=>add({id:`TUR-SAL-${slug(province)}${real.super.length>1?`-${g+1}`:""}`,countryId:"TUR",
+       name:`Süper Amatör Lig · ${province}${real.super.length>1?` ${real.groupNames?.[g]??`${g+1}. Grup`}`:""}`,tier:6,promote:1,playoff:0,
+       relegate:real.first?.length?1:0,region:province},group.map(name=>[name,province] as Row),`${AMATEUR_REAL} · ${real.source}`));
+     real.first?.forEach((group,g)=>add({id:`TUR-1AL-${slug(province)}-${g+1}`,countryId:"TUR",
+       name:`1. Amatör Lig · ${province}${real.first!.length>1?` ${real.firstNames?.[g]??`${g+1}. Grup`}`:""}`,tier:7,promote:1,playoff:0,region:province},
+       group.map(name=>[name,province] as Row),`${AMATEUR_REAL} · ${real.source}`));
+     continue;
    }
+   const rows:Row[]=[];
+   for(let k=0;rows.length<8&&k<60;k++){
+     const suffix=amateurSuffixes[(textHash(province)+k*7)%amateurSuffixes.length];
+     const name=`${province} ${suffix}`;
+     if(names.has(name.toLocaleLowerCase("tr"))||rows.some(r=>r[0]===name))continue;
+     rows.push([name,province]);
+   }
+   add({id:`TUR-SAL-${slug(province)}`,countryId:"TUR",name:`Süper Amatör Lig · ${province} (temsili)`,tier:6,promote:1,playoff:0,relegate:0,region:province},rows,AMATEUR_SOURCE);
  }
  return {leagues,clubs,players};
 }

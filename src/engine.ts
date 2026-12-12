@@ -331,7 +331,7 @@ export function pyramidMoves(c:Career){
      const down:number[]=[];
      for(const league of upper){
        const table=standings(c,league.id);
-       if(table.length<4)continue;
+       if(table.length<4||!league.relegate||league.relegate<=0)continue;
        down.push(...table.slice(-Math.min(league.relegate??0,table.length-2)).map(row=>row.id));
      }
      const candidates=lower.flatMap(league=>standings(c,league.id).map((row,index)=>({

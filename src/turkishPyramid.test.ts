@@ -11,7 +11,11 @@ describe("Türkiye lig piramidi",()=>{
   it("adds every Turkish tier with squads and a keeper per club",()=>{
     const tiers=new Map<number,number>();
     for(const l of turkish)tiers.set(l.tier,(tiers.get(l.tier)??0)+1);
-    expect([...tiers.entries()].sort()).toEqual([[1,1],[2,1],[3,2],[4,3],[5,12],[6,81]]);
+    expect([...tiers.entries()].sort().slice(0,5)).toEqual([[1,1],[2,1],[3,2],[4,3],[5,12]]);
+    expect(tiers.get(6)).toBeGreaterThanOrEqual(81);
+    expect(db.clubs.some(c=>c.name==="1982 Akçakocaspor"&&c.leagueId.startsWith("TUR-1AL-duzce"))).toBe(true);
+    const bursa=db.clubs.find(c=>c.leagueId==="TUR-1L"&&c.name==="Bursaspor")!;
+    expect(db.players.some(p=>p.clubId===bursa.id&&p.name==="Kelechi Iheanacho")).toBe(true);
     const clubs=db.clubs.filter(c=>turkish.some(l=>l.id===c.leagueId));
     expect(db.clubs.filter(c=>c.leagueId==="TUR-1L")).toHaveLength(20);
     expect(db.clubs.filter(c=>c.leagueId.startsWith("TUR-3L"))).toHaveLength(54);
@@ -38,8 +42,8 @@ describe("Türkiye lig piramidi",()=>{
     expect(next.clubs.find(x=>x.id===secondPlace)!.leagueId).toBe("TUR-SL");
     expect(next.clubs.find(x=>x.id===lastSuper)!.leagueId).toBe("TUR-1L");
     expect(next.clubs.find(x=>x.id===pglChampion)!.leagueId!.startsWith("TUR-3L")).toBe(true);
-    for(const [id,count] of before)if(!id.startsWith("TUR-SAL"))expect(after.get(id)).toBe(count);
-    for(const [id,count] of after)if(id.startsWith("TUR-SAL"))expect(count).toBeGreaterThanOrEqual(4);
+    for(const [id,count] of before)if(!id.startsWith("TUR-SAL")&&!id.startsWith("TUR-1AL"))expect(after.get(id)).toBe(count);
+    for(const [id,count] of after)if(id.startsWith("TUR-SAL")||id.startsWith("TUR-1AL"))expect(count).toBeGreaterThanOrEqual(3);
     const moved=[...before.keys()].filter(id=>id.startsWith("TUR-SAL")).reduce((sum,id)=>sum+Math.abs((after.get(id)??0)-(before.get(id)??0)),0);
     expect(moved).toBeGreaterThan(0);
   },120000);
