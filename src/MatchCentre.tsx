@@ -1,7 +1,7 @@
 import {matchVenue} from "./stadium";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties} from "react";
-import {advance,management,configure,matchLineup,unavailable,moraleLabel} from './management';
+import {advance,management,configure,matchLineup,unavailable,moraleLabel,rotateLineup,rotationNote} from './management';
 import {startLive,tick,summary,matchOver,displayMinute,liveRating} from './liveMatch';
 import type {Live} from './liveMatch';
 import {MatchAudio} from "./matchAudio";
@@ -89,6 +89,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const seenEvents=useRef(0);
  const squad=c.players.filter(p=>p.clubId===c.clubId);
  const mg=management(c);
+ const [rotationMsg,setRotationMsg]=useState('');
  const match=c.fixtures[c.week]?.find(m=>m.home===c.clubId||m.away===c.clubId);
  const own:0|1=match?.away===c.clubId?1:0;
  const parallelFixtures=useMemo(()=>match?
@@ -295,7 +296,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    <b>{venue.name}</b><span>{venue.knownCapacity?venue.knownCapacity.toLocaleString("tr-TR")+" kapasite":"Kapasite bilinmiyor"}</span>
    <span>{venue.attendance.toLocaleString("tr-TR")} seyirci · Simülasyon</span>
    {match&&<span className="strip-form">Moral {moraleLabel(mg.morale)}{talk?` · Devre arası etkisi ${talk>0?"+":""}${talk}`:""}</span>}
- </div>}{!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(mg.unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c);}catch(e){setError(String(e));return;}setError('');if(match){audio.current?.reset();setLive(startLive(Math.floor(Math.random()*4294967296)));setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);setTalk(0);setTalkDone(undefined);setShout(undefined);setWindowsUsed(0);setBoard(false);setFormation(mg.formation);setLineup(mg.lineup);onActive(true)}else void save()}}>{match?'Maçı başlat':'Bay haftayı geç'}</button>:match&&<><div className="live-score" aria-label="Canlı skor">
+ </div>}{!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(mg.unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c);}catch(e){setError(String(e));return;}setError('');if(match){audio.current?.reset();setLive(startLive(Math.floor(Math.random()*4294967296)));setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);setTalk(0);setTalkDone(undefined);setShout(undefined);setWindowsUsed(0);setBoard(false);setFormation(mg.formation);const rot=rotateLineup(c);setLineup(rot.lineup);setRotationMsg(rotationNote(rot.changes));onActive(true)}else void save()}}>{match?'Maçı başlat':'Bay haftayı geç'}</button>:match&&<><div className="live-score" aria-label="Canlı skor">
     <div className="broadcast-clock"><span className="live-indicator"/><b>{displayMinute(live)}′</b>{atHalf&&<em className="half-badge">DEVRE ARASI</em>}{final&&<em className="half-badge">MAÇ SONU</em>}</div>
     <div className="broadcast-board">
       {teamBadge(0)}
@@ -405,7 +406,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      <button aria-pressed={!muted} onClick={()=>void toggleSound()}>{muted?"Sesi aç":"Sesi kapat"}</button>
      <label>Ses seviyesi <input type="range" min="0" max="100" value={volume} onChange={e=>{const next=+e.target.value;setVolume(next);try{localStorage.setItem("dd27-match-volume",String(next));}catch{}}}/></label>
      <button disabled={final} onClick={()=>{setReplay(undefined);setPaused(p=>!p);}}>{paused?'Devam':'Duraklat'}</button> {!final&&<button disabled={busy} onClick={()=>{if(confirm("Oynanan dakikalar bırakılıp maç başa alınsın mı?")){if(document.fullscreenElement===screen.current)void document.exitFullscreen().catch(()=>{});setLive(null);setParallel({});onActive(false);}}}>Maçı bırak</button>} <button className={final?"primary-action":""} disabled={busy||!final} onClick={save}>Sonucu kaydet</button></p></div>
-   {final&&<p className="final-summary">Maç sonu: {name(match.home)} {live.score[0]} - {live.score[1]} {name(match.away)}{best?` · Maçın oyuncusu ${best.p.name} (${best.r.toFixed(1)})`:""}</p>}</>}<p role="alert">{error}</p>
+   {final&&<p className="final-summary">Maç sonu: {name(match.home)} {live.score[0]} - {live.score[1]} {name(match.away)}{best?` · Maçın oyuncusu ${best.p.name} (${best.r.toFixed(1)})`:""}</p>}</>}{rotationMsg&&<p className="rotation-note">{rotationMsg}</p>}<p role="alert">{error}</p>
    {error&&final&&readPendingMatch(recoveryKey)&&<button disabled={busy} onClick={onOpenRecords}>Sonucu sakla ve kariyer kayıtlarına dön</button>}
  </section>
 }
