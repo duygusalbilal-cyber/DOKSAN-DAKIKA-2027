@@ -16,6 +16,13 @@ describe("Türkiye lig piramidi",()=>{
     expect(db.clubs.some(c=>c.name==="1982 Akçakocaspor"&&c.leagueId.startsWith("TUR-1AL-duzce"))).toBe(true);
     const bursa=db.clubs.find(c=>c.leagueId==="TUR-1L"&&c.name==="Bursaspor")!;
     expect(db.players.some(p=>p.clubId===bursa.id&&p.name==="Kelechi Iheanacho")).toBe(true);
+    const sakarya=db.clubs.find(c=>c.leagueId==="TUR-2L-K"&&c.name==="Sakaryaspor")!;
+    expect(db.players.some(p=>p.clubId===sakarya.id&&p.name==="Kerim Frei")).toBe(true);
+    const bolu=db.clubs.find(c=>c.leagueId==="TUR-1L"&&c.name==="Boluspor")!;
+    expect(db.players.some(p=>p.clubId===bolu.id&&p.name==="Angjelo Tafas")).toBe(true);
+    expect(db.clubs.filter(c=>c.leagueId==="TUR-2L-K")).toHaveLength(17);
+    expect(db.clubs.some(c=>c.name==="Altınordu"&&c.leagueId.startsWith("TUR-2L"))).toBe(false);
+    expect(turkish.filter(l=>l.id.startsWith("TUR-SAL-istanbul"))).toHaveLength(6);
     const clubs=db.clubs.filter(c=>turkish.some(l=>l.id===c.leagueId));
     expect(db.clubs.filter(c=>c.leagueId==="TUR-1L")).toHaveLength(20);
     expect(db.clubs.filter(c=>c.leagueId.startsWith("TUR-3L"))).toHaveLength(54);

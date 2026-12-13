@@ -520,3 +520,32 @@
 80|MF|TUR|Soran Tümen
 91|FW|TUR|Boran Yağızer
 97|DF|TUR|Engin Taş
+# Boluspor — kaynak: TFF Kulüp A Takım Listesi (resmi lisans listesi) + mevkiler starting11.com (Aralık 2026)
+@Boluspor|2026-12|TFF A takım listesi
+1|GK|ALB|Angjelo Tafas
+13|GK|TUR|Orkun Özdemir
+25|GK|TUR|Muhammet Özkan
+2|DF|TUR|Furkan Metin
+3|DF|COL|Kevin Cuesta
+5|DF|TUR|Ali Çırak
+14|DF|TUR|Abdulsamet Kırım
+24|DF|ARG|Juan Cruz Argüello
+32|DF|AZE|Elvin Yunuszade
+50|DF|TUR|Bartu Göçmen
+54|DF|TUR|Canberk Ömer Özdemir
+64|DF|TUR|Ahmet Can Özdemir
+88|DF|TUR|Yusuf Can Esendemir
+27|DF|TUR|Ali Uğurhan Uğurlu
+8|MF|TUR|Tolunay Artuç
+15|MF|TUR|Burak Topçu
+17|MF|TUR|Mustafa Alptekin Çaylı
+19|MF|PAR|Hosue Diaz
+21|MF|BEL|Muhammed Mert
+67|MF|TUR|Bertu Alican Özyürek
+77|MF|TUR|Nurettin Korkmaz
+7|FW|TUR|Erdem Can Polat
+9|FW|COL|Rodrigo Rivas
+10|FW|PAR|Fernando Escobar
+16|FW|TUR|Temel Çakmak
+35|FW|TUR|Ege Özkayımoğlu
+11|FW|TUR|Furkan Emin Kaçmaz
