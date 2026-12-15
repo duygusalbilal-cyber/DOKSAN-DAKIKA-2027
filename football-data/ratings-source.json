@@ -1,46 +1,46 @@
 {
-  "tag": "latest-2026-12-12",
-  "generated_at": "2026-12-12T04:10:38+00:00",
+  "tag": "data-1.46.6",
+  "generated_at": "2026-12-15T04:10:34+00:00",
   "license": "CC BY-SA 4.0 / CC0",
   "files": {
     "stat_club": {
-      "path": "stat_club/stat_club.2ffd1d51.parquet",
-      "sha256": "2ffd1d518f5470c27a10e7bbf117bc27381f8d87568019c110639927bd2e3b12",
-      "rows": 989514
+      "path": "stat_club/stat_club.e88c4ced.parquet",
+      "sha256": "e88c4ced20d666d303b52cbcdbefd57e26154f194611c1bdc0145e426047d603",
+      "rows": 1124951
     },
     "stat_source": {
-      "path": "stat_source/stat_source.470a8829.parquet",
-      "sha256": "470a88298e3ed256ee599f63b44653da5b40d1a67c1bdb9efcd6ea5609364b90",
-      "rows": 57049
+      "path": "stat_source/stat_source.2374f474.parquet",
+      "sha256": "2374f47476f26eebd032572e986065209ac59d4f6f0426286649a934ab8356a8",
+      "rows": 69450
     },
     "player_rating": {
-      "path": "player_rating/player_rating.2138ed74.parquet",
-      "sha256": "2138ed74995879171136a3972fc778e4ecf3c661389b599f2294c5d7c929cdbb",
-      "rows": 92714
+      "path": "player_rating/player_rating.46522610.parquet",
+      "sha256": "465226103c1be5c463fc08705a83e8a8b402bec78c4cdb8f3a4a9c6ef0cccdd7",
+      "rows": 93054
     },
     "player_value": {
-      "path": "player_value/player_value.5659cf2c.parquet",
-      "sha256": "5659cf2cb428d71383dcd2c9f369cc86a1495a1279a9e29b34b16e9ffabdb845",
-      "rows": 299922
+      "path": "player_value/player_value.f9de5908.parquet",
+      "sha256": "f9de590832ea7c09d44aa72dfb9fa62cc191f0619bb8319c138344ee494b9883",
+      "rows": 351677
     },
     "top_scorer": {
-      "path": "top_scorer/top_scorer.cc8e5c5c.parquet",
-      "sha256": "cc8e5c5c3ac3e2867e8145892f2ca6f94c583d42b7bc3730f07523850f0d6e3d",
-      "rows": 2042
+      "path": "top_scorer/top_scorer.613b88b9.parquet",
+      "sha256": "613b88b90ecc44fd05113ba89e23b7690efde8f011dc034e599f2202a3152b93",
+      "rows": 2067
     },
     "match": {
-      "path": "match/match.15f58476.parquet",
-      "sha256": "15f58476f258eadc2cd1eff04eec45e704ec993a013b0d28812009e31470a354",
-      "rows": 286901
+      "path": "match/match.9f7cbf01.parquet",
+      "sha256": "9f7cbf01dfad93d64d2d7cd498a42704420c7b1c3a4ea1eb66ac6ec8ee394b70",
+      "rows": 294223
     },
     "match_goal": {
-      "path": "match_goal/match_goal.d4b06c2a.parquet",
-      "sha256": "d4b06c2a8b2856f9c66b792ddfb4e852201593e3312c385f36fb8c15ee118e2b",
-      "rows": 200632
+      "path": "match_goal/match_goal.33f02578.parquet",
+      "sha256": "33f02578250d0bfc7f202463e73d03e2f6a430ef2da57d81a117950fbbdb6411",
+      "rows": 200779
     },
     "match_lineup": {
-      "path": "match_lineup/match_lineup.993514ba.parquet",
-      "sha256": "993514baa700e485ee67d5330c4a0c6266f4dfc2e34896c44acc4bfcb2260402",
+      "path": "match_lineup/match_lineup.fb5e34c9.parquet",
+      "sha256": "fb5e34c9d99e5d936b0ca7afb253c978f9827defd57cfe87ca0447cc4385656f",
       "rows": 101443
     }
   }

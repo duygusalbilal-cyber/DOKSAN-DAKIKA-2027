@@ -62,7 +62,7 @@ squad.player_qid ──< career.player_qid, national.player_qid, birth.player_qi
 
 A club's squad for one season: **one row = one player in a club's squad that season**. One file per season (`squad/<season>.<sha8>.parquet`). Players loaned out elsewhere (`loan_out`) are not listed.
 
-- Files : 27 files (one per season), e.g. `squad/2026-27.7119a93f.parquet` — **322 108 rows**
+- Files : 27 files (one per season), e.g. `squad/2026-27.3bfe2a87.parquet` — **322 263 rows**
 - Key : (season, club, player_qid or player)
 
 | Column | Type | Description |
@@ -94,7 +94,7 @@ A club's squad for one season: **one row = one player in a club's squad that sea
 
 One row = **a club in a league for one season** (with or without a squad). One file per season (`club_season/<season>.<sha8>.parquet`).
 
-- Files : 27 files (one per season), e.g. `club_season/2026-27.2e82f49b.parquet` — **26 674 rows**
+- Files : 27 files (one per season), e.g. `club_season/2026-27.7b253c27.parquet` — **26 677 rows**
 - Key : (season, club)
 
 | Column | Type | Description |
@@ -112,7 +112,7 @@ One row = **a club in a league for one season** (with or without a squad). One f
 
 The "club season" pages whose **union** makes the squad: a squad is read from every language of the country (the country's language first, then English, Italian…) to be as complete as possible. **One row = one page used.**
 
-- Files : `squad_source/squad_source.b3213159.parquet` — **13 907 rows**
+- Files : `squad_source/squad_source.7d3d567d.parquet` — **13 912 rows**
 - Key : (season, club, source_lang)
 
 | Column | Type | Description |
@@ -131,7 +131,7 @@ The "club season" pages whose **union** makes the squad: a squad is read from ev
 
 Every known football club (≈ 43,000, source: Wikidata). `has_squads` tells the clubs whose squads we have.
 
-- Files : `club/club.76281d3e.parquet` — **43 637 rows**
+- Files : `club/club.fd566fb3.parquet` — **43 648 rows**
 - Key : wikidata_qid (wikipedia_title is also unique when present)
 
 | Column | Type | Description |
@@ -237,7 +237,7 @@ The seasons present and their state.
 
 Clubs taking part in a competition, by season: the league's clubs (from `club_season`) **and** those that take part in addition to their league (continental cups, table `competition_entry`).
 
-- Files : `competition_club/competition_club.2f494ccb.parquet` — **30 184 rows**
+- Files : `competition_club/competition_club.ad660a9b.parquet` — **30 187 rows**
 - Key : (season, competition, club)
 
 | Column | Type | Description |
@@ -263,7 +263,7 @@ Squads that cannot be found and whose absence was **explicitly validated** (the 
 
 A player's senior career, read from the infobox of his **English** Wikipedia page: **one row = one spell at a club**.
 
-- Files : `career/career.fd353502.parquet` — **511 479 rows**
+- Files : `career/career.1c995412.parquet` — **512 308 rows**
 - Key : (player_qid or player, seq)
 
 | Column | Type | Description |
@@ -288,7 +288,7 @@ A player's senior career, read from the infobox of his **English** Wikipedia pag
 
 National-team appearances (youth included), read from the infobox: **one row = one team**.
 
-- Files : `national/national.fddaf8b6.parquet` — **97 079 rows**
+- Files : `national/national.5cae6da8.parquet` — **97 244 rows**
 - Key : (player_qid or player, seq)
 
 | Column | Type | Description |
@@ -306,7 +306,7 @@ National-team appearances (youth included), read from the infobox: **one row = o
 
 Career statistics **by club, season and competition**, read from the player's English Wikipedia page completed season by season from the Italian, Spanish and French pages (see `stat_source`) (players of Champions League clubs from the 7 major countries, since 2010), then consolidated with the "club season" pages (`club_page_stat`): a missing value is filled, a block that is behind moves forward, a missing season is added, nothing is lowered. **One row = one club, one season, one competition group.** Values **as published, unverified**; an empty cell or "—" is empty, not zero.
 
-- Files : `stat_club/stat_club.2ffd1d51.parquet` — **989 514 rows**
+- Files : `stat_club/stat_club.e88c4ced.parquet` — **1 124 951 rows**
 - Key : (player_qid or player, seq)
 
 | Column | Type | Description |
@@ -328,7 +328,7 @@ Career statistics **by club, season and competition**, read from the player's En
 
 Matches, goals and assists per player read from the "club season" Wikipedia pages (en, it, fr, es, de) of the five big leagues, since 2010. Second source of `stat_club`, which consolidates them; published here as read.
 
-- Files : `club_page_stat/club_page_stat.0fc5fe7c.parquet` — **71 346 rows**
+- Files : `club_page_stat/club_page_stat.84e6539e.parquet` — **71 536 rows**
 - Key : (player_qid or player, club, season, competition_group)
 
 | Column | Type | Description |
@@ -348,7 +348,7 @@ Matches, goals and assists per player read from the "club season" Wikipedia page
 
 National-team statistics **by team and year**, read from the "Career statistics" section (same scope as `stat_club`). Values **as published, unverified**.
 
-- Files : `stat_national/stat_national.2e656ffe.parquet` — **51 685 rows**
+- Files : `stat_national/stat_national.4042ba53.parquet` — **53 825 rows**
 - Key : (player_qid or player, seq)
 
 | Column | Type | Description |
@@ -367,7 +367,7 @@ National-team statistics **by team and year**, read from the "Career statistics"
 
 Provenance of the statistics: the pages read for each player (one row per contributing page; a player without a table keeps one row).
 
-- Files : `stat_source/stat_source.470a8829.parquet` — **57 049 rows**
+- Files : `stat_source/stat_source.2374f474.parquet` — **69 450 rows**
 - Key : (player_qid or player, source_lang)
 
 | Column | Type | Description |
@@ -435,7 +435,7 @@ National-team titles: for each edition of a national-team competition (World Cup
 
 Coaches: one tenure per row (a coach of a club between two dates), from the Wikidata "head coach" property. Tenures without a start date are not published; caretaker coaches appear like the others.
 
-- Files : `coach/coach.2c6f10d8.parquet` — **8 710 rows**
+- Files : `coach/coach.ea02fde9.parquet` — **8 720 rows**
 - Key : (club, coach_qid, start_date)
 
 | Column | Type | Description |
@@ -451,7 +451,7 @@ Coaches: one tenure per row (a coach of a club between two dates), from the Wiki
 
 Coach profile (Wikidata): birth and Wikipedia pages, one row per coach of `coach`. Published only when `coaches` has read them.
 
-- Files : `coach_profile/coach_profile.c06af6eb.parquet` — **4 387 rows**
+- Files : `coach_profile/coach_profile.d926d845.parquet` — **4 389 rows**
 - Key : (coach_qid)
 
 | Column | Type | Description |
@@ -471,7 +471,7 @@ Coach profile (Wikidata): birth and Wikipedia pages, one row per coach of `coach
 
 Coaching career from the infobox of the coach's English Wikipedia page ("Teams managed"): clubs and national teams, assistant roles included, one row per team in the infobox order. Complements `coach` (Wikidata tenures of the clubs with squads).
 
-- Files : `coach_career/coach_career.b2034465.parquet` — **38 052 rows**
+- Files : `coach_career/coach_career.6ee939ba.parquet` — **38 063 rows**
 - Key : (coach_qid, seq)
 
 | Column | Type | Description |
@@ -489,7 +489,7 @@ Coaching career from the infobox of the coach's English Wikipedia page ("Teams m
 
 Matches: results, fixtures and details (ground, attendance, referee) of the league championships, the Champions League, World Cups, Euros, the Club World Cup, the Libertadores, the `world` repository and national teams since 1872. **Source: the open data of the OpenFootball project (github.com/openfootball, CC0)**, not Wikipedia; coverage depends on the competition (since 2000 for England, mostly recent seasons elsewhere). A match without a score has not been played yet.
 
-- Files : `match/match.15f58476.parquet` — **286 901 rows**
+- Files : `match/match.9f7cbf01.parquet` — **294 223 rows**
 - Key : (match_id)
 
 | Column | Type | Description |
@@ -538,7 +538,7 @@ Name of the `OF:*` competitions of `match` (those we do not have as a championsh
 
 Goalscorers of a match, when the source gives them (World Cups, Euros).
 
-- Files : `match_goal/match_goal.d4b06c2a.parquet` — **200 632 rows**
+- Files : `match_goal/match_goal.33f02578.parquet` — **200 779 rows**
 - Key : (match_id, seq)
 
 | Column | Type | Description |
@@ -555,7 +555,7 @@ Goalscorers of a match, when the source gives them (World Cups, Euros).
 
 Line-ups of a match, when the source gives them (6 championships: Premier League, Bundesliga, Liga, Serie A, Ligue 1, Austrian Bundesliga, since 2025/26).
 
-- Files : `match_lineup/match_lineup.993514ba.parquet` — **101 443 rows**
+- Files : `match_lineup/match_lineup.fb5e34c9.parquet` — **101 443 rows**
 - Key : (match_id, side, seq)
 
 | Column | Type | Description |
@@ -573,7 +573,7 @@ Line-ups of a match, when the source gives them (6 championships: Premier League
 
 Cards of a match, when the source gives the detail.
 
-- Files : `match_card/match_card.43867e43.parquet` — **119 588 rows**
+- Files : `match_card/match_card.43c56aa2.parquet` — **119 729 rows**
 - Key : (match_id, seq)
 
 | Column | Type | Description |
@@ -590,7 +590,7 @@ Cards of a match, when the source gives the detail.
 
 Height and birthplace from the `players` repository of OpenFootball (public domain), **only where the Wikipedia profile (`player_profile`) has none**: a Wikipedia value is never overwritten. A player is linked only by name AND exact birth date, never by name alone.
 
-- Files : `player_openfootball/player_openfootball.ffab143d.parquet` — **798 rows**
+- Files : `player_openfootball/player_openfootball.c4ebeb36.parquet` — **802 rows**
 - Key : (player_qid)
 
 | Column | Type | Description |
@@ -603,7 +603,7 @@ Height and birthplace from the `players` repository of OpenFootball (public doma
 
 External identifiers of a player read from Wikidata (never guessed): Transfermarkt (P2446) and FBref (P5750). One row per player that has at least one; they serve as outbound links.
 
-- Files : `player_external_id/player_external_id.b604124e.parquet` — **66 628 rows**
+- Files : `player_external_id/player_external_id.04a7d196.parquet` — **66 793 rows**
 - Key : (player_qid)
 
 | Column | Type | Description |
@@ -616,7 +616,7 @@ External identifiers of a player read from Wikidata (never guessed): Transfermar
 
 Top scorers of each league and each season, read from the "Top scorers" table of the season's Wikipedia page (no other computation). The rank is recomputed from the goals (standard competition ranking: 1, 2, 2, 4).
 
-- Files : `top_scorer/top_scorer.cc8e5c5c.parquet` — **2 042 rows**
+- Files : `top_scorer/top_scorer.613b88b9.parquet` — **2 067 rows**
 - Key : (competition, season, rank, player_name)
 
 | Column | Type | Description |
@@ -650,7 +650,7 @@ Points deducted in a league (sanctions), read from the season's Wikipedia page: 
 
 Transfers and loans read from Wikipedia's transfer lists (one page per window and country: "List of English football transfers summer 2025"). The fee exists only when the page gives it (mostly England, Spain, Italy); the French and German lists almost never do. A move read in two lists (out of one club, into the other) is merged.
 
-- Files : `transfer/transfer.38e0d810.parquet` — **132 430 rows**
+- Files : `transfer/transfer.c358b2e1.parquet` — **132 430 rows**
 - Key : (season, transfer_window, country, source_title, player_name, from_club, to_club)
 
 | Column | Type | Description |
@@ -815,7 +815,7 @@ Head coaches of the France national team, tenure by tenure, from Wikidata ("head
 
 Senior men's national teams: the infobox and crest of their English Wikipedia page. Free texts (nickname, records, landmark matches) are kept in English.
 
-- Files : `national_team/national_team.f1b3ab48.parquet` — **230 rows**
+- Files : `national_team/national_team.557a4a30.parquet` — **230 rows**
 - Key : (title)
 
 | Column | Type | Description |
@@ -863,7 +863,7 @@ Appearances in final tournaments, from the infobox.
 
 Honours, from the page's "Honours" section (friendly tournaments left out).
 
-- Files : `national_team_honour/national_team_honour.910d61b1.parquet` — **924 rows**
+- Files : `national_team_honour/national_team_honour.2881823c.parquet` — **927 rows**
 - Key : (title, seq)
 
 | Column | Type | Description |
@@ -878,7 +878,7 @@ Honours, from the page's "Honours" section (friendly tournaments left out).
 
 Last known squad of each national team ("Current squad" or "Latest squad" section).
 
-- Files : `national_team_squad/national_team_squad.27900a88.parquet` — **5 263 rows**
+- Files : `national_team_squad/national_team_squad.33856c0b.parquet` — **5 255 rows**
 - Key : (title, seq)
 
 | Column | Type | Description |
@@ -912,7 +912,7 @@ Titles under which player careers name a national team (redirects included), poi
 
 Profile read from the English Wikipedia infobox: full name, birthplace, height, death and **photo** (one row per player with at least one of these). Values **published as is by Wikipedia, unverified**.
 
-- Files : `player_profile/player_profile.f1e957bf.parquet` — **65 185 rows**
+- Files : `player_profile/player_profile.db09e974.parquet` — **65 331 rows**
 - Key : (player_qid or player)
 
 | Column | Type | Description |
@@ -933,7 +933,7 @@ Profile read from the English Wikipedia infobox: full name, birthplace, height, 
 
 Birth dates (Wikidata P569) of identified players.
 
-- Files : `birth/birth.799f8706.parquet` — **68 277 rows**
+- Files : `birth/birth.2ae8359e.parquet` — **68 481 rows**
 - Key : player_qid
 
 | Column | Type | Description |
@@ -946,7 +946,7 @@ Birth dates (Wikidata P569) of identified players.
 
 Wikipedia page of a club or a player in each language (en, fr, it, de, es for clubs; en, fr for players).
 
-- Files : `entity_wiki/entity_wiki.432e03d8.parquet` — **109 563 rows**
+- Files : `entity_wiki/entity_wiki.4a6d34ec.parquet` — **109 849 rows**
 - Key : (qid, lang)
 
 | Column | Type | Description |
@@ -962,13 +962,13 @@ Wikipedia page of a club or a player in each language (en, fr, it, de, es for cl
 
 | Files | rows | Description |
 |---|---|---|
-| `work_squad_movement/work_squad_movement.3a59a211.parquet` | 63 327 | player movements: date, transfer window, origin or destination club, loan or transfer |
-| `work_loan_out/work_loan_out.78c8590e.parquet` | 25 568 | players loaned out elsewhere (not in their parent club's squad, hence not in `squad`) |
-| `work_entity_label/work_entity_label.f3341b47.parquet` | 10 057 | English and French labels of Wikidata entities (cities, stadiums, leagues, clubs) |
+| `work_squad_movement/work_squad_movement.2dbd5bf2.parquet` | 63 670 | player movements: date, transfer window, origin or destination club, loan or transfer |
+| `work_loan_out/work_loan_out.ae861193.parquet` | 25 438 | players loaned out elsewhere (not in their parent club's squad, hence not in `squad`) |
+| `work_entity_label/work_entity_label.7772074b.parquet` | 10 075 | English and French labels of Wikidata entities (cities, stadiums, leagues, clubs) |
 | `work_player_alias/work_player_alias.c402c405.parquet` | 2 | name patches mapping a player name to their Wikipedia page |
-| `work_amendment_log/work_amendment_log.62165704.parquet` | 888 | log of corrections made to seasons or club-seasons |
-| `work_player_sitelinks/work_player_sitelinks.7f58d693.parquet` | 68 278 |  |
-| `work_uefa_country_coefficient/work_uefa_country_coefficient.10583681.parquet` | 53 |  |
+| `work_amendment_log/work_amendment_log.486df432.parquet` | 914 | log of corrections made to seasons or club-seasons |
+| `work_player_sitelinks/work_player_sitelinks.9b6c04ad.parquet` | 68 488 |  |
+| `work_uefa_country_coefficient/work_uefa_country_coefficient.3db931f0.parquet` | 53 |  |
 | `work_competition_wikidata/work_competition_wikidata.e5980bb3.parquet` | 92 | Wikidata identifier of competitions |
-| `work_club_work/work_club_work.e441f049.parquet` | 40 660 | Wikidata identifiers of clubs (country, city, stadium, league) whose labels are in `entity_label` |
+| `work_club_work/work_club_work.f83724ef.parquet` | 40 670 | Wikidata identifiers of clubs (country, city, stadium, league) whose labels are in `entity_label` |
 

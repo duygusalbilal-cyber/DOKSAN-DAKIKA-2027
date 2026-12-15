@@ -1,20 +1,20 @@
 {
-  "generated_at": "2026-12-12T04:10:38+00:00",
+  "generated_at": "2026-12-15T04:10:34+00:00",
   "files": {
     "squad": {
-      "path": "squad/2026-27.7119a93f.parquet",
-      "sha256": "7119a93fe919dccb7745aceafa31e4691950e83213d178500d5eacd35ac26ddb",
-      "rows": 34794
+      "path": "squad/2026-27.3bfe2a87.parquet",
+      "sha256": "3bfe2a87429182e1615fd494f9920621898b57f9cd74650e425c546517f8c616",
+      "rows": 35119
     },
     "club_season": {
-      "path": "club_season/2026-27.2e82f49b.parquet",
-      "sha256": "2e82f49b34dc03200b4e32ce2401f39ba846d451463a6ecc15e9c5accbd44dd5",
-      "rows": 1216
+      "path": "club_season/2026-27.7b253c27.parquet",
+      "sha256": "7b253c2774d5c6772cfc7e736895bf225012ce0b9e07aed6e4725d2ae16eb40a",
+      "rows": 1219
     },
     "club": {
-      "path": "club/club.76281d3e.parquet",
-      "sha256": "76281d3eeb74f08c384ad8b9fef63d21ceb5bf4e11959699d54796fc023a1712",
-      "rows": 43637
+      "path": "club/club.fd566fb3.parquet",
+      "sha256": "fd566fb339056c7e715e9cddab5803c6ad1f7e7da1debad47aac01ef00ee48eb",
+      "rows": 43648
     },
     "competition": {
       "path": "competition/competition.1dca7b73.parquet",
@@ -27,9 +27,9 @@
       "rows": 116
     },
     "birth": {
-      "path": "birth/birth.799f8706.parquet",
-      "sha256": "799f870621b1cbf435fd1930b8cf1f8b242882ea98cef2741d64390ea9e95cf9",
-      "rows": 68277
+      "path": "birth/birth.2ae8359e.parquet",
+      "sha256": "2ae8359ee8a2a9110d63fe6382ac0717b87ad4ab09f5699e2bbb55c6d2c96c3b",
+      "rows": 68481
     }
   }
 }
