@@ -10,6 +10,16 @@ Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası iç
 
 Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
+## Akıllı yardımcı antrenör (0.10.0)
+
+- **Yardımcı antrenör:** Manuel, Öneri ve Tam otomatik mod; değişiklik, taktik ve rotasyon için ayrı izinler.
+- **Otomatik oyuncu değişikliği:** kondisyon, sakatlık, ikinci sarı riski, performans ve skora göre; doğru mevkideki yedek, 5 hak / 3 pencere kuralı, her kararın gerekçesi anlatımda.
+- **Skora göre taktik:** geride hücum, önde kontrol, son dakika riski, 10 kişi düzeni; elle müdahale önceliklidir.
+- **Uyarı paneli:** önem seviyeli bildirimler, Uygula / Reddet / Daha sonra hatırlat.
+- **Rotasyon:** 7 seçenek, maçın önemi, “İlk 11'de sabitle”, mevki dağılımına uygun kulübe.
+- **Rakip yapay zekâsı:** farklı teknik direktör karakterleri, maç içi değişiklik ve taktik kararları.
+- **Yarıda kalan maç** sayfa yenilense de kaldığı dakikadan devam eder.
+
 ## Gerçekçi maç motoru ve mevkiler (0.9.0)
 
 - **Maç motoru:** her şut için mesafe, açı, şut türü, pas kalitesi ve savunma baskısından gerçek bir beklenen gol (xG) hesaplanır; gol olasılığı aynı modelden şutçu ve kaleci yetenekleriyle türetilir. Maç başına ≈2.7 gol, ≈%30 isabetli şut dönüşümü, ≈0.25 penaltı golü, ≈0.17 kırmızı kart.

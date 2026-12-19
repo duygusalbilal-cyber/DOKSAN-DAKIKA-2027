@@ -15,7 +15,7 @@ import {injuryRisk,recoverWeek} from "./fitness";
 import {matchDate} from "./calendar";
 import type {Career,Match} from './engine';
 
-export interface Management extends TacticalPlan,ClubOperations,DevelopmentOptions { lineup:number[]; formation:string; tempo:number; press:number; training:string; fitness:Record<number,number>; fatigue?:Record<number,number>; sharpness?:Record<number,number>; morale:number; news:string[]; ledger:{label:string;amount:number}[]; contracts?:Record<number,{wage:number;until:number}>; injuries?:Record<number,number>; sponsor?:number; board?:number; fans?:number; reputation?:number; unemployed?:boolean; jobOffers?:number[]; facilities?:number; staff?:Partial<Record<StaffRole,number>>; academy?:Career['players']; intakeSeason?:number; listed?:number[]; loans?:Record<number,{from:number;until:number;option:number;obligation?:number}>; transferHistory?:{playerId?:number;player:string;from:number;to:number;fee:number;season:number;week:number;kind:string}[]; bench?:number[]; captain?:number; penalty?:number; freeKick?:number; corner?:number; attitude?:string; passing?:string; roles?:Record<number,string>; suspensions?:Record<number,number>; objective?:SeasonObjective; reviews?:SeasonReview[]; rotation?:Rotation }
+export interface Management extends TacticalPlan,ClubOperations,DevelopmentOptions { lineup:number[]; formation:string; tempo:number; press:number; training:string; fitness:Record<number,number>; assistant?:Partial<import('./assistant').AssistantSettings>; pinned?:number[]; fatigue?:Record<number,number>; sharpness?:Record<number,number>; morale:number; news:string[]; ledger:{label:string;amount:number}[]; contracts?:Record<number,{wage:number;until:number}>; injuries?:Record<number,number>; sponsor?:number; board?:number; fans?:number; reputation?:number; unemployed?:boolean; jobOffers?:number[]; facilities?:number; staff?:Partial<Record<StaffRole,number>>; academy?:Career['players']; intakeSeason?:number; listed?:number[]; loans?:Record<number,{from:number;until:number;option:number;obligation?:number}>; transferHistory?:{playerId?:number;player:string;from:number;to:number;fee:number;season:number;week:number;kind:string}[]; bench?:number[]; captain?:number; penalty?:number; freeKick?:number; corner?:number; attitude?:string; passing?:string; roles?:Record<number,string>; suspensions?:Record<number,number>; objective?:SeasonObjective; reviews?:SeasonReview[]; rotation?:Rotation }
 
 export interface SeasonObjective {season:number;target:number;label:string;teams:number}
 export interface SeasonReview {season:number;position:number;target:number;label:string;verdict:string;board:number}
@@ -90,31 +90,78 @@ export function selectLineup(c:Career,m:Management){
    p.ability*slotFit(p,m.formation,slot)*(.64+.36*(m.fitness[p.id]??100)/100)+((form.get(p.id)??6)-6)*3+((m.playerMorale?.[p.id]??m.morale)-65)/12);
 }
 
-export type Rotation="Yok"|"Az"|"Tam";
+export type Rotation="Yok"|"Az"|"Dengeli"|"Tam"|"Genç"|"Önemli"|"EnIyi";
 export const rotations:Record<Rotation,{label:string;hint:string;tired:number;keeper:number;fresh:number;gap:number}>={
- Yok:{label:"Rotasyon yok",hint:"İlk 11 kondisyona bakılmadan korunur.",tired:0,keeper:0,fresh:100,gap:0},
+ Yok:{label:"Rotasyon yok",hint:"İlk 11 kondisyona bakılmadan korunur (sakat/cezalı oyuncular yine çıkarılır).",tired:0,keeper:0,fresh:100,gap:0},
  Az:{label:"Az rotasyon",hint:"Kondisyonu %70'in altına düşen oyuncular dinlendirilir.",tired:70,keeper:55,fresh:85,gap:8},
- Tam:{label:"Tam rotasyon",hint:"Kondisyonu %85'in altındaki oyuncular dinç yedeklerle değişir.",tired:85,keeper:65,fresh:90,gap:15}
+ Dengeli:{label:"Dengeli rotasyon",hint:"Kondisyonu %78'in altındaki oyuncular, yakın seviyede dinç bir yedek varsa dinlenir.",tired:78,keeper:60,fresh:87,gap:11},
+ Tam:{label:"Tam rotasyon",hint:"Kondisyonu %85'in altındaki oyuncular dinç yedeklerle değişir.",tired:85,keeper:65,fresh:90,gap:15},
+ "Genç":{label:"Genç ağırlıklı",hint:"Yorgun oyuncuların yerine öncelikle 21 yaş ve altı oyuncular oynar.",tired:82,keeper:60,fresh:85,gap:20},
+ "Önemli":{label:"Önemli maç kadrosu",hint:"Kondisyonu %60'ın üstündeki en güçlü kadro; rotasyon yapılmaz.",tired:60,keeper:45,fresh:70,gap:0},
+ EnIyi:{label:"Otomatik en iyi ilk 11",hint:"Mevki uyumu, güç, kondisyon, form ve morale göre en iyi ilk 11 baştan kurulur.",tired:0,keeper:0,fresh:0,gap:0}
 };
-/** Maç öncesi yardımcı antrenör, seçilen rotasyona göre yorgun ilk 11 oyuncularını dinç yedeklerle değiştirir. */
-export function rotateLineup(c:ManagedCareer,m=management(c)):{lineup:number[];changes:[string,string][]}{
- const rule=rotations[m.rotation??"Yok"], lineup=[...m.lineup], changes:[string,string][]=[], rested=new Set<number>();
- if(!rule.tired||lineup.length!==11)return {lineup,changes};
- const fit=(id:number)=>m.fitness[id]??100;
+
+/** Sıradaki maçın önemi (0–1) ve nedenleri: derbi, rakip gücü, kupa, şampiyonluk/küme yarışı. */
+export function matchImportance(c:ManagedCareer):{value:number;reasons:string[];opponentRatio:number}{
+ const match=c.fixtures[c.week]?.find(m=>m.home===c.clubId||m.away===c.clubId);
+ if(!match)return {value:0,reasons:[],opponentRatio:1};
+ const opponent=match.home===c.clubId?match.away:match.home;
+ const ratio=squadStrength(c,c.clubId)/Math.max(1,squadStrength(c,opponent));
+ const reasons:string[]=[];let value=.35;
+ const own=c.clubs.find(x=>x.id===c.clubId), opp=c.clubs.find(x=>x.id===opponent);
+ if(own?.city&&own.city===opp?.city){value+=.3;reasons.push("derbi");}
+ if(ratio<.97){value+=.2;reasons.push("güçlü rakip");}
+ else if(ratio>1.1){value-=.15;reasons.push("rakip daha zayıf");}
+ if(match.competition?.startsWith("cup:")){value+=.15;reasons.push("kupa maçı");}
+ if(c.week>=c.fixtures.length*.7){
+   const table=standings(c), position=table.findIndex(row=>row.id===c.clubId);
+   if(position>=0&&(position<3||position>=table.length-4)){value+=.15;reasons.push(position<3?"şampiyonluk yarışı":"küme düşme hattı");}
+ }
+ return {value:Math.max(0,Math.min(1,value)),reasons,opponentRatio:ratio};
+}
+
+/**
+ * Maç öncesi yardımcı antrenör rotasyonu. Seçilen rotasyon, maçın önemi ve rakip gücüyle birlikte uygulanır.
+ * "İlk 11'de sabitle" ile korunan oyuncular yalnızca sakat/cezalıysa değişir. Her değişikliğin nedeni döner.
+ */
+export function rotateLineup(c:ManagedCareer,m=management(c)):{lineup:number[];changes:[string,string,string?][]}{
+ // Tam otomatik yardımcı antrenöre rotasyon izni verildiyse ve kullanıcı rotasyon seçmediyse dengeli rotasyon uygulanır.
+ const auto=m.assistant?.mode==="otomatik"&&m.assistant?.allowRotation;
+ const mode=(m.rotation&&m.rotation!=="Yok"?m.rotation:auto?"Dengeli":(m.rotation??"Yok")) as Rotation, rule=rotations[mode]??rotations.Yok;
  const squad=c.players.filter(p=>p.clubId===c.clubId&&!unavailable(m,p.id));
+ const changes:[string,string,string?][]=[];
+ const named=(id:number)=>c.players.find(p=>p.id===id)?.name??"";
+ if(mode==="EnIyi"){
+   const best=selectLineup(c,m);
+   best.forEach((id,slot)=>{const old=m.lineup[slot];if(old!==undefined&&old!==id&&!best.includes(old))changes.push([named(old),named(id),"en iyi ilk 11"]);});
+   return {lineup:best,changes};
+ }
+ const lineup=[...m.lineup], rested=new Set<number>(), pinned=new Set(m.pinned??[]);
+ if(lineup.length!==11)return {lineup,changes};
+ const importance=matchImportance(c);
+ // Önemli maçta daha az, zayıf rakibe karşı daha çok rotasyon.
+ const shift=mode==="Önemli"||mode==="Yok"?0:importance.value>=.7?-8:importance.opponentRatio>1.1?5:0;
+ const fit=(id:number)=>m.fitness[id]??100;
  lineup.forEach((id,slot)=>{
    const starter=c.players.find(p=>p.id===id&&p.clubId===c.clubId); if(!starter)return;
-   const keeper=slot===0, limit=keeper?rule.keeper:rule.tired, out=unavailable(m,id);
-   if(!out&&fit(id)>=limit)return;
-   const value=(p:typeof starter)=>p.ability*slotFit(p,m.formation,slot);
-   const best=squad.filter(p=>!lineup.includes(p.id)&&!rested.has(p.id)&&keeper===(p.position==="KL")&&(out||fit(p.id)>=rule.fresh&&value(p)>=value(starter)-rule.gap))
+   const keeper=slot===0, out=unavailable(m,id);
+   const limit=(keeper?rule.keeper:rule.tired)+(rule.tired?shift:0);
+   if(!out&&(pinned.has(id)||!rule.tired||fit(id)>=limit))return;
+   const value=(p:typeof starter)=>p.ability*slotFit(p,m.formation,slot)+(mode==="Genç"&&p.age<=21?rule.gap*.8:0);
+   const best=squad.filter(p=>!lineup.includes(p.id)&&!rested.has(p.id)&&keeper===(p.position==="KL")&&slotFit(p,m.formation,slot)>=.78&&
+     (out||fit(p.id)>=rule.fresh&&value(p)>=value(starter)-rule.gap))
      .sort((a,b)=>value(b)-value(a)||a.id-b.id)[0];
-   if(best){rested.add(id);lineup[slot]=best.id;changes.push([starter.name+(out?" (sakat/cezalı)":""),best.name]);}
+   if(best){
+     rested.add(id);lineup[slot]=best.id;
+     const reason=out?((m.injuries?.[id]??0)>0?"sakat":"cezalı"):mode==="Genç"&&best.age<=21?`kondisyon %${Math.round(fit(id))}, genç oyuncuya süre`:
+       `kondisyon %${Math.round(fit(id))}${importance.reasons.length?` · ${importance.reasons.join(", ")}`:""}`;
+     changes.push([starter.name,best.name,reason]);
+   }
  });
  return {lineup,changes};
 }
-export function rotationNote(changes:[string,string][]){
- return changes.length?`Rotasyon · ${changes.map(([a,b])=>`${a} yerine ${b} oynayacak`).join("; ")}.`:"";
+export function rotationNote(changes:[string,string,string?][]){
+ return changes.length?`Rotasyon · ${changes.map(([a,b,why])=>`${a} yerine ${b} oynayacak${why?` (${why})`:""}`).join("; ")}.`:"";
 }
 
 export function matchLineup(c:ManagedCareer, lineup=management(c).lineup) {

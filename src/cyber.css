@@ -13,3 +13,33 @@
 .save-slot.corrupt{opacity:.75;border-left:3px solid #e53935}
 @media (prefers-reduced-motion:reduce){.cyber-player.picked{animation:none}}
 .cyber-player .tactics-name{border-bottom:3px solid var(--fit,transparent);padding-bottom:1px}
+/* Aşama 2 · yardımcı antrenör */
+.rotation-options{flex-wrap:wrap}
+.pin{background:none;border:0;padding:0 4px;opacity:.3;cursor:pointer;font-size:.85rem}
+.pin.on{opacity:1}
+.assistant-settings{display:grid;gap:8px}
+.assistant-settings fieldset{border:1px solid #ffffff22;border-radius:8px;padding:8px 10px;display:grid;gap:4px}
+.assistant-settings legend{font-weight:700;padding:0 4px}
+.assistant-settings label{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.assistant-settings input[type=range]{flex:1 1 140px}
+.assistant-modes{display:flex;gap:4px;flex-wrap:wrap}
+.assistant-modes button.active{background:#ffd23f;color:#111;font-weight:700}
+.assistant-alerts{border:1px solid #ffffff2a;border-radius:10px;padding:6px 8px;margin:6px 0;background:#0d1622cc}
+.assistant-alerts h3{margin:0 0 4px;font-size:.85rem;color:#ffdb75}
+.assistant-alerts ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.assistant-alerts li{display:grid;gap:4px;padding:6px;border-radius:6px;border-left:4px solid #888;background:#ffffff0d;font-size:.85rem}
+.assistant-alerts .alert-level{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;opacity:.85}
+.assistant-alerts .alert-actions{display:flex;gap:6px;flex-wrap:wrap}
+.assistant-alerts .alert-actions button{padding:3px 8px;font-size:.78rem}
+.assistant-alerts .lvl-critical{border-left-color:#e53935;background:#e5393522}
+.assistant-alerts .lvl-high{border-left-color:#ff8c1a}
+.assistant-alerts .lvl-mid{border-left-color:#f2c500}
+.assistant-alerts .lvl-low{border-left-color:#7fb3ff}
+.assistant-prematch,.assistant-tactics{margin:8px 0}
+.assistant-prematch summary,.assistant-tactics summary{cursor:pointer;font-weight:700}
+.assistant-alerts ul{max-height:230px;overflow:auto}
+.assistant-alerts li{grid-template-columns:1fr;font-size:.8rem;padding:5px 6px}
+.assistant-alerts .alert-level{display:inline;margin-right:4px}
+.assistant-alerts .alert-actions button{padding:2px 7px;font-size:.72rem}
+.assistant-settings label.check{flex-wrap:nowrap;align-items:flex-start;text-align:left}
+.assistant-settings label.check input{flex:0 0 auto;margin-top:3px;width:auto}
