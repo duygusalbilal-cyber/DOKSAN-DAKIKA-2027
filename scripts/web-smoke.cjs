@@ -26,6 +26,8 @@ async function verify(){
   try {
     browser=await chromium.launch({channel:"chrome",headless:true});
     const context=await browser.newContext();
+    // Sakatlıkta otomatik duraklatma bu akış testinde kapalı: rastgele bir sakatlık maçı beklemeye alır.
+    await context.addInitScript(()=>{try{localStorage.setItem("dd27-auto-pause","off");}catch{}});
     const page=await context.newPage();
     const url=`http://127.0.0.1:${server.address().port}/`;
     await page.goto(url);
@@ -65,7 +67,8 @@ async function verify(){
     await page.getByRole("button",{name:"Yedekle",exact:true}).click();
     await page.getByText("Kariyer yedeği oluşturuldu.",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Kariyer kayıtları",exact:true}).click();
-    await page.getByRole("button",{name:"Yeni kayıt olarak geri yükle",exact:true}).click();
+    // Otomatik yedekler de listelendiği için manuel yedeğin satırındaki düğme seçilir.
+    await page.locator(".save-slot",{hasText:"Manuel yedek"}).getByRole("button",{name:"Yeni kayıt olarak geri yükle",exact:true}).click();
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
     await page.getByRole("button",{name:"Taktik",exact:true}).click();
     await page.getByRole("button",{name:"Otomatik ilk 11",exact:true}).click();

@@ -23,6 +23,10 @@ export interface Player {
   simulated?: boolean;
   retired?: boolean;
   position: string;
+  /** Ayrıntılı doğal mevki (SĞB, STP, DOS, SNT…). Yoksa positions.ts kararlı bir tahmin üretir. */
+  detail?: string;
+  /** Antrenmanla öğrenilen veya kayıtlı ek mevkiler. */
+  altPositions?: string[];
   ability: number;
   potential: number;
   value: number;

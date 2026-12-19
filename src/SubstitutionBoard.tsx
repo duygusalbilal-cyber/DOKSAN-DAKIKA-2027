@@ -2,7 +2,8 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import type {PointerEvent as ReactPointerEvent} from "react";
 import type {Player} from "./engine";
-import {formations,positionForSlot,unavailable} from "./management";
+import {formations,positionForSlot,unavailable,slotFit} from "./management";
+import {slotPosition} from "./positions";
 import type {Management} from "./management";
 import {formationPoints} from "./pitchEngine";
 import {liveRating} from "./liveMatch";
@@ -31,6 +32,9 @@ type Drag={id:number;x:number;y:number;startX:number;startY:number;active:boolea
 
 /** Maç içi kondisyon tahmini: başlangıç kondisyonu ve dayanıklılığa göre dakika başına düşüş. */
 export function condition(p:Player,mg:Management,live:Live){
+ // Maç motorunun gerçek kondisyon değeri; motor henüz hesaplamadıysa (yedekler) maç öncesi kondisyon.
+ const tracked=live.condition?.[p.id];
+ if(tracked!==undefined)return Math.max(5,Math.round(tracked));
  const minutes=live.minutes[p.id]??0;
  const stamina=attributesFor(p).stamina;
  return Math.max(5,Math.round((mg.fitness[p.id]??100)-minutes*(.1+(100-stamina)/260)));
@@ -150,7 +154,7 @@ export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,w
    const rating=liveRating(live,p,own);
    const fit=condition(p,mg,live);
    const role=slot!==undefined?positionForSlot(shape,slot):undefined;
-   const misplaced=role!==undefined&&roleFit(p,role)<1;
+   const misplaced=role!==undefined&&slot!==undefined&&slotFit(p,shape,slot)<.9;
    const pending=changes.some(c=>c.in===p.id||c.out===p.id);
    const stats=live.players[p.id];
    return <div key={p.id} data-drop-id={p.id} className={`sub-card ${selected===p.id?"picked":""} ${String(p.id)===over?"drop-over":""} ${pending?"pending":""} ${drag?.active&&drag.id===p.id?"dragging":""}`}
@@ -183,11 +187,11 @@ export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,w
          <circle cx="50" cy="31" r="7" fill="none" stroke="#e0f5e5" strokeWidth=".35"/>
          {draft.map((id,slot)=>{const p=byId.get(id);const pt=points[slot];if(!p||!pt)return null;
            const fit=condition(p,mg,live),injured=live.players[id]?.injured,red=live.players[id]?.red;
-           const misplaced=roleFit(p,positionForSlot(shape,slot))<1;
+           const misplaced=slotFit(p,shape,slot)<.9;
            return <g key={id} data-drop-id={id} className={`board-player ${selected===id?"picked":""} ${String(id)===over?"drop-over":""}`}
              transform={`translate(${pt[0]} ${pt[1]*.6+1})`} onPointerDown={e=>start(e,id,true)} style={{touchAction:"none"}}>
              <circle r="3.8" fill={red?"#555":kit.primary} stroke={injured?"#ff5a4e":misplaced?"#ffcf4a":kit.secondary} strokeWidth={injured||misplaced?".9":".6"}/>
-             <text y="1.3" textAnchor="middle" className="board-pos">{positionForSlot(shape,slot)}</text>
+             <text y="1.3" textAnchor="middle" className="board-pos">{slotPosition(shape,slot,formations[shape])}</text>
              <text y="7.2" textAnchor="middle" className="board-name">{shortName(p.name)}</text>
              <rect x="-4" y="8.2" width="8" height=".9" fill="#ffffff33"/><rect x="-4" y="8.2" width={8*fit/100} height=".9" fill={fit>=75?"#3ccf7e":fit>=55?"#e9b949":"#e2574c"}/>
              {injured&&<text x="4.5" y="-3.5" className="board-flag">✚</text>}

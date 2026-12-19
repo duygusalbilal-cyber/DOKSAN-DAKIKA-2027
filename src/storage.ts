@@ -5,6 +5,52 @@ export interface CareerSlot {
   revision: number;
   updatedAt: string;
   career: Career;
+  /** Kullanıcının verdiği kayıt adı. */
+  name?: string;
+  /** Kayıt okunamadı veya doğrulanamadıysa nedeni. */
+  corrupt?: string;
+}
+
+/** Kayıt veri sürümü. Eski kayıtlar migrateCareer ile bu sürüme taşınır. */
+export const SAVE_SCHEMA=2;
+/** Her kariyer için saklanan dönüşümlü otomatik yedek sayısı. */
+export const AUTO_BACKUPS=3;
+
+/** Yedek kayıtlar (manuel, otomatik, sezon) doğrudan üzerine yazılmaz; yeni kayıt olarak geri yüklenir. */
+export function isBackupId(id:string){return id.startsWith("backup-")||id.startsWith("auto-")||id.startsWith("season-");}
+export function backupKind(id:string){
+  return id.startsWith("auto-")?"Otomatik yedek":id.startsWith("season-")?"Sezon yedeği":id.startsWith("backup-")?"Manuel yedek":"Kariyer";
+}
+
+/**
+ * Eski kayıtları güncel veri sürümüne taşır. Hiçbir oyun verisini silmez; yalnızca eksik alanları
+ * tamamlar ve aralık dışı değerleri düzeltir. Aynı kayıt birden fazla kez taşınırsa sonuç değişmez.
+ */
+export function migrateCareer<T extends Career>(career:T):T{
+  const c=career as T&{schema?:number;management?:{fitness?:Record<number,number>;fatigue?:Record<number,number>;sharpness?:Record<number,number>}};
+  if((c.schema??1)>=SAVE_SCHEMA)return career;
+  const m=c.management;
+  const fitness=m?.fitness?Object.fromEntries(Object.entries(m.fitness).map(([id,v])=>[id,Number.isFinite(v)?Math.max(30,Math.min(100,v)):100])):undefined;
+  return {...c,schema:SAVE_SCHEMA,...(m?{management:{...m,fitness,fatigue:m.fatigue??{},sharpness:m.sharpness??{}}}:{})};
+}
+
+function quotaError(error:unknown){
+  const name=(error as {name?:string})?.name;
+  return name==="QuotaExceededError"||name==="NS_ERROR_DOM_QUOTA_REACHED"
+    ?Error("Tarayıcı depolama alanı dolu. Eski yedekleri silin veya kariyeri JSON olarak dışa aktarın."):undefined;
+}
+
+/** Depolama durumu: kullanılan/kota (destekleyen tarayıcılarda) ve kalıcı depolama izni. */
+export async function storageHealth(){
+  try{
+    const estimate=await navigator.storage?.estimate?.();
+    const persisted=await navigator.storage?.persisted?.();
+    return {usage:estimate?.usage??0,quota:estimate?.quota??0,persisted:!!persisted};
+  }catch{return {usage:0,quota:0,persisted:false};}
+}
+/** Tarayıcıdan kayıtların otomatik temizlenmemesini ister (izin verilmezse sessizce devam eder). */
+export async function requestPersistentStorage(){
+  try{return await navigator.storage?.persist?.()??false;}catch{return false;}
 }
 
 export function validateCareer(value: unknown): Career {
@@ -79,10 +125,16 @@ export async function listCareers(): Promise<CareerSlot[]> {
         const cursor = request.result;
         if (!cursor) { resolve(slots.sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))); return; }
         const id = String(cursor.key);
+        let slot:CareerSlot|undefined;
         if (id === "active" || id.startsWith("backup-")) {
-          slots.push({id, revision:cursor.value?.revision ?? 0, updatedAt:cursor.value?.savedAt ?? "", career:cursor.value});
-        } else if (id.startsWith("slot-")) {
-          slots.push(cursor.value);
+          slot={id, revision:cursor.value?.revision ?? 0, updatedAt:cursor.value?.savedAt ?? "", career:cursor.value, name:cursor.value?.name};
+        } else if (id.startsWith("slot-") || id.startsWith("auto-") || id.startsWith("season-")) {
+          slot={...cursor.value,id};
+        }
+        if(slot){
+          // Bozuk kayıt tespiti: doğrulanamayan kayıt listede işaretlenir, açılmaz ve diğer kayıtları engellemez.
+          try{validateCareer(slot.career);}catch(e){slot={...slot,corrupt:e instanceof Error?e.message:"Okunamayan kayıt"};}
+          slots.push(slot);
         }
         cursor.continue();
       };
@@ -95,6 +147,7 @@ export async function saveCareer(career: Career, previous?: CareerSlot): Promise
   const db = await openDB();
   const id = previous?.id ?? "slot-" + crypto.randomUUID();
   const slot = {id, revision:(previous?.revision ?? 0)+1, updatedAt:new Date().toISOString(), career};
+  let rotation:{before:Career;name?:string}|undefined;
   try {
     await new Promise<void>((resolve,reject) => {
       const tx = db.transaction("careers","readwrite");
@@ -110,18 +163,77 @@ export async function saveCareer(career: Career, previous?: CareerSlot): Promise
           return;
         }
         if(id==="active"&&revision===0)store.put(latest,"backup-legacy-active");
-        store.put(id === "active" ? {...career,revision:slot.revision,savedAt:slot.updatedAt} : slot,id);
+        const storedName:string|undefined = previous?.name ?? latest?.name;
+        const stored = id === "active" ? {...career,revision:slot.revision,savedAt:slot.updatedAt,name:storedName} : {...slot,name:storedName};
+        store.put(stored,id);
+        // Dönüşümlü otomatik yedek: yeni oyun haftasına geçildiğinde (maç sonrası) önceki durum ayrı bir işlemle saklanır.
+        const before:Career|undefined = id==="active" ? latest : latest?.career;
+        if(before && (before.week!==career.week || before.season!==career.season))rotation={before,name:storedName};
       };
       tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(conflict ? Error("Kayıt başka bir oturumda güncellendi. Kariyer listesinden son sürümü açın.") : tx.error);
+      tx.onabort = () => reject(conflict ? Error("Kayıt başka bir oturumda güncellendi. Kariyer listesinden son sürümü açın.") : quotaError(tx.error) ?? tx.error);
+      tx.onerror = () => { if(quotaError(tx.error)) tx.abort(); };
     });
-    return slot;
+    if(rotation)await writeRotation(db,id,slot.revision,slot.updatedAt,rotation.before,rotation.name).catch(()=>undefined);
+    return {...slot,name:previous?.name};
   } finally { db.close(); }
+}
+
+/** Otomatik ve sezon yedekleri. Başarısız olursa (ör. depolama dolu) ana kayıt etkilenmez. */
+function writeRotation(db:IDBDatabase,id:string,revision:number,updatedAt:string,before:Career,name?:string){
+  return new Promise<void>((resolve,reject)=>{
+    const tx=db.transaction("careers","readwrite"), store=tx.objectStore("careers");
+    const key=id.replace(/^slot-/,""), auto=`auto-${key}-${revision%AUTO_BACKUPS}`;
+    store.put({id:auto,revision:revision-1,updatedAt,career:before,name},auto);
+    // Sezon geçişinde biten sezonun son hali ayrıca saklanır (son iki sezon).
+    const season=(before as Career).season;
+    const next=(store.get(id));
+    next.onsuccess=()=>{
+      const current:Career|undefined=id==="active"?next.result:next.result?.career;
+      if(current&&current.season!==season){
+        store.put({id:`season-${key}-${season}`,revision:revision-1,updatedAt,career:before,name},`season-${key}-${season}`);
+        store.delete(`season-${key}-${season-2}`);
+      }
+    };
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error);
+  });
 }
 
 export async function loadCareer(): Promise<CareerSlot|null> {
   const slots = await listCareers();
-  return slots.find(slot => !slot.id.startsWith("backup-")) ?? null;
+  return slots.find(slot => !isBackupId(slot.id) && !slot.corrupt) ?? null;
+}
+
+/** Kayda isim verir (yalnızca isim değişir, oyun verisine dokunulmaz). */
+export async function renameCareer(id:string,name:string):Promise<void>{
+  const db=await openDB();
+  try{
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction("careers","readwrite"), store=tx.objectStore("careers"), request=store.get(id);
+      request.onsuccess=()=>{
+        const value=request.result;
+        if(!value){tx.abort();return;}
+        store.put({...value,name:name.trim().slice(0,60)},id);
+      };
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(Error("Kayıt bulunamadı."));
+    });
+  }finally{db.close();}
+}
+
+/** Yalnızca yedek kayıtları siler (kullanıcı onayından sonra çağrılmalı). Aktif kariyer yuvaları silinemez. */
+export async function deleteBackup(id:string):Promise<void>{
+  if(!isBackupId(id))throw Error("Yalnızca yedek kayıtlar silinebilir.");
+  const db=await openDB();
+  try{
+    await new Promise<void>((resolve,reject)=>{
+      const tx=db.transaction("careers","readwrite");
+      tx.objectStore("careers").delete(id);
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close();}
 }
 
 export async function backupCareer(career: Career): Promise<void> {
@@ -132,7 +244,7 @@ export async function backupCareer(career: Career): Promise<void> {
       const tx = db.transaction("careers","readwrite");
       tx.objectStore("careers").put(career,"backup-"+crypto.randomUUID());
       tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
+      tx.onabort = () => reject(quotaError(tx.error) ?? tx.error);
     });
   } finally { db.close(); }
 }
