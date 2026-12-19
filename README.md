@@ -10,6 +10,16 @@ Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası iç
 
 Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
+## Gerçekçi maç motoru ve mevkiler (0.9.0)
+
+- **Maç motoru:** her şut için mesafe, açı, şut türü, pas kalitesi ve savunma baskısından gerçek bir beklenen gol (xG) hesaplanır; gol olasılığı aynı modelden şutçu ve kaleci yetenekleriyle türetilir. Maç başına ≈2.7 gol, ≈%30 isabetli şut dönüşümü, ≈0.25 penaltı golü, ≈0.17 kırmızı kart.
+- **Hakemler:** kart eğilimi ve faul toleransı farklı hakem karakterleri; kartlar faulün konumu, şiddeti ve maçın gerginliğine bağlı.
+- **Ayrıntılı mevkiler:** KL, SĞB, SLB, STP, SĞKB, SLKB, DOS, MO, OOS, SĞO, SLO, SĞK, SLK, SNT, GF; renkli mevki uyumu ve 12 diziliş.
+- **Kondisyon:** maç içi kondisyon, maç keskinliği ve birikmiş yorgunluk; maçlar arası gün sayısına göre toparlanma.
+- **Kayıt güvenliği:** veri sürümü ve göç, dönüşümlü otomatik yedekler, sezon yedekleri, bozuk kayıt tespiti, kayıt adlandırma.
+
+Ayrıntılar ve kalan aşamalar: [GELISTIRME_DURUMU.md](GELISTIRME_DURUMU.md). Motor ölçümü: `ENGINE_STATS=4000 npx vite-node scripts/engineStats.ts`.
+
 ## FM Edition (0.6.0)
 
 Football Manager tarzı yönetim katmanı:

@@ -1,6 +1,6 @@
 {
   "name": "doksan-dakika-2027",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Turkish football management simulation",
   "private": true,
   "main": "electron/main.cjs",
@@ -16,11 +16,12 @@
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^3.1.4",
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.12"
+    "vitest": "^3.1.4"
   },
   "build": {
     "appId": "com.doksandakika.manager2027",

@@ -1,6 +1,7 @@
 import type {Career} from "./engine";
 import {ensureContracts} from "./management";
 import {officialColors} from "./clubColors";
+import {migrateCareer} from "./storage";
 
 /**
  * Hafif kariyer hazırlığı. 12 MB'lık futbol veri paketini yalnızca
@@ -18,7 +19,7 @@ export async function prepareCareer(career:Career):Promise<Career>{
     const {migrateCareerRatings}=await import("./realCareer");
     next=migrateCareerRatings(next);
   }
-  return ensureContracts(withOfficialColors(next));
+  return migrateCareer(ensureContracts(withOfficialColors(next)));
 }
 
 /** Eski kayıtlardaki kulüplere resmi renkleri uygular; kullanıcının seçtiği renklere dokunmaz. */

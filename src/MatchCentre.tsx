@@ -168,7 +168,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
          while(!matchOver(result))result=tick(result,prepared,other,50,50);
          return [other.home,{score:result.score,report:summary(result)}];
        }));
-       pending.current=advance(prepared,Math.random,live?.score,live?.minutes,live?summary(live):undefined,completed);
+       pending.current=advance(prepared,Math.random,live?.score,live?.minutes,live?summary(live,true):undefined,completed);
      }
      if(await commit(pending.current)){
        if(document.fullscreenElement===screen.current)await document.exitFullscreen().catch(()=>{});

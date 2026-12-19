@@ -19,7 +19,7 @@ import {
   createWorld,newCareer,standings,nextSeason
 } from "./engine";
 import type {Career} from "./engine";
-import {saveCareer,loadCareer,listCareers,validateCareer} from "./storage";
+import {saveCareer,loadCareer,listCareers,validateCareer,isBackupId,backupKind,renameCareer,deleteBackup,requestPersistentStorage} from "./storage";
 import type {CareerSlot} from "./storage";
 import "./style.css";
 import "./stadiumTheme.css";
@@ -71,6 +71,7 @@ function App(){
     window.dispatchEvent(new CustomEvent("dd27:startup",{
       detail:{message:"Kariyer kayıtları okunuyor…",ready:false}
     }));
+    void requestPersistentStorage();
     loadCareer().then(async saved=>{
       if(saved){
         window.dispatchEvent(new CustomEvent("dd27:startup",{detail:{message:"Kariyer hazırlanıyor…",ready:false}}));
@@ -172,20 +173,34 @@ function App(){
       const file=e.target.files?.[0];if(file)void importCareer(file);e.target.value="";
     }}/></label>
     <p role="status">{status}</p>
-    {library.map(saved=><div className="match" key={saved.id}>
-      <span>{saved.career?.manager??"Okunamayan kayıt"} · {saved.career?.season} · Hafta {(saved.career?.week??0)+1} {saved.id.startsWith("backup-")?"· Yedek":""}</span>
-      <button disabled={busy} onClick={async ()=>{
+    {library.map(saved=>{
+      const backup=isBackupId(saved.id);
+      const club=saved.career?.clubs?.find?.(x=>x.id===saved.career.clubId)?.name;
+      const when=saved.updatedAt?new Date(saved.updatedAt).toLocaleString("tr-TR",{dateStyle:"short",timeStyle:"short"}):"";
+      return <div className={"match save-slot"+(saved.corrupt?" corrupt":"")} key={saved.id}>
+      <span><b>{saved.name||saved.career?.manager||"Okunamayan kayıt"}</b> · {club??"?"} · {saved.career?.season} · Hafta {(saved.career?.week??0)+1}
+        {" · "}{backupKind(saved.id)}{when?` · ${when}`:""}{saved.corrupt?` · ⚠ Bozuk kayıt: ${saved.corrupt}`:""}</span>
+      <button disabled={busy||!!saved.corrupt} onClick={async ()=>{
         try{
           const c=await prepareCareer(validateCareer(saved.career));
-          if(saved.id.startsWith("backup-")){
+          if(backup){
             if(!await commit(c,true))return;
           }else{setCareer(c);setSlot(saved);slotRef.current=saved;}
-          const recovering=!saved.id.startsWith("backup-")&&!!readPendingMatch(recoveryKey(saved));
+          const recovering=!backup&&!!readPendingMatch(recoveryKey(saved));
           setPage(recovering?"Maç Merkezi":"Merkez");setInMatch(recovering);setLibrary(null);
         }catch(e){setStatus(String(e));}
-      }}>{saved.id.startsWith("backup-")?"Yeni kayıt olarak geri yükle":"Yükle"}</button>
-      <button disabled={busy} onClick={()=>exportCareer(saved.career)}>Dışa aktar</button>
-    </div>)}
+      }}>{backup?"Yeni kayıt olarak geri yükle":"Yükle"}</button>
+      <button disabled={busy||!!saved.corrupt} onClick={()=>exportCareer(saved.career)}>Dışa aktar</button>
+      <button disabled={busy} onClick={async ()=>{
+        const name=prompt("Kayıt adı",saved.name??saved.career?.manager??"");
+        if(name===null||!name.trim())return;
+        try{await renameCareer(saved.id,name);setLibrary(await listCareers());}catch(e){setStatus(String(e));}
+      }}>Adlandır</button>
+      {backup&&<button disabled={busy} onClick={async ()=>{
+        if(!confirm("Bu yedek kalıcı olarak silinsin mi? Bu işlem geri alınamaz."))return;
+        try{await deleteBackup(saved.id);setLibrary(await listCareers());}catch(e){setStatus(String(e));}
+      }}>Yedeği sil</button>}
+    </div>;})}
   </main>;
 
   if(realSetup)return <Suspense fallback={loadingScreen}><RealCareerSetup
