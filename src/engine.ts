@@ -1,4 +1,4 @@
-import {plans} from "./matchTactics";
+import {coachPlans as plans} from "./matchTactics";
 import type {Plan} from "./matchTactics";
 import {marketValue,rating} from "./playerRatings";
 import type {PerformanceEvidence} from "./playerRatings";
@@ -480,7 +480,7 @@ export function nextSeason(c:Career):Career {
    const position=table.findIndex(row=>row.id===club.id);
    const change=club.id!==c.clubId&&position>=0&&position>=table.length-3;
    if(change)coachingChanges.push(club.id);
-   const coachPlan=change?plans[(plans.indexOf(club.coachPlan??"Dengeli")+1)%plans.length]:club.coachPlan;
+   const coachPlan=change?plans[((plans as readonly string[]).indexOf(club.coachPlan??"Dengeli")+1)%plans.length]:club.coachPlan;
    return {...club,leagueId:placement.get(club.id)??club.leagueId,coachPlan,coachSince:change?c.season+1:club.coachSince};
  });
   return {

@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import type {PointerEvent as ReactPointerEvent} from "react";
 import type {Player} from "./engine";
-import {formations,positionForSlot,unavailable,slotFit} from "./management";
+import {formations,formationRows,positionForSlot,unavailable,slotFit} from "./management";
 import {slotPosition} from "./positions";
 import type {Management} from "./management";
 import {formationPoints} from "./pitchEngine";
@@ -149,7 +149,7 @@ export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,w
    return ()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);};
  });
 
- const rows=formations[shape]??formations["4-4-2"];
+ const rows=formationRows(shape);
  const points=formationPoints(rows,0).map(([x,y])=>[8+(x-5)/54*84,y] as [number,number]);
  const over=drag?.active?document.elementFromPoint(drag.x,drag.y)?.closest("[data-drop-id]")?.getAttribute("data-drop-id"):undefined;
 
@@ -194,7 +194,7 @@ export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,w
            return <g key={id} data-drop-id={id} className={`board-player ${selected===id?"picked":""} ${String(id)===over?"drop-over":""}`}
              transform={`translate(${pt[0]} ${pt[1]*.6+1})`} onPointerDown={e=>start(e,id,true)} style={{touchAction:"none"}}>
              <circle r="3.8" fill={red?"#555":kit.primary} stroke={injured?"#ff5a4e":misplaced?"#ffcf4a":kit.secondary} strokeWidth={injured||misplaced?".9":".6"}/>
-             <text y="1.3" textAnchor="middle" className="board-pos">{slotPosition(shape,slot,formations[shape])}</text>
+             <text y="1.3" textAnchor="middle" className="board-pos">{slotPosition(shape,slot,formationRows(shape))}</text>
              <text y="7.2" textAnchor="middle" className="board-name">{shortName(p.name)}</text>
              <rect x="-4" y="8.2" width="8" height=".9" fill="#ffffff33"/><rect x="-4" y="8.2" width={8*fit/100} height=".9" fill={fit>=75?"#3ccf7e":fit>=55?"#e9b949":"#e2574c"}/>
              {injured&&<text x="4.5" y="-3.5" className="board-flag">✚</text>}

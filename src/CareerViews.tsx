@@ -228,7 +228,7 @@ export function MatchReport({c,match,onPlayer}:{c:Career;match:Match;onPlayer:(i
  const ratings=Object.entries(report.minutes??{}).map(([id,minutes])=>({
    id:+id,minutes,value:performance(report.players[+id],minutes)
  })).sort((a,b)=>b.value-a.value);
- const labels={goal:"Gol",penalty:"Penaltı golü",yellow:"Sarı kart",red:"Kırmızı kart",injury:"Sakatlık",offside:"Ofsayt",save:"Kurtarış",corner:"Korner",freeKick:"Frikik",header:"Kafa vuruşu"};
+ const labels={goal:"Gol",penalty:"Penaltı golü",yellow:"Sarı kart",red:"Kırmızı kart",injury:"Sakatlık",offside:"Ofsayt",save:"Kurtarış",corner:"Korner",freeKick:"Frikik",header:"Kafa vuruşu",var:"VAR"};
  return <details className="match-report" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>Maç raporunu aç</summary>
    <div className="live-stats">{([["Şut",report.shots],["İsabet",report.target],["Pas",report.passes],["Faul",report.fouls],
      ["xG",report.xg.map(value=>value.toFixed(2))]] as const).map(([label,values])=>

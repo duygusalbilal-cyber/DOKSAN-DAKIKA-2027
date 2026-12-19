@@ -43,3 +43,36 @@
 .assistant-alerts .alert-actions button{padding:2px 7px;font-size:.72rem}
 .assistant-settings label.check{flex-wrap:nowrap;align-items:flex-start;text-align:left}
 .assistant-settings label.check input{flex:0 0 auto;margin-top:3px;width:auto}
+/* Aşama 3 · maç analizi */
+.match-analysis{display:grid;gap:8px}
+.analysis-tabs{flex-wrap:wrap}
+.analysis-pitch{width:100%;max-height:340px;background:#123;border-radius:8px}
+.legend-line{font-size:.75rem;margin:2px 0}
+.lanes{display:grid;gap:4px}
+.lanes div{display:grid;grid-template-columns:44px 44px 1fr;align-items:center;gap:6px;font-size:.8rem}
+.lanes i{display:block;height:8px;border-radius:4px}
+.line-chart{margin:0}.line-chart svg{width:100%;max-height:220px}
+.line-chart figcaption{font-size:.75rem}
+.stats-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.stats-table td{text-align:center;font-weight:700;width:22%}
+.stats-table th{font-weight:400;opacity:.85}
+.stats-table tr:nth-child(odd){background:#ffffff08}
+.match-report section{margin-bottom:8px}.match-report h4{margin:4px 0;color:#ffdb75}
+.match-report ul{margin:0;padding-left:18px;font-size:.85rem}
+.final-report{margin:10px 0;border:1px solid #ffffff22;border-radius:10px;padding:8px}
+.final-report summary{cursor:pointer;font-weight:700}
+.attack-direction{display:flex;justify-content:center;gap:10px;font-size:.8rem;margin:2px 0;opacity:.9}
+.attack-direction small{opacity:.7}
+/* Aşama 3 · taktik kontrolleri */
+.tactics-extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0}
+.role-controls,.plan-controls,.set-pieces fieldset,.tactic-library fieldset{border:1px solid #ffffff22;border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+.role-controls legend,.plan-controls legend{font-weight:700;padding:0 4px}
+.set-pieces,.tactic-library{margin:8px 0}
+.set-pieces summary,.tactic-library summary{cursor:pointer;font-weight:700}
+.set-pieces fieldset{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.set-pieces label.check{display:flex;gap:6px;align-items:center}
+.tactic-library .row{display:flex;gap:6px;flex-wrap:wrap}
+.saved-tactics{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.saved-tactics li{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.custom-slots{display:flex;flex-wrap:wrap;gap:6px}
+.custom-slots label{display:flex;gap:3px;align-items:center;font-size:.8rem}

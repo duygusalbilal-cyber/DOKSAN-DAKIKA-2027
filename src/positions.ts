@@ -114,6 +114,9 @@ export const formationSlots:Record<string,DetailedPosition[]>={
   "4-5-1":["KL","SLB","STP","STP","SĞB","SLO","MO","DOS","MO","SĞO","SNT"]
 };
 
+/** Kullanıcının özel dizilişindeki yuva mevkilerini kaydeder. */
+export function registerFormationSlots(name:string,slots:DetailedPosition[]){if(slots.length===11)formationSlots[name]=slots;}
+
 /** Yuvanın ayrıntılı mevkisi; özel dizilişlerde genel gruptan türetilir. */
 export function slotPosition(formation:string,slot:number,rows?:number[]):DetailedPosition{
   const known=formationSlots[formation]?.[slot];
@@ -128,7 +131,12 @@ export function slotPosition(formation:string,slot:number,rows?:number[]):Detail
       const side=count>=3&&index===0?"left":count>=3&&index===count-1?"right":"centre";
       if(first)return side==="right"?(count>=5?"SĞKB":"SĞB"):side==="left"?(count>=5?"SLKB":"SLB"):"STP";
       if(last)return side==="right"?"SĞK":side==="left"?"SLK":"SNT";
-      return side==="right"?"SĞO":side==="left"?"SLO":r===1&&shape.length>3?"DOS":"MO";
+      // Orta saha satırları: savunmanın hemen önündeki tek/çift oyuncu DOS, forvetlerin hemen arkasındaki tek oyuncu OOS.
+      const lastMid=r===shape.length-2, firstMid=r===1;
+      if(side!=="centre")return side==="right"?"SĞO":"SLO";
+      if(firstMid&&shape.length>3&&count<=2)return "DOS";
+      if(lastMid&&shape.length>3&&count<=2)return "OOS";
+      return "MO";
     }
     index-=shape[r];
   }
