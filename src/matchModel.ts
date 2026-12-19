@@ -8,8 +8,10 @@
 import type {Attributes} from "./playerRatings";
 
 export type ShotKind="open"|"header"|"oneOnOne"|"longShot"|"freeKick"|"penalty";
-export type ShotOutcome="goal"|"saved"|"blocked"|"post"|"wide";
-export interface ShotRecord {minute:number;side:0|1;player:number;x:number;y:number;xg:number;kind:ShotKind;outcome:ShotOutcome;assist?:number}
+/** disallowed: VAR incelemesi sonrası iptal edilen gol. */
+export type ShotOutcome="goal"|"saved"|"blocked"|"post"|"wide"|"disallowed";
+/** creator: şutu hazırlayan pas (kilit pas / beklenen asist için). */
+export interface ShotRecord {minute:number;side:0|1;player:number;x:number;y:number;xg:number;kind:ShotKind;outcome:ShotOutcome;assist?:number;creator?:number;setPiece?:boolean}
 
 export interface Referee {name:string;strictness:number;tolerance:number;advantage:number}
 
@@ -42,11 +44,11 @@ export function assignReferee(home:number,away:number,season=0):Referee{
 const bound=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 
 /** Şut noktası (kaleye uzaklık metre, merkeze yatay uzaklık metre). */
-export function shotSpot(kind:ShotKind,position:string,rng:()=>number):{depth:number;lateral:number}{
+export function shotSpot(kind:ShotKind,position:string,rng:()=>number,range?:[number,number]):{depth:number;lateral:number}{
   const exp=(mean:number)=>-Math.log(1-rng()*.999)*mean;
   switch(kind){
     case "penalty":return {depth:11,lateral:0};
-    case "header":return {depth:4+rng()*8,lateral:(rng()-.5)*14};
+    case "header":return range?{depth:range[0]+rng()*(range[1]-range[0]),lateral:(rng()-.5)*14}:{depth:4+rng()*8,lateral:(rng()-.5)*14};
     case "oneOnOne":return {depth:7+rng()*7,lateral:(rng()-.5)*12};
     case "freeKick":return {depth:17+rng()*12,lateral:(rng()-.5)*26};
     case "longShot":return {depth:20+exp(5),lateral:(rng()-.5)*30};
@@ -75,6 +77,8 @@ export interface ShotInput {
   pressure:number;
   /** Pozisyonun oluşma şekli: kontratak, ara pası vb. */
   transition?:boolean;
+  /** Duran top organizasyonu / savunması çarpanı. */
+  quality?:number;
 }
 
 /** Pozisyon kalitesi = xG. Oyuncu yetenekleri burada değil, gol olasılığında kullanılır. */
@@ -88,8 +92,9 @@ export function expectedGoal(s:ShotInput){
   if(s.kind==="freeKick")q=Math.max(.025,q*.75);
   if(s.assistQuality!==undefined)q*=1+bound((s.assistQuality-60)/220,-.12,.15);
   if(s.transition)q*=1.12;
+  if(s.quality)q*=s.quality;
   // Savunma baskısı: üstün bir savunma bloğu pozisyon kalitesini düşürür.
-  q*=bound(1+s.pressure/120,.68,1.25);
+  q*=bound(1+s.pressure/170,.72,1.2);
   return bound(q,.01,.92);
 }
 

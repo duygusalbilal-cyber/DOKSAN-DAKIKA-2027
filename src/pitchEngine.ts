@@ -6,7 +6,7 @@ export type Team=0|1;
 export interface PitchPlayer {id:number;side:Team;slot:number;point:Point}
 export type Action="Pas"|"Ara pası"|"Uzun top"|"Top sürme"|"Kanat oyunu"|"Orta"|"Top kapma"|"Kontratak"|"Ofsayt"|"Şut"|"Kafa vuruşu"|"Kurtarış"|"Korner"|"Frikik"|"Gol";
 export interface PitchFrame {players:PitchPlayer[];ball:Point;side:Team;carrier?:number;action?:Action;actor?:number;target?:number;from?:Point;to?:Point}
-interface Plan {wide:number;line:number;press:number;direct:number;transition:number;tempo:number;slow:number;man:boolean;duties:Record<number,Duty>}
+interface Plan {wide:number;line:number;press:number;direct:number;transition:number;tempo:number;slow:number;man:boolean;duties:Record<number,Duty>;push?:number;offsets?:Record<number,{in:[number,number];out:[number,number]}>}
 export interface Entry {player:Player;slot:number}
 const bound=(value:number,low=3,high=97)=>Math.min(high,Math.max(low,value));
 const distance=(a:Point,b:Point)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -35,8 +35,12 @@ export function moveFrame(previous:PitchFrame|undefined, entries:[Entry[],Entry[
    const near=distance(cursor,lastBall)<22;
    const marking=plan.man&&side!==possession?opposing.filter(p=>p.side!==side)
      .sort((a,b)=>distance(a.point,cursor)-distance(b.point,cursor))[0]?.point:undefined;
-   const targetX=base[0]+(lastBall[0]-50)*.22+sign*((plan.line-50)/5+duty+(side===possession?8:-3));
-   const targetY=50+(base[1]-50)*(.65+plan.wide/100)+(lastBall[1]-50)*.15;
+   // Topa sahipken / değilken farklı konum: hücumda "push" ve rol kayması, savunmada savunma çizgisi.
+   const holding=side===possession, off=plan.offsets?.[slot]?.[holding?"in":"out"]??[0,0];
+   const roleDuty=plan.offsets?.[slot]?0:duty;
+   const targetX=base[0]+(lastBall[0]-50)*.22+sign*((holding?((plan.push??50)-50)/6+8:(plan.line-50)/5-3)+roleDuty+off[0]);
+   const flank=Math.sign(base[1]-50)||0;
+   const targetY=50+(base[1]-50)*(.65+(holding?plan.wide:50+(plan.wide-50)*.4)/100)+(lastBall[1]-50)*.15+flank*off[1];
    const challenge=near&&side!==possession?plan.press/210:0;
    const x=targetX+(lastBall[0]-targetX)*challenge+(marking?(marking[0]-targetX)*.28:0);
    const y=targetY+(lastBall[1]-targetY)*challenge+(marking?(marking[1]-targetY)*.28:0);

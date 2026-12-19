@@ -21,7 +21,7 @@ export function engineStats(count=2000,seed=7,leagueId=process.env.ENGINE_LEAGUE
   let state=seed>>>0;
   const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
   const t={matches:0,goals:0,home:0,away:0,draws:0,homeWins:0,shots:0,target:0,saves:0,xg:0,pens:0,penGoals:0,yellow:0,red:0,inj:0,fouls:0,
-    after:0,stoppage:0,big:0,favWins:0,favMatches:0,corners:0,offside:0,blockedShots:0,posts:0,cond:0};
+    after:0,stoppage:0,big:0,favWins:0,favMatches:0,corners:0,offside:0,blockedShots:0,posts:0,cond:0,vars:0,disallowed:0};
   const scores=new Map<string,number>();
   const totals=new Map<number,number>();
   const strength=new Map(ids.map(id=>[id,squadStrength(career,id)]));
@@ -49,7 +49,7 @@ export function engineStats(count=2000,seed=7,leagueId=process.env.ENGINE_LEAGUE
     t.pens+=(live.penaltiesAwarded?.[0]??0)+(live.penaltiesAwarded?.[1]??0);
     t.blockedShots+=(live.blocked?.[0]??0)+(live.blocked?.[1]??0);t.posts+=(live.woodwork?.[0]??0)+(live.woodwork?.[1]??0);
     const cond=Object.values(live.condition??{});t.cond+=cond.reduce((a,b)=>a+b,0)/Math.max(1,cond.length);
-    t.fouls+=live.fouls[0]+live.fouls[1];
+    t.fouls+=live.fouls[0]+live.fouls[1];t.vars+=live.varReviews??0;t.disallowed+=(live.disallowed?.[0]??0)+(live.disallowed?.[1]??0);
     t.stoppage+=(live.endMinute??90)-90;
     if(hg+ag>=7)t.big++;
     const diff=(strength.get(h)??0)-(strength.get(a)??0);
@@ -71,7 +71,7 @@ export function engineStats(count=2000,seed=7,leagueId=process.env.ENGINE_LEAGUE
     "Faul/maç":+(t.fouls/n).toFixed(1),"Sarı/maç":+(t.yellow/n).toFixed(2),"Kırmızı/maç":+(t.red/n).toFixed(3),
     "Sakatlık/maç":+(t.inj/n).toFixed(3),"Korner/maç":+(t.corners/n).toFixed(1),"Ofsayt/maç":+(t.offside/n).toFixed(1),
     "Blok/maç":+(t.blockedShots/n).toFixed(1),"Direk/maç":+(t.posts/n).toFixed(2),"Maç sonu ort. kondisyon":+(t.cond/n).toFixed(1),
-    "Uzatma (dk)":+(t.stoppage/n).toFixed(1),"Bitiş sonrası olay":t.after,
+    "Uzatma (dk)":+(t.stoppage/n).toFixed(1),"Bitiş sonrası olay":t.after,"VAR incelemesi/maç":+(t.vars/n).toFixed(2),"İptal edilen gol/maç":+(t.disallowed/n).toFixed(3),
     "7+ gollü maç %":+(100*t.big/n).toFixed(2),
     "Favori galibiyeti % (fark≥6)":t.favMatches?+(100*t.favWins/t.favMatches).toFixed(1):0,
     "Toplam gol dağılımı":Object.fromEntries([...totals].sort((a,b)=>a[0]-b[0]).map(([k,v])=>[k,+(100*v/n).toFixed(1)])),

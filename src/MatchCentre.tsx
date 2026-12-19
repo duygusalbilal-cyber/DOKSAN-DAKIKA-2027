@@ -14,8 +14,10 @@ import type {Change} from "./SubstitutionBoard";
 import type {Career,Player} from './engine';
 import {applySub,applyTactic,assistantSettings,profileLabels,assistantStep,autoBench,baseTactic,dismissAlert,markManual,resetToBase,snoozeAlert} from "./assistant";
 import type {Alert,AssistantSettings,CoachState} from "./assistant";
-import {teamContext} from "./managedMatch";
+import {careerFor,teamContext} from "./managedMatch";
 import {AssistantAlerts,AssistantSettingsPanel} from "./AssistantPanel";
+import MatchAnalysis from "./MatchAnalysis";
+import type {TacticLogEntry} from "./matchReport";
 
 interface PendingMatch {
  live:Live;
@@ -33,6 +35,7 @@ interface PendingMatch {
  meta?:CoachMeta;
  settings?:AssistantSettings;
  half?:boolean;
+ tacticLog?:TacticLogEntry[];
 }
 /** Yardımcı antrenörün maç içi hafızası (taktik/değişiklik zamanları, uyarı geçmişi, kulübe). */
 type CoachMeta=Pick<CoachState,"profile"|"lastTactic"|"lastSub"|"manualUntil"|"bench"|"handledReds"|"seen"|"snoozed"|"dismissed">;
@@ -102,6 +105,12 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const [meta,setMeta]=useState<CoachMeta>(recovered?.meta??{});
  const [alerts,setAlerts]=useState<Alert[]>([]);
  const lastAssistMinute=useRef(-1);
+ /** Maç içi taktik değişiklikleri (maç sonu raporunda etkileri ölçülür). */
+ const [tacticLog,setTacticLog]=useState<TacticLogEntry[]>(recovered?.tacticLog??[]);
+ const logTactic=(label:string,minute=live?.minute??0)=>setTacticLog(list=>list.length&&list[list.length-1].minute===minute&&list[list.length-1].label===label?list:[...list,{minute,label}]);
+ /** İzleme seçeneği: yalnızca oynatma hızını belirler; maç motoru her modda aynı dakika dakika simülasyondur. */
+ const [view,setView]=useState<"tam"|"genis"|"onemli"|"goller"|"hizli">(()=>{try{return (localStorage.getItem("dd27-view") as "tam")??"tam";}catch{return "tam";}});
+ const prevStats=useRef<{shots:number;events:number}>({shots:0,events:0});
  const [autoPause,setAutoPause]=useState(()=>{try{return localStorage.getItem("dd27-auto-pause")!=="off";}catch{return true;}});
  const seenEvents=useRef(0);
  const squad=c.players.filter(p=>p.clubId===c.clubId);
@@ -123,9 +132,13 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const [volume,setVolume]=useState(()=>{try{return Number(localStorage.getItem("dd27-match-volume")??55);}catch{return 55;}});
  const [muted,setMuted]=useState(true);
  const [full,setFull]=useState(false);
- const [aside,setAside]=useState<"stats"|"players"|"momentum"|"tactics"|"assistant"|"scores"|"table">("stats");
+ const [aside,setAside]=useState<"stats"|"players"|"momentum"|"tactics"|"assistant"|"analysis"|"scores"|"table">("stats");
  const [replay,setReplay]=useState<number>();
  const frame=replay===undefined?live?.pitch:live?.highlights?.[replay]?.frame;
+ // İkinci yarıda takımlar saha değiştirir (motor koordinatları aynı kalır, görünüm aynalanır).
+ const shownMinute=replay===undefined?live?.minute??0:live?.highlights?.[replay]?.minute??0;
+ const flip=!!live&&shownMinute>(live.halfEnd??45)&&!(live.extraTime&&shownMinute>(live.endMinute??120)-15);
+ const fx=(x:number)=>flip?100-x:x;
  const final=!!live&&matchOver(live);
  const atHalf=!!live&&live.minute===(live.halfEnd??45)&&!half;
 
@@ -158,7 +171,42 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    });
    setParallel(current=>Object.fromEntries(parallelFixtures.map(other=>
      [other.home,tick(current[other.home]??startLive(),matchCareer,other,50,50)])));
- },speed);return ()=>clearTimeout(t)},[live,match,c,paused,tempo,press,speed,lineup,half,attitude,passing,livePlan,parallelFixtures,talk,mg.morale,formation]);
+ },viewDelay(live));return ()=>clearTimeout(t)},[live,match,c,paused,tempo,press,speed,lineup,half,attitude,passing,livePlan,parallelFixtures,talk,mg.morale,formation]);
+ /** Önceki dakikada önemli bir an olduysa yavaş, sessiz dakikalarda hızlı oynatır. */
+ function viewDelay(current:Live){
+   const shots=current.shots[0]+current.shots[1], events=current.timeline.length;
+   const fresh=current.timeline.filter(e=>e.minute===current.minute);
+   const shot=shots>prevStats.current.shots, big=(current.shotLog??[]).some(x=>x.minute===current.minute&&(x.xg>=.3||x.outcome==="goal"));
+   prevStats.current={shots,events};
+   const goal=fresh.some(e=>e.kind==="goal"||e.kind==="penalty");
+   const key=goal||big||fresh.some(e=>e.kind==="red"||e.kind==="var"||e.kind==="injury");
+   if(view==="hizli")return 15;
+   if(view==="goller")return goal?Math.max(speed,1200):15;
+   if(view==="onemli")return key?Math.max(speed,900):25;
+   if(view==="genis")return key||shot||fresh.length?speed:Math.max(40,speed/4);
+   return speed;
+ }
+ /** Anında sonuç: aynı motor ve aynı yardımcı antrenör kararlarıyla maç bir seferde sonuna kadar oynatılır. */
+ function instantResult(){
+   if(!live||!match||matchOver(live))return;
+   let s=live, st=coachState(), par={...parallel};
+   const morale=Math.max(0,Math.min(100,mg.morale+talk));
+   let guard=0;
+   while(!matchOver(s)&&guard++<200){
+     const cc=configure(careerFor(c,st),{morale});
+     s=tick(s,cc,match,st.tactic.tempo,st.tactic.press);
+     par=Object.fromEntries(parallelFixtures.map(other=>[other.home,tick(par[other.home]??startLive(),cc,other,50,50)]));
+     if(!matchOver(s)){
+       const step=assistantStep(teamContext(c,s,match,st,settings));
+       st=step.state;
+       if(step.tacticMade){const label=`Yardımcı antrenör: ${profileLabels[step.tacticMade.profile]??step.tacticMade.profile}`,minute=s.minute;setTacticLog(list=>[...list,{minute,label}]);}
+       if(step.applied.length)s={...s,events:[...step.applied.slice().reverse().map(line=>`${s.minute}′ ${line}`),...s.events]};
+     }
+   }
+   lastAssistMinute.current=s.minute;
+   setParallel(par);setHalf(true);setPaused(false);setBoard(false);setAlerts([]);
+   adopt(st);setLive(s);
+ }
  // Kendi oyuncumuz sakatlanır veya kırmızı kart görürse maç duraklar ve değişiklik tahtası açılır.
  useEffect(()=>{
    if(!live){seenEvents.current=0;return;}
@@ -176,9 +224,9 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    if(!live)return;
    const over=matchOver(live);
    if(!over&&live.minute%5!==0&&live.minute!==(live.halfEnd??45)&&!paused)return;
-   try{localStorage.setItem(recoveryKey,JSON.stringify({live,parallel,lineup,tempo,press,attitude,passing,livePlan,talk,used,windowsUsed,formation,meta,settings,half}));}
+   try{localStorage.setItem(recoveryKey,JSON.stringify({live,parallel,lineup,tempo,press,attitude,passing,livePlan,talk,used,windowsUsed,formation,meta,settings,half,tacticLog}));}
    catch{if(over)setError("Sonuç bu ekranda tutuluyor. Tarayıcı kurtarma kopyasını yazamadı.");}
- },[live,parallel,lineup,tempo,press,attitude,passing,recoveryKey,livePlan,talk,used,windowsUsed,formation,meta,settings,half,paused]);
+ },[live,parallel,lineup,tempo,press,attitude,passing,recoveryKey,livePlan,talk,used,windowsUsed,formation,meta,settings,half,paused,tacticLog]);
 
  /* ---------- yardımcı antrenör ---------- */
  const coachState=():CoachState=>({lineup,formation,used,windowsUsed,base:baseTactic(mg),...meta,
@@ -203,6 +251,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    lastAssistMinute.current=live.minute;
    const step=assistantStep(teamContext(c,live,match,coachState(),settings));
    adopt(step.state,step.applied);
+   if(step.tacticMade)logTactic(`Yardımcı antrenör: ${profileLabels[step.tacticMade.profile]??step.tacticMade.profile}`,live.minute);
    setAlerts(step.alerts);
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[live?.minute]);
@@ -215,7 +264,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      if(after===next){setError("Bu değişiklik artık yapılamıyor (hak veya pencere kalmadı).");}
      else{next=after;lines.push(`Oyuncu değişikliği · ${a.sub.reason}`);}
    }
-   if(a.tactic){next=applyTactic(next,a.tactic,live.minute);lines.push(`Talimat · ${a.tactic.reason}.${a.tactic.formationNote?` Diziliş ${a.tactic.formationNote} düzenine geçti.`:""}`);}
+   if(a.tactic){next=applyTactic(next,a.tactic,live.minute);logTactic(`Öneri uygulandı: ${profileLabels[a.tactic.profile]??a.tactic.profile}`);lines.push(`Talimat · ${a.tactic.reason}.${a.tactic.formationNote?` Diziliş ${a.tactic.formationNote} düzenine geçti.`:""}`);}
    adopt(dismissAlert(next,a.key),lines);
    setAlerts(list=>list.filter(x=>x.key!==a.key&&!(a.sub&&x.sub&&(x.sub.out===a.sub.out||x.sub.in===a.sub.in))));
  }
@@ -226,7 +275,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    setMeta(m=>({...m,snoozed:next.snoozed}));setAlerts(list=>list.filter(x=>x.key!==a.key));
  }
  /** Kullanıcının elle yaptığı taktik değişikliği otomatik taktikten önceliklidir. */
- function manual(){if(live)setMeta(m=>({...m,manualUntil:markManual(coachState(),live.minute).manualUntil}));}
+ function manual(label="Elle taktik değişikliği"){if(live){setMeta(m=>({...m,manualUntil:markManual(coachState(),live.minute).manualUntil}));logTactic(label);}}
  function changeSettings(next:AssistantSettings){
    setSettings(next);
    if(!live)void commit(configure(c,{assistant:next}));
@@ -260,14 +309,14 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    setAttitude(a.attitude??base.attitude??"Dengeli");
    setPassing(a.passing??base.passing??"Karma");
    setLivePlan(plan=>({...plan,timeWasting:a.waste??base.timeWasting??0}));
-   setShout(id);manual();
+   setShout(id);manual(`Talimat: ${chosen.label}`);
    note(`Talimat · Teknik direktör kenardan bağırdı: “${chosen.label}”.`);
  }
  /** "Başlangıç taktiğine dön": başlangıç planı geri gelir; otomatik taktik ve elle müdahale kilidi sıfırlanır. */
  function resetShout(){
    if(!live)return;
    const base=resetToBase(coachState(),live.minute);
-   adopt(base);setShout(undefined);
+   adopt(base);setShout(undefined);logTactic("Başlangıç taktiğine dönüş");
    note("Talimat · Takım başlangıç taktiğine döndü.");
  }
  function openBoard(){
@@ -283,7 +332,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    const freeWindow=live.minute===0||(live.minute===(live.halfEnd??45)&&!half);
    const names=new Map(squad.map(p=>[p.id,p.name]));
    const lines=changes.map(change=>`Oyuncu değişikliği · ${names.get(change.out)} → ${names.get(change.in)}`);
-   if(shape!==formation)lines.push(`Talimat · Diziliş ${formation} yerine ${shape} oldu.`);
+   if(shape!==formation){lines.push(`Talimat · Diziliş ${formation} yerine ${shape} oldu.`);logTactic(`Diziliş: ${shape}`);}
    if(!changes.length&&next.some((id,i)=>lineup[i]!==id))lines.push("Talimat · Oyuncuların görev yerleri değişti.");
    setLineup(next);setFormation(shape);
    if(changes.length){setUsed([...used,...changes.map(change=>change.out)]);if(!freeWindow)setWindowsUsed(w=>w+1);setMeta(m=>({...m,lastSub:live.minute}));}
@@ -324,6 +373,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    .map(e=>`${surname(byId.get(e.player)?.name)} ${e.minute}′${e.kind==="penalty"?" (P)":""}`)??[];
  const reds=(side:0|1)=>live?.timeline.filter(e=>e.kind==="red"&&e.side===side).length??0;
  const sideOf=(p:Player)=>p.clubId===match?.home?0:1;
+ const matchPlayers=useMemo(()=>match?c.players.filter(p=>p.clubId===match.home||p.clubId===match.away):[],[c.players,match]);
  const teamRows=(side:0|1)=>{
    if(!live||!match)return [];
    const club=side===0?match.home:match.away;
@@ -374,7 +424,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  </div>}{!live&&match&&<details className="assistant-prematch"><summary>Yardımcı antrenör · {settings.mode==="manuel"?"Manuel":settings.mode==="oneri"?"Öneri modu":"Tam otomatik"}</summary>
    <AssistantSettingsPanel value={settings} onChange={changeSettings} disabled={busy}/></details>}
  {!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(mg.unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c,rotateLineup(c).lineup);}catch(e){setError(String(e));return;}setError('');if(match){audio.current?.reset();setLive(startLive(Math.floor(Math.random()*4294967296)));setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);setTalk(0);setTalkDone(undefined);setShout(undefined);setWindowsUsed(0);setBoard(false);setFormation(mg.formation);const rot=rotateLineup(c);setLineup(rot.lineup);setRotationMsg(rotationNote(rot.changes));
-   setMeta({bench:autoBench(squad,mg,rot.lineup),profile:"baslangic"});setAlerts([]);lastAssistMinute.current=0;
+   setMeta({bench:autoBench(squad,mg,rot.lineup),profile:"baslangic"});setAlerts([]);setTacticLog([]);lastAssistMinute.current=0;
    setTempo(mg.tempo);setPress(mg.press);setAttitude(mg.attitude??"Dengeli");setPassing(mg.passing??"Karma");onActive(true)}else void save()}}>{match?'Maçı başlat':'Bay haftayı geç'}</button>:match&&<><div className="live-score" aria-label="Canlı skor">
     <div className="broadcast-clock"><span className="live-indicator"/><b>{displayMinute(live)}′</b>{atHalf&&<em className="half-badge">DEVRE ARASI</em>}{final&&<em className="half-badge">MAÇ SONU</em>}</div>
     <div className="broadcast-board">
@@ -401,23 +451,24 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
     </defs>
     <g fill="none" stroke="#e0f5e5" strokeWidth="2" opacity=".92"><rect x="15" y="15" width="570" height="330"/><path d="M300 15V345 M15 100H100V260H15 M585 100H500V260H585 M15 145H42V215H15 M585 145H558V215H585 M15 155H5V205H15 M585 155H595V205H585 M100 140A48 48 0 0 1 100 220 M500 140A48 48 0 0 0 500 220 M15 25A10 10 0 0 0 25 15 M575 15A10 10 0 0 0 585 25 M15 335A10 10 0 0 1 25 345 M585 335A10 10 0 0 0 575 345"/><circle cx="300" cy="180" r="48"/></g>
     <g fill="#e0f5e5"><circle cx="300" cy="180" r="2.5"/><circle cx="72" cy="180" r="2.5"/><circle cx="528" cy="180" r="2.5"/></g>
-    {frame?.from&&frame.to&&<path d={`M${frame.from[0]*6} ${frame.from[1]*3.6} L${frame.to[0]*6} ${frame.to[1]*3.6}`} stroke="#fffb" strokeWidth="2" strokeDasharray="3 5" className="pass-line"/>}
+    {frame?.from&&frame.to&&<path d={`M${fx(frame.from[0])*6} ${frame.from[1]*3.6} L${fx(frame.to[0])*6} ${frame.to[1]*3.6}`} stroke="#fffb" strokeWidth="2" strokeDasharray="3 5" className="pass-line"/>}
     {frame?.players.map(p=>{
       const player=byId.get(p.id);
       const leader=live.pitch?.actor===p.id&&live.pitch?.action==="Gol";
       const carrier=frame.carrier===p.id;
       const up=labelAbove.has(p.id);
-      return <g key={p.id} data-pitch-player={p.id} className={`pitch-player ${leader?"celebrating":""} ${carrier?"carrier":""} ${p.side===own?"own":""}`} onClick={p.side===own&&!final?openBoard:undefined} style={{transform:`translate(${p.point[0]*6}px,${p.point[1]*3.6}px)`}}>
+      return <g key={p.id} data-pitch-player={p.id} className={`pitch-player ${leader?"celebrating":""} ${carrier?"carrier":""} ${p.side===own?"own":""}`} onClick={p.side===own&&!final?openBoard:undefined} style={{transform:`translate(${fx(p.point[0])*6}px,${p.point[1]*3.6}px)`}}>
         {carrier&&<circle r="15" className="carrier-ring"/>}
         <path d="M-6 -8 L-14 -3 -10 4 -6 2 -6 11 6 11 6 2 10 4 14 -3 6 -8 Z" fill={`url(#broadcast-kit-${p.side})`} stroke="#091416"/>
         <title>{player?.name}</title>
         {player?.shirtNumber!==undefined&&<text className="pitch-number" y="6" textAnchor="middle">{player.shirtNumber}</text>}
-        <text className="pitch-name" y={up?-13:21} textAnchor={p.point[0]<12?"start":p.point[0]>88?"end":"middle"}>{surname(player?.name)}</text>
+        <text className="pitch-name" y={up?-13:21} textAnchor={fx(p.point[0])<12?"start":fx(p.point[0])>88?"end":"middle"}>{surname(player?.name)}</text>
       </g>;
     })}
-    <circle className="pitch-ball-glow" r="10" fill="url(#ball-glow)" style={{transform:`translate(${(frame?.ball??live.ball)[0]*6}px,${(frame?.ball??live.ball)[1]*3.6}px)`}}/>
-    <circle className="pitch-ball" cx={0} cy={0} style={{transform:`translate(${(frame?.ball??live.ball)[0]*6}px,${(frame?.ball??live.ball)[1]*3.6}px)`}} r="4" fill="white" stroke="#111"/>
+    <circle className="pitch-ball-glow" r="10" fill="url(#ball-glow)" style={{transform:`translate(${fx((frame?.ball??live.ball)[0])*6}px,${(frame?.ball??live.ball)[1]*3.6}px)`}}/>
+    <circle className="pitch-ball" cx={0} cy={0} style={{transform:`translate(${fx((frame?.ball??live.ball)[0])*6}px,${(frame?.ball??live.ball)[1]*3.6}px)`}} r="4" fill="white" stroke="#111"/>
    </svg>
+   <p className="attack-direction" aria-label="Hücum yönü">{flip?<>◀ {name(match.home)} · {name(match.away)} ▶</>:<>{name(match.away)} ◀ · ▶ {name(match.home)}</>}<small>{flip?"İkinci yarı: takımlar saha değiştirdi":"İlk yarı"}</small></p>
    {atHalf&&!final&&<div className="talk-overlay" role="dialog" aria-label="Devre arası konuşması">
      <h2>Devre arası · {live.score.join(" - ")}</h2>
      {talkDone?<p>{talkDone}</p>:<>
@@ -429,7 +480,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    </div>
    <aside className="ultra-data">
     <div className="ultra-tabs" aria-label="Maç verileri">
-      {([["stats","İstatistik"],["players","Oyuncular"],["momentum","Momentum"],["tactics","Talimat"],["assistant","Yardımcı"],["scores","Skorlar"],["table","Puan"]] as const).map(([key,label])=>
+      {([["stats","İstatistik"],["players","Oyuncular"],["momentum","Momentum"],["tactics","Talimat"],["assistant","Yardımcı"],["analysis","Analiz"],["scores","Skorlar"],["table","Puan"]] as const).map(([key,label])=>
         <button key={key} aria-pressed={aside===key} onClick={()=>setAside(key)}>{label}</button>)}
     </div>
     {aside==="stats"&&<>
@@ -472,6 +523,8 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
         {` · Değişiklik ${used.length}/5, pencere ${windowsUsed}/3`}</p>
       <AssistantSettingsPanel value={settings} onChange={changeSettings} disabled={final}/>
     </div>}
+    {aside==="analysis"&&<MatchAnalysis live={live} own={own} players={matchPlayers} squad={squad} sideOf={id=>{const p=byId.get(id);return p?sideOf(p):undefined;}}
+      names={[name(match.home),name(match.away)]} kits={kits} tacticLog={tacticLog}/>}
     {aside==="scores"&&<div>
       {parallelFixtures.length?parallelFixtures.map(other=><div className="match" key={other.home}><span>{name(other.home)}</span><b>{(parallel[other.home]?.score??[0,0]).join(" - ")}</b><span>{name(other.away)}</span></div>):<p className="muted">Bu hafta başka maç yok.</p>}
     </div>}
@@ -486,12 +539,19 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      <option value="">Canlı görünüm</option>{live.highlights.map((item,index)=><option key={index} value={index}>{item.minute}′ {item.frame.action}</option>)}
    </select></label>}
    {live.shootout&&<p>Seri penaltılar {live.shootout.join(" - ")}</p>}
+   <label>İzleme <select value={view} onChange={e=>{const v=e.target.value as typeof view;setView(v);try{localStorage.setItem("dd27-view",v);}catch{}}}>
+     <option value="tam">Tam maç</option><option value="genis">Geniş özet</option><option value="onemli">Önemli anlar</option>
+     <option value="goller">Sadece goller</option><option value="hizli">Hızlı simülasyon</option></select></label>
+   {!final&&<button type="button" disabled={busy} onClick={instantResult} title="Kalan dakikalar aynı motorla bir seferde oynanır">Anında sonuç</button>}
    <label>Maç hızı <select value={speed} onChange={e=>setSpeed(+e.target.value)}><option value={60000}>Gerçek zamanlı</option><option value={30000}>2×</option><option value={15000}>4×</option>
     <option value={7500}>8×</option><option value={3750}>16×</option><option value={1200}>Ayrıntılı</option><option value={350}>Yayın özeti</option><option value={100}>Hızlı özet</option></select></label><p className="ultra-actions">
      <button onClick={()=>{if(full)void document.exitFullscreen();else void screen.current?.requestFullscreen().catch(()=>setError("Tam ekran açılamadı."));}}>{full?"Tam ekrandan çık":"Tam ekran"}</button>
      <button aria-pressed={!muted} onClick={()=>void toggleSound()}>{muted?"Sesi aç":"Sesi kapat"}</button>
      <label>Ses seviyesi <input type="range" min="0" max="100" value={volume} onChange={e=>{const next=+e.target.value;setVolume(next);try{localStorage.setItem("dd27-match-volume",String(next));}catch{}}}/></label>
      <button disabled={final} onClick={()=>{setReplay(undefined);setPaused(p=>!p);}}>{paused?'Devam':'Duraklat'}</button> {!final&&<button disabled={busy} onClick={()=>{if(confirm("Oynanan dakikalar bırakılıp maç başa alınsın mı?")){if(document.fullscreenElement===screen.current)void document.exitFullscreen().catch(()=>{});setLive(null);setParallel({});try{localStorage.removeItem(recoveryKey);}catch{}onActive(false);}}}>Maçı bırak</button>} <button className={final?"primary-action":""} disabled={busy||!final} onClick={save}>Sonucu kaydet</button></p></div>
+   {final&&<details className="final-report" open><summary>Yardımcı antrenörün maç raporu</summary>
+     <MatchAnalysis live={live} own={own} players={matchPlayers} squad={squad} sideOf={id=>{const p=byId.get(id);return p?sideOf(p):undefined;}}
+       names={[name(match.home),name(match.away)]} kits={kits} tacticLog={tacticLog}/></details>}
    {final&&<p className="final-summary">Maç sonu: {name(match.home)} {live.score[0]} - {live.score[1]} {name(match.away)}{best?` · Maçın oyuncusu ${best.p.name} (${best.r.toFixed(1)})`:""}</p>}</>}{rotationMsg&&<p className="rotation-note">{rotationMsg}</p>}<p role="alert">{error}</p>
    {error&&final&&readPendingMatch(recoveryKey)&&<button disabled={busy} onClick={onOpenRecords}>Sonucu sakla ve kariyer kayıtlarına dön</button>}
  </section>

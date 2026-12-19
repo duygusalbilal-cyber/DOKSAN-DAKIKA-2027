@@ -10,6 +10,16 @@ Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası iç
 
 Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
+## Taktik ve maç deneyimi (0.11.0)
+
+- **24 oyuncu rolü** ve savunma/destek/hücum görevleri; maç motorunda konum, şut payı, pres ve katkıyı değiştirir.
+- **11 taktik profili**, top kazanınca/kaybedince geçiş ayarları, topa sahipken ayrı konumlanma.
+- **Özel diziliş** ve isimle **kaydedilen taktikler**.
+- **Duran toplar:** penaltı sırası, korner/frikik kullanıcıları ve organizasyonları, duran top savunması.
+- **VAR:** gol, penaltı, kırmızı kart ve yanlış oyuncu incelemeleri; açılıp kapatılabilir.
+- **İzleme:** tam maç, geniş özet, önemli anlar, sadece goller, hızlı simülasyon, anında sonuç; ikinci yarıda saha değişimi.
+- **Analiz:** ayrıntılı istatistikler, şut haritası, ısı haritası, pas ağı, ortalama konum, xG ve kondisyon grafikleri, yardımcı antrenörün maç raporu.
+
 ## Akıllı yardımcı antrenör (0.10.0)
 
 - **Yardımcı antrenör:** Manuel, Öneri ve Tam otomatik mod; değişiklik, taktik ve rotasyon için ayrı izinler.

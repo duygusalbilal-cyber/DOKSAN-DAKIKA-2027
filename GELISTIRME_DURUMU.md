@@ -150,9 +150,68 @@ Gol 2.79/maç · ev %43 · beraberlik %26 (Aşama 1: %29–30) · favori galibiy
 - Rakip teknik direktörün kişisel geçmişi/ismi yok; karakter kulüp ve teknik direktör değişiminden türetiliyor.
 - Uyarı paneli maç ekranında en fazla 4 bildirim gösterir.
 
-## Aşama 3 – Taktik ve maç deneyimi ⬜
-Oyuncu rolleri ve görevleri, taktik profilleri (Gegenpress, Tiki-taka vb. kısmen mevcut), özel diziliş kaydı, canlı görselleştirme, VAR, duran top organizasyonları, şut haritası ve analizler.
-Altyapı hazır: hakem karakteri (`live.referee`), şut kaydı (konum, xG, sonuç), blok/direk/ofsayt/korner/büyük fırsat sayıları.
+## Aşama 3 – Taktik ve maç deneyimi (0.11.0) ✅
+
+### Oyuncu rolleri ve görevleri (`src/roles.ts`)
+- 24 rol: standart/libero kaleci; klasik, pasör, kesici stoper; standart, hücumcu, kanat, içe kat eden bek; ön libero, top kazanan,
+  derin oyun kurucu, iki yönlü, merkez orta saha, ileri oyun kurucu, on numara; klasik kanat, içe kat eden kanat, iç forvet,
+  hedef santrfor, fırsatçı golcü, komple forvet, sahte dokuz, pres yapan forvet.
+- Her rolün uygun görevleri (savunma/destek/hücum) var. Rol ve görev maç motorunda: ünite katkısı (pas/hücum/savunma),
+  şut ve fırsat payı, pres katkısı, topa sahipken ve değilken saha konumu. Oyuncunun role uygunluğu özelliklerinden yıldızla gösterilir.
+- Eski kayıtlardaki "Oyun kurucu / Bitirici / Markajcı" rolleri yeni rollere eşlenir. Rakip takımlar mevkinin varsayılan rolüyle oynar.
+- Test: fırsatçı golcü rolündeki santrforun şut payı sahte dokuza göre belirgin biçimde yüksek.
+
+### Taktik profilleri, geçişler, konumlanma (`src/matchTactics.ts`)
+- 11 hazır profil: Gegenpress, Tiki taka, Kontrollü pas oyunu, Kontratak, Kanat oyunu, Direkt futbol, Düşük blok, Yüksek pres,
+  Dengeli futbol, Skor koruma, Son dakika hücumu. Her biri pres, tempo, pas yönü, genişlik, geçiş, savunma çizgisi ve konumlanmayı değiştirir.
+- Geçişler: top kazanınca (kontra / topu tut), top kaybedince (karşı pres / geri çekil) motorda topa sahip olmayı ve kontra kalitesini etkiler.
+- Topa sahipken önde konumlanma ile rakip topa sahipken savunma çizgisi ayrı ayarlanır ve sahaya yansır.
+
+### Diziliş ve taktik kütüphanesi
+- 12 hazır dizilişe ek olarak özel diziliş: satırlar (ör. 4-1-2-1-2) ve her yuvanın ayrıntılı mevkisi seçilip kaydedilir.
+- Taktikler isimle kaydedilir/yüklenir (diziliş, plan, geçişler, roller, görevler); yükleme ilk 11'i değiştirmez.
+
+### Duran toplar (`src/setPieces.ts`)
+- Penaltı sırası (3 oyuncu), sol/sağ korner, yakın/uzak frikik kullanıcıları; korner (ön direk, arka direk, kısa korner, karışık)
+  ve frikik (doğrudan şut, orta, ceza sahası dışı) organizasyonu; duran top savunması (alan, adam adama, karma).
+- Organizasyon ve hava gücü farkı pozisyon kalitesini (xG) değiştirir. Atanan oyuncu sahada yoksa en uygun alternatif seçilir.
+
+### VAR
+- Gol incelemesi (atağın başındaki marjinal ofsayt, elle oynama), penaltı incelemesi (hafif temas iptali / kaçan penaltı),
+  doğrudan kırmızı kart incelemesi (sarıya çevirme), yanlış oyuncuya kart. Hepsi motordaki gerçek pozisyona bağlı.
+- VAR kapalıyken marjinal ofsayt golleri geçerli sayılır ve yanlış oyuncuya gösterilen kart düzeltilmez. Maç başı ≈0.25 inceleme, ≈0.09 iptal gol.
+- Taktik → Duran toplar bölümünden açılıp kapatılır (varsayılan açık).
+
+### Canlı maç görselleştirmesi ve izleme
+- İkinci yarıda takımlar saha değiştirir; hücum yönü göstergesi. Rol ve görevler oyuncuların sahadaki yerini değiştirir.
+- İzleme seçenekleri: tam maç, geniş özet, önemli anlar, sadece goller, hızlı simülasyon ve "Anında sonuç". Hepsi aynı dakika dakika
+  motoru ve aynı yardımcı antrenör kararlarını kullanır; yalnızca oynatma hızı değişir.
+- Mevcut: kırmızı kart gören oyuncu sahadan kalkar, değişiklikler anında yansır, forma renk çakışması önlenir, önemli an tekrarları.
+
+### İstatistik ve analiz (`src/matchStats.ts`, `src/MatchAnalysis.tsx`, `src/matchReport.ts`)
+- Takım istatistikleri: topa sahip olma, şut, isabetli, bloklanan, xG, xA, büyük fırsat, kaçırılan büyük fırsat, pas ve isabet oranı,
+  kilit pas, orta, top kazanma/kaybı, ikili mücadele, hava topu, top kapma, pas arası, uzaklaştırma, kurtarış, faul, ofsayt, korner, kartlar, VAR iptali.
+- Grafikler: şut haritası, ısı haritası, pas ağı, ortalama oyuncu konumları, hücum yönleri, momentum, dakikaya göre xG, kondisyon değişimi.
+- Maç sonu raporu: neden kazandık/kaybettik/berabere kaldık, neden gol yedik, etkili ve yetersiz oyuncular, taktik değişikliklerinin
+  sonucu (değişiklik öncesi/sonrası xG), sonraki maç önerileri. Kesin olmayan nedenler olasılık diliyle yazılır.
+- Not: motor her dakikayı bir hücum evresi olarak simüle eder. İkili mücadele, hava topu, top kazanma ve orta sayıları bu evrelerin
+  sonuçlarından sabit evre çarpanlarıyla türetilir (rastgele sayı değildir); pas isabeti pasörün yeteneği ve rakip presinden hesaplanır.
+
+### Kalibrasyon (2.000–4.000 maç)
+- Süper Lig: 2.77 gol, ev %43, beraberlik %24, favori galibiyeti (güç farkı ≥6) %79–82. Favori oranı hedefin üst sınırında;
+  gerçek Süper Lig'de büyük takımlar zayıf rakiplere karşı benzer oranda kazanıyor (ör. 2023-24'te Galatasaray 38 maçta 33 galibiyet).
+- 1. Lig: 2.35 gol (gerçek ≈2.6) ve beraberlik %31; Premier Lig: 2.58 gol, beraberlik %29.
+
+### Testler
+- `npm test`: 16 test dosyası, 99 test (13'ü Aşama 3 için yeni) – hepsi geçiyor.
+- Gerçek Chrome: rol/görev seçimi, taktik profili, duran top ataması, taktik kaydetme, özel diziliş, hızlı izleme + anında sonuç,
+  ikinci yarı saha değişimi, analiz sekmeleri, maç raporu; konsol hatası yok. `scripts/web-smoke.cjs` geçiyor.
+
+### Bilinen sınırlar (Aşama 3)
+- Rakip takımlar rol/görev ve duran top organizasyonu seçmez (mevki varsayılanları ve karışık organizasyon kullanılır).
+- Maç içinde (canlı maç ekranından) rol değiştirilemez; roller Taktik ekranında ayarlanır.
+- Pas ağı ve ortalama konum maç boyu ham saha koordinatıdır (devre değişimi için aynalanmaz).
+- 1. Lig'de gol ortalaması gerçeğin biraz altında.
 
 ## Aşama 4 – Kadro yönetimi 🟡
 Mevcut: haftalık antrenman günleri, bireysel odak, akademi, transfer (taksit, bonus, kiralık, opsiyon), fizyoterapist/gözlemci.

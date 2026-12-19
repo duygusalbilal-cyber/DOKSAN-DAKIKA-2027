@@ -10,12 +10,12 @@ import {startLive,tick,summary,matchOver,performance} from './liveMatch';
 import type {MatchSummary} from './liveMatch';
 import {extendCompetitions,recentForm,squadStrength,standings} from './engine';
 import {uniqueName} from "./names";
-import {naturalPosition,positionFit,slotPosition} from "./positions";
+import {naturalPosition,positionFit,slotPosition,registerFormationSlots} from "./positions";
 import {injuryRisk,recoverWeek} from "./fitness";
 import {matchDate} from "./calendar";
 import type {Career,Match} from './engine';
 
-export interface Management extends TacticalPlan,ClubOperations,DevelopmentOptions { lineup:number[]; formation:string; tempo:number; press:number; training:string; fitness:Record<number,number>; assistant?:Partial<import('./assistant').AssistantSettings>; pinned?:number[]; fatigue?:Record<number,number>; sharpness?:Record<number,number>; morale:number; news:string[]; ledger:{label:string;amount:number}[]; contracts?:Record<number,{wage:number;until:number}>; injuries?:Record<number,number>; sponsor?:number; board?:number; fans?:number; reputation?:number; unemployed?:boolean; jobOffers?:number[]; facilities?:number; staff?:Partial<Record<StaffRole,number>>; academy?:Career['players']; intakeSeason?:number; listed?:number[]; loans?:Record<number,{from:number;until:number;option:number;obligation?:number}>; transferHistory?:{playerId?:number;player:string;from:number;to:number;fee:number;season:number;week:number;kind:string}[]; bench?:number[]; captain?:number; penalty?:number; freeKick?:number; corner?:number; attitude?:string; passing?:string; roles?:Record<number,string>; suspensions?:Record<number,number>; objective?:SeasonObjective; reviews?:SeasonReview[]; rotation?:Rotation }
+export interface Management extends TacticalPlan,ClubOperations,DevelopmentOptions { lineup:number[]; formation:string; tempo:number; press:number; training:string; fitness:Record<number,number>; assistant?:Partial<import('./assistant').AssistantSettings>; pinned?:number[]; customFormations?:CustomFormation[]; savedTactics?:SavedTactic[]; setPieces?:import('./setPieces').SetPieceOrders; var?:boolean; fatigue?:Record<number,number>; sharpness?:Record<number,number>; morale:number; news:string[]; ledger:{label:string;amount:number}[]; contracts?:Record<number,{wage:number;until:number}>; injuries?:Record<number,number>; sponsor?:number; board?:number; fans?:number; reputation?:number; unemployed?:boolean; jobOffers?:number[]; facilities?:number; staff?:Partial<Record<StaffRole,number>>; academy?:Career['players']; intakeSeason?:number; listed?:number[]; loans?:Record<number,{from:number;until:number;option:number;obligation?:number}>; transferHistory?:{playerId?:number;player:string;from:number;to:number;fee:number;season:number;week:number;kind:string}[]; bench?:number[]; captain?:number; penalty?:number; freeKick?:number; corner?:number; attitude?:string; passing?:string; roles?:Record<number,string>; suspensions?:Record<number,number>; objective?:SeasonObjective; reviews?:SeasonReview[]; rotation?:Rotation }
 
 export interface SeasonObjective {season:number;target:number;label:string;teams:number}
 export interface SeasonReview {season:number;position:number;target:number;label:string;verdict:string;board:number}
@@ -36,6 +36,7 @@ export function hireStaff(c:ManagedCareer,role:StaffRole){
 export type ManagedCareer=Career & {management?:Management};
 
 export function management(c:ManagedCareer):Management {
+ registerCustomFormations((c as {management?:Management}).management?.customFormations);
  if(c.management)return c.management;
  const defaults:Management={lineup:[],formation:"4-4-2",tempo:50,press:50,training:"Dengeli",fitness:{},morale:70,news:[],ledger:[]};
  return {...defaults,lineup:selectLineup(c,defaults)};
@@ -44,9 +45,36 @@ export function configure(c:ManagedCareer,patch:Partial<Management>):ManagedCare
 
 export const formations:Record<string,number[]>={"4-4-2":[4,4,2],"4-3-3":[4,3,3],"4-2-3-1":[4,2,3,1],"3-5-2":[3,5,2],"3-4-3":[3,4,3],"5-3-2":[5,3,2],"4-1-4-1":[4,1,4,1],
  "4-2-2-2":[4,2,2,2],"4-3-1-2":[4,3,1,2],"3-4-2-1":[3,4,2,1],"5-4-1":[5,4,1],"4-5-1":[4,5,1]};
+/** Diziliş adındaki sayılardan satırlar (ör. "4-1-2-1-2"); 10 saha oyuncusu ve 2–5 satır şartı. */
+export function parseFormation(name:string):number[]|undefined{
+ const rows=name.replace(/^.*?(\d(?:-\d){1,4}).*$/,"$1").split("-").map(Number);
+ return rows.length>=2&&rows.length<=5&&rows.every(n=>Number.isInteger(n)&&n>=1&&n<=6)&&rows.reduce((a,b)=>a+b,0)===10?rows:undefined;
+}
+/** Dizilişin satırları: hazır dizilişler, kayıtlı özel dizilişler veya addan çözülen satırlar. */
+export function formationRows(name:string):number[]{return formations[name]??parseFormation(name)??formations["4-4-2"];}
+export interface CustomFormation {name:string;rows:number[];slots?:import("./positions").DetailedPosition[]}
+/** Kayıtlı özel dizilişleri motor ve arayüz için etkinleştirir (aynı ad tekrar kaydedilirse güncellenir). */
+export function registerCustomFormations(list:CustomFormation[]|undefined){
+ for(const f of list??[]){formations[f.name]=f.rows;if(f.slots)registerFormationSlots(f.name,f.slots);}
+}
+export interface SavedTactic extends TacticalPlan {name:string;formation:string;tempo:number;press:number;attitude?:string;passing?:string;roles?:Record<number,string>}
+/** Taktiği isimle kaydeder (aynı ad varsa üzerine yazılır). */
+export function saveTactic(m:Management,name:string):Management{
+ const {formation,tempo,press,attitude,passing,plan,width,line,push,timeWasting,marking,duties,onWin,onLose,roles}=m;
+ const entry:SavedTactic={name:name.trim().slice(0,40),formation,tempo,press,attitude,passing,plan,width,line,push,timeWasting,marking,duties,onWin,onLose,roles};
+ return {...m,savedTactics:[...(m.savedTactics??[]).filter(t=>t.name!==entry.name),entry]};
+}
+/** Kayıtlı taktiği uygular; ilk 11 korunur, yalnızca diziliş/talimat/roller değişir. */
+export function loadTactic(m:Management,name:string):Partial<Management>{
+ const t=m.savedTactics?.find(x=>x.name===name);
+ if(!t)return {};
+ const {name:_name,...rest}=t;
+ return rest;
+}
+
 /** Oyuncunun belirli dizilişteki yuvaya uyumu (ayrıntılı mevkiye göre). */
 export function slotFit(p:Career["players"][number],formation:string,slot:number){
- return positionFit(p,slotPosition(formation,slot,formations[formation]));
+ return positionFit(p,slotPosition(formation,slot,formationRows(formation)));
 }
 /** Verilen kadrodan dizilişe en uygun ilk 11 (önce doğal mevki, sonra aynı grup, sonra en iyi uyum). */
 export function bestEleven<T extends Career["players"][number]>(roster:T[],formation:string,score:(p:T,slot:number)=>number=(p,slot)=>p.ability*slotFit(p,formation,slot)):number[]{
@@ -54,7 +82,7 @@ export function bestEleven<T extends Career["players"][number]>(roster:T[],forma
  for(const pass of [0,1,2]){
    for(let index=0;index<11;index++){
      if(lineup[index]>=0)continue;
-     const detail=slotPosition(formation,index,formations[formation]), group=positionForSlot(formation,index);
+     const detail=slotPosition(formation,index,formationRows(formation)), group=positionForSlot(formation,index);
      let best:T|undefined,bestScore=-Infinity;
      for(const p of roster){
        if(used.has(p.id)||(index===0)!==(p.position==="KL"))continue;
@@ -75,7 +103,7 @@ export function bestEleven<T extends Career["players"][number]>(roster:T[],forma
  return lineup;
 }
 export function positionForSlot(formation:string,slot:number){
- const rows=formations[formation]??formations["4-4-2"];
+ const rows=formationRows(formation);
  return slot===0?"KL":slot<=rows[0]?"DF":slot>10-rows[rows.length-1]?"FV":"OS";
 }
 export function unavailable(m:Management,id:number){

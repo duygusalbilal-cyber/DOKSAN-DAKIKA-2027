@@ -7,7 +7,7 @@
 import type {Career,Player} from "./engine";
 import type {Live} from "./liveMatch";
 import {liveRating} from "./liveMatch";
-import {formations,management,slotFit,unavailable} from "./management";
+import {formationRows,management,slotFit,unavailable} from "./management";
 import type {Management} from "./management";
 import {attributesFor} from "./playerRatings";
 import {slotPosition,detailedPositions} from "./positions";
@@ -129,7 +129,7 @@ export function substitutionNeeds(ctx:TeamContext):Need[]{
     else if(s.subTired&&minute>=Math.max(68,s.startMinute+6)&&cond<s.conditionLimit+14)
       needs.push({id,slot,kind:"kondisyon",urgency:30+Math.round((s.conditionLimit+14-cond)*1.5),reason:`kondisyonu %${Math.round(cond)} olduğu için taze güç`});
     if(s.subSecondYellow&&(stats?.yellow??0)===1&&minute>=50){
-      const defensive=p.position==="DF"||slotPosition(ctx.state.formation,slot,formations[ctx.state.formation])==="DOS";
+      const defensive=p.position==="DF"||slotPosition(ctx.state.formation,slot,formationRows(ctx.state.formation))==="DOS";
       const risk=.25+(defensive?.15:0)+((stats?.fouls??0)>=2?.25:0)+(rec.shots[opp]>=3?.15:0)+(attributesFor(p).decisions<55?.1:0);
       if(risk>=.5)needs.push({id,slot,kind:"ikinciSarı",urgency:Math.round(risk*80),reason:"sarı kartlı ve ikinci sarı kart riski yüksek olduğu için"});
     }
@@ -258,7 +258,7 @@ export function applySub(state:CoachState,proposal:SubProposal,live:Live):CoachS
 export function shapeNote(ctx:TeamContext){
   const counts={DF:0,OS:0,FV:0};
   for(const {slot} of onPitch(ctx)){
-    const group=detailedPositions[slotPosition(ctx.state.formation,slot,formations[ctx.state.formation])].group;
+    const group=detailedPositions[slotPosition(ctx.state.formation,slot,formationRows(ctx.state.formation))].group;
     if(group in counts)counts[group as keyof typeof counts]++;
   }
   return `${counts.DF}-${counts.OS}-${counts.FV}`;
