@@ -74,8 +74,10 @@ describe("Ultra Realism",()=>{
      [away[1].id]:{goals:0,assists:0,yellow:0,red:false,injured:true},
      [away[2].id]:{goals:0,assists:0,yellow:2,red:true,injured:false}}};
    const next=tick(state,c,match,50,50,()=>.99);
-   expect(next.aiChanges?.[1][away[1].slot]).toBeDefined();
-   expect(next.aiChanges?.[1][away[2].slot]).toBeUndefined();
+   // Rakip teknik direktör sakatın yerine yedek alır; kırmızı kart gören oyuncu oyuna geri dönemez.
+   expect(next.ai?.[1]?.lineup[away[1].slot]).not.toBe(away[1].id);
+   expect(next.ai?.[1]?.used).toContain(away[1].id);
+   expect(next.ai?.[1]?.lineup.filter(id=>id===away[2].id).length).toBeLessThanOrEqual(1);
    expect(next.pitch?.players.some(p=>p.id===away[2].id)).toBe(false);
    expect(next.events.some(event=>event.includes("Oyuncu değişikliği"))).toBe(true);
  });

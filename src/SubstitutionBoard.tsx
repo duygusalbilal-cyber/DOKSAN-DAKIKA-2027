@@ -26,6 +26,8 @@ interface Props {
  kit:{primary:string;secondary:string};
  onConfirm:(lineup:number[],changes:Change[],formation:string)=>void;
  onClose:()=>void;
+ /** Maç başında belirlenen kulübe (verilmezse eski davranış). */
+ benchIds?:number[];
 }
 
 type Drag={id:number;x:number;y:number;startX:number;startY:number;active:boolean;pointer:string};
@@ -42,7 +44,7 @@ export function condition(p:Player,mg:Management,live:Live){
 const tone=(v?:number)=>v===undefined?"":v>=7.5?"rate-great":v>=6.8?"rate-good":v>=6?"rate-ok":"rate-bad";
 const shortName=(name:string)=>{const parts=name.split(" ");return parts.length>1?`${parts[0][0]}. ${parts.slice(-1)[0]}`:name;};
 
-export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,windowsLeft,freeWindow,live,mg,own,kit,onConfirm,onClose}:Props){
+export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,windowsLeft,freeWindow,live,mg,own,kit,onConfirm,onClose,benchIds:fixedBench}:Props){
  const [draft,setDraft]=useState<number[]>(lineup);
  const [shape,setShape]=useState(formation);
  const [changes,setChanges]=useState<Change[]>([]);
@@ -58,11 +60,12 @@ export default function SubstitutionBoard({squad,lineup,formation,used,maxSubs,w
 
  // Yedek kulübesi: Taktik ekranında seçilen yedekler; seçilmediyse en iyi kaleci + en iyi 8 oyuncu (FM gibi 9 kişilik kulübe).
  const benchIds=useMemo(()=>{
+   if(fixedBench?.length)return new Set(fixedBench);
    if(mg.bench?.length)return new Set(mg.bench);
    const pool=squad.filter(p=>!lineup.includes(p.id)&&!unavailable(mg,p.id)).sort((a,b)=>b.ability-a.ability);
    const keeper=pool.find(p=>p.position==="KL");
    return new Set([...(keeper?[keeper.id]:[]),...pool.filter(p=>p!==keeper).slice(0,keeper?8:9).map(p=>p.id)]);
- },[mg,squad,lineup]);
+ },[mg,squad,lineup,fixedBench]);
  const bench=squad.filter(p=>!draft.includes(p.id)&&!used.includes(p.id)&&!unavailable(mg,p.id)&&
    !live.players[p.id]?.red&&!live.players[p.id]?.injured&&(benchIds.has(p.id)||changes.some(c=>c.out===p.id)))
    .sort((a,b)=>["KL","DF","OS","FV","?"].indexOf(a.position)-["KL","DF","OS","FV","?"].indexOf(b.position)||b.ability-a.ability);

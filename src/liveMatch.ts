@@ -6,15 +6,18 @@ import type {Attribute,Attributes} from './playerRatings';
 import {matchVenue} from './stadium';
 import type {Career, Match} from './engine';
 import {management,formations,bestEleven,slotFit} from './management';
+import {aiBaseTactic,aiBench,aiFormation,coachCharacter,opponentStep} from './opponentAI';
+import type {CoachState} from './assistant';
 import {assignReferee,finishingBaseline,finisherSkill,foulRate,judgeFoul,keeperSkill,resolveShot,shotSpot} from './matchModel';
 import type {Referee,ShotKind,ShotRecord} from './matchModel';
 export type {Referee,ShotRecord} from './matchModel';
 export type Side=0|1;
-export interface PlayerMatch { goals:number; assists:number; yellow:number; red:boolean; injured:boolean }
+export interface PlayerMatch { goals:number; assists:number; yellow:number; red:boolean; injured:boolean; fouls?:number; shots?:number; onTarget?:number; xg?:number; keyPasses?:number; saves?:number }
+export interface Snapshot {minute:number;possession:[number,number];xg:[number,number];shots:[number,number]}
 export interface MatchEvent { minute:number; side:Side; player:number; assist?:number; kind:"goal"|"penalty"|"yellow"|"red"|"injury"|"offside"|"save"|"corner"|"freeKick"|"header" }
 export type MatchSummary=Pick<Live,"players"|"minutes"|"timeline"|"fouls"|"xg"|"passes"|"shots"|"target"|"possession"|"shootout"|"blocked"|"corners"|"offsides"|"woodwork"|"bigChances"|"penaltiesAwarded"|"shotLog"|"referee"|"condition">;
 
-export interface Live {minute:number; finishBase?:number; dayForm?:[number,number]; referee?:Referee; setPiece?:{side:Side;kind:"corner"|"freeKick";direct?:boolean}; condition?:Record<number,number>; shotLog?:ShotRecord[]; blocked?:[number,number]; corners?:[number,number]; offsides?:[number,number]; woodwork?:[number,number]; bigChances?:[number,number]; penaltiesAwarded?:[number,number]; momentum?:number[]; halfEnd?:number; firstHalfStoppages?:number; extraTime?:boolean; seed?:number; shootout?:[number,number]; highlights?:{minute:number;frame:PitchFrame}[]; aiChanges?:[Record<number,number>,Record<number,number>]; endMinute?:number; stoppages?:number; pitch?:PitchFrame; opponentPlan?:string; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
+export interface Live {minute:number; snapshots?:Snapshot[]; ai?:[import('./assistant').CoachState|undefined,import('./assistant').CoachState|undefined]; finishBase?:number; dayForm?:[number,number]; referee?:Referee; setPiece?:{side:Side;kind:"corner"|"freeKick";direct?:boolean}; condition?:Record<number,number>; shotLog?:ShotRecord[]; blocked?:[number,number]; corners?:[number,number]; offsides?:[number,number]; woodwork?:[number,number]; bigChances?:[number,number]; penaltiesAwarded?:[number,number]; momentum?:number[]; halfEnd?:number; firstHalfStoppages?:number; extraTime?:boolean; seed?:number; shootout?:[number,number]; highlights?:{minute:number;frame:PitchFrame}[]; aiChanges?:[Record<number,number>,Record<number,number>]; endMinute?:number; stoppages?:number; pitch?:PitchFrame; opponentPlan?:string; minutes:Record<number,number>; timeline:MatchEvent[]; players:Record<number,PlayerMatch>; fouls:[number,number]; score:[number,number]; shots:[number,number]; target:[number,number]; possession:[number,number]; xg:[number,number]; passes:[number,number]; ball:[number,number]; side:Side; events:string[]}
 export function matchOver(live:Live){return live.minute>=(live.endMinute??90);}
 export function startLive(seed?:number):Live{return {minute:0,seed,endMinute:90,stoppages:0,minutes:{},timeline:[],players:{},fouls:[0,0],score:[0,0],shots:[0,0],target:[0,0],possession:[0,0],xg:[0,0],passes:[0,0],ball:[50,50],side:0,events:[]}}
 export function displayMinute(live:Live){
@@ -43,8 +46,7 @@ function card(player:Career["players"][number]){
 function average(attributes:Attributes,keys:Attribute[]){
  return keys.reduce((sum,key)=>sum+attributes[key],0)/keys.length;
 }
-const AI_FORMATION="4-4-2";
-const byRoster=new WeakMap<Career["players"],{clubs:Map<number,Career["players"]>;names:Map<number,string>;venues:Map<number,ReturnType<typeof matchVenue>>;elevens:Map<number,Career["players"]>}>();
+const byRoster=new WeakMap<Career["players"],{clubs:Map<number,Career["players"]>;names:Map<number,string>;venues:Map<number,ReturnType<typeof matchVenue>>;elevens:Map<number,number[]>;strength:(id:number)=>number}>();
 function roster(c:Career){
  let index=byRoster.get(c.players);
  if(!index){
@@ -55,7 +57,19 @@ function roster(c:Career){
      names.set(player.id,player.name);
    }
    clubs.forEach(list=>list.sort((a,b)=>b.ability-a.ability));
-   index={clubs,names,venues:new Map(),elevens:new Map()};
+   const strengths=new Map<number,number>();
+   // Kadro gücü: en iyi kaleci + en iyi 10 saha oyuncusunun ortalaması (squadStrength ile aynı tanım).
+   const strength=(id:number)=>{
+     let value=strengths.get(id);
+     if(value===undefined){
+       const squad=[...(clubs.get(id)??[])].sort((a,b)=>b.ability-a.ability);
+       const top=[...squad.filter(p=>p.position==="KL").slice(0,1),...squad.filter(p=>p.position!=="KL").slice(0,10)];
+       value=top.length?top.reduce((sum,p)=>sum+p.ability,0)/top.length:(c.clubs.find(x=>x.id===id)?.strength??50);
+       strengths.set(id,value);
+     }
+     return value;
+   };
+   index={clubs,names,venues:new Map(),elevens:new Map(),strength};
    byRoster.set(c.players,index);
  }
  return index;
@@ -73,57 +87,50 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
  const own=m.home===c.clubId?0:m.away===c.clubId?1:-1;
  const playerStats=(id:number)=>n.players[id]=n.players[id]?{...n.players[id]}:{goals:0,assists:0,yellow:0,red:false,injured:false};
  const index=roster(c);
+ // Rakip teknik direktör: karakter, kadro kalitesi ve gözlenen maç verisine göre karar verir.
+ const aiStates:[CoachState|undefined,CoachState|undefined]=[s.ai?.[0],s.ai?.[1]];
+ ids.forEach((id,side)=>{
+   if(side===own)return;
+   const players=index.clubs.get(id)??[];
+   const club=c.clubs.find(x=>x.id===id);
+   const strength=index.strength(id)/Math.max(1,index.strength(ids[1-side]));
+   const character=coachCharacter(club??{id});
+   let state=aiStates[side];
+   if(!state){
+     const formation=aiFormation(character,Math.max(.97,Math.min(1.03,strength)));
+     const key=id*100+Object.keys(formations).indexOf(formation);
+     let eleven=index.elevens.get(key);
+     if(!eleven){eleven=bestEleven(players.filter(p=>!p.retired),formation);index.elevens.set(key,eleven);}
+     const base=aiBaseTactic(club??{},character,strength);
+     const lineup=[...eleven];
+     // Eski (Aşama 1) kurtarma kayıtlarındaki rakip değişiklikleri korunur.
+     Object.entries(s.aiChanges?.[side as Side]??{}).forEach(([slot,pid])=>{lineup[+slot]=pid;});
+     state={lineup,formation,used:Object.keys(s.aiChanges?.[side as Side]??{}).map(slot=>eleven![+slot]),windowsUsed:0,tactic:{...base},base,
+       bench:aiBench(players,eleven),profile:"baslangic"};
+   }
+   if(s.minute>=1&&!matchOver(s)){
+     const step=opponentStep({career:c,live:s,side:side as Side,state,players,strength,character,club:club??{name:""}});
+     state=step.state;
+     if(own>=0){
+       for(const message of step.messages){n.events.unshift(`${n.minute}′ ${message}`);n.stoppages=(n.stoppages??0)+4;}
+       if(step.tacticLabel){n.opponentPlan=step.tacticLabel;n.events.unshift(`${n.minute}′ Rakip taktiğini değiştirdi: ${step.tacticLabel}.`);}
+     }else n.stoppages=(n.stoppages??0)+4*step.messages.length;
+   }
+   aiStates[side]=state;
+ });
+ n.ai=aiStates;
  const strategy=ids.map((_,side)=>{
-   if(side===own){
-     const plan=tactics(mg,tempo,press);
-     if(mg.passing==="Kısa")plan.direct=Math.max(.02,plan.direct-.13);
-     if(mg.passing==="Direkt")plan.direct=Math.min(.88,plan.direct+.19);
-     return plan;
-   }
-   const behind=s.score[1-side]-s.score[side];
-   const plan=s.minute>=60&&behind>0?"Gegenpress":s.minute>=70&&behind<-1?"Kontratak":c.clubs.find(club=>club.id===ids[side])?.coachPlan??"Dengeli";
-   if(own>=0&&s.opponentPlan!==plan){
-     n.opponentPlan=plan;
-     if(s.minute>=60)n.events.unshift(`${n.minute}′ Rakip taktiğini değiştirdi: ${plan}.`);
-   }
-   return tactics({plan,line:behind>0?58:47,timeWasting:s.minute>80&&behind<0?40:0});
+   const passing=side===own?mg.passing:aiStates[side]!.tactic.passing;
+   const plan=side===own?tactics(mg,tempo,press):(()=>{const t=aiStates[side]!.tactic;return tactics({plan:t.plan,line:t.line,width:t.width,timeWasting:t.timeWasting},t.tempo,t.press);})();
+   if(passing==="Kısa")plan.direct=Math.max(.02,plan.direct-.13);
+   if(passing==="Direkt")plan.direct=Math.min(.88,plan.direct+.19);
+   return plan;
  }) as [ReturnType<typeof tactics>,ReturnType<typeof tactics>];
- const formation=ids.map((_,side)=>side===own?mg.formation:s.minute>=60&&s.score[side]<s.score[1-side]?"4-3-3":"4-4-2");
+ const attitudes=ids.map((_,side)=>side===own?mg.attitude:aiStates[side]!.tactic.attitude);
+ const formation=ids.map((_,side)=>side===own?mg.formation:aiStates[side]!.formation);
  const entries=ids.map((id,side)=>{
    const players=index.clubs.get(id)??[];
-   let aiEleven=side===own?undefined:index.elevens.get(id);
-   if(side!==own&&!aiEleven){
-     // Rakip teknik direktör ilk 11'i ayrıntılı mevki uyumuna göre kurar.
-     aiEleven=bestEleven(players.filter(p=>!p.retired),AI_FORMATION).map(pid=>players.find(p=>p.id===pid)).filter((p):p is Career["players"][number]=>!!p);
-     index.elevens.set(id,aiEleven);
-   }
-   const lineup=side===own?mg.lineup.map(id=>players.find(p=>p.id===id)):[...aiEleven!];
-   const selected=new Set(lineup.map(p=>p?.id));
-   if(side!==own&&lineup.length<11)lineup.push(...players.filter(p=>!selected.has(p.id)&&p.position!=="KL").slice(0,11-lineup.length));
-   if(side!==own){
-     const changes={...s.aiChanges?.[side as Side]};
-     const used=new Set([...selected,...Object.values(changes)]);
-     const count=Object.keys(changes).length;
-     const replace= lineup.findIndex((starter,slot)=>{
-       if(!starter||changes[slot]!==undefined||n.players[starter.id]?.red)return false;
-       return n.players[starter.id]?.injured||(n.minute>=57&&n.minute%7===1&&slot>0&&
-         (n.minutes[starter.id]??0)>48&&card(starter).stamina<74);
-     });
-     if(replace>=0&&count<5){
-       const outgoing=lineup[replace]!;
-       const replacement=players.find(p=>!used.has(p.id)&&!n.players[p.id]?.red&&!n.players[p.id]?.injured&&
-         (replace===0?p.position==="KL":p.position===outgoing.position));
-       if(replacement){
-         changes[replace]=replacement.id;
-         n.events.unshift(`${n.minute}′ Oyuncu değişikliği · ${outgoing.name} → ${replacement.name}`);
-         n.stoppages=(n.stoppages??0)+4;
-       }
-     }
-     n.aiChanges??=[{},{}];
-     if(n.aiChanges===s.aiChanges)n.aiChanges=[...n.aiChanges];
-     n.aiChanges[side as Side]=changes;
-     Object.entries(changes).forEach(([slot,id])=>{lineup[+slot]=players.find(p=>p.id===id);});
-   }
+   const lineup=(side===own?mg.lineup:aiStates[side]!.lineup).map(pid=>players.find(p=>p.id===pid));
    return lineup.flatMap((p,slot)=>p&&!n.players[p.id]?.red&&!n.players[p.id]?.injured?[{player:p,slot}]:[]);
  }) as [{player:Career["players"][number];slot:number}[],{player:Career["players"][number];slot:number}[]];
  const squads=entries.map(team=>team.map(({player})=>player));
@@ -134,7 +141,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
    for(const p of list){
      const start=condition[p.id]??(team===own?(mg.fitness[p.id]??100):96);
      const a=card(p), keeper=p.position==="KL";
-     const drain=keeper?.05:(.19+(strategy[team].tempo-50)/650+(strategy[team].press-50)/480)*(1.32-a.stamina/185)*(p.age>31?1.1:1);
+     const drain=keeper?.05:(.27+(strategy[team].tempo-50)/650+(strategy[team].press-50)/480)*(1.32-a.stamina/185)*(p.age>31?1.1:1);
      condition[p.id]=Math.max(25,+(start-drain).toFixed(2));
    }
  });
@@ -148,7 +155,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      const role=side===own?mg.roles?.[slot]:undefined;
      const instruction=strategy[side].duties[slot];
      // Yanlış mevkide oynayan oyuncunun katkısı mevki uyumuna göre azalır (her iki takım için).
-     const fit=slotFit(p,side===own?mg.formation:AI_FORMATION,slot);
+     const fit=slotFit(p,formation[side],slot);
      const sharp=side===own?(mg.sharpness?.[p.id]??85):85;
      const fatigue=Math.max(.62,(.6+.4*(condition[p.id]??100)/100+(side===own?((mg.playerMorale?.[p.id]??70)-70)/500:0))*(.95+.05*sharp/100));
      const weight=fit*fatigue;
@@ -209,6 +216,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      return (p.position==="KL"?.04:p.position==="DF"?1.25:p.position==="OS"?1.1:.7)*(1.3-a.tackling/150)*(booked?.5:1);
    });
    const oa=card(offender);
+   {const line=playerStats(offender.id);line.fouls=(line.fouls??0)+1;}
    const verdict=judgeFoul({progress,action,defending:(oa.tackling+oa.marking+oa.decisions)/3,press:strategy[other].press,
      minute:n.minute,scoreGap:n.score[0]-n.score[1],booked:(n.players[offender.id]?.yellow??0)>0,referee},rng);
    penalty=verdict.inBox;
@@ -236,7 +244,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
    }
  }
  const attackers=squads[side].filter(p=>p.position!=="KL");
- const attitude=side===own?(mg.attitude==="Hücum"?.035:mg.attitude==="Savunma"?-.035:0):0;
+ const attitude=attitudes[side]==="Hücum"?.035:attitudes[side]==="Savunma"?-.035:0;
  // Ofsayt: ara pası / uzun top / kontratakta savunma çizgisinin yüksekliğine bağlı.
  const offsideRisk=(action==="Ara pası"||action==="Uzun top"||action==="Kontratak")&&progress>.45?.15*(1+(strategy[other].line-50)/80):0;
  if((action==="Ofsayt"||rng()<offsideRisk)&&!pending&&!foul&&n.pitch.actor!==undefined){
@@ -244,7 +252,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
    event("offside",side,flagged);tally("offsides",side);
    n.pitch={...n.pitch,action:"Ofsayt",side:other,carrier:undefined};
  }else{
-   const openChance=Math.max(.06,Math.min(.5,(.225+progress*.19)*dayForm[side]+(side===0?venue.homeEdge*1.1:-venue.homeEdge*.35)+(units[side].attack-units[other].defense)/420+
+   const openChance=Math.max(.06,Math.min(.5,(.205+progress*.18)*dayForm[side]+(side===0?venue.homeEdge*1.1:-venue.homeEdge*.35)+(units[side].attack-units[other].defense)/420+
      (strategy[side].tempo-50)/480+attitude-strategy[side].slow/900+(action==="Kontratak"?.07:0)));
    let kind:ShotKind|undefined;
    if(penalty)kind="penalty";
@@ -285,6 +293,10 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      n.pitch={...n.pitch,ball:n.ball,carrier:undefined,action:kind==="header"?"Kafa vuruşu":"Şut",actor:scorer.id,from:source,to:n.ball};
      if(pending?.kind==="freeKick")event("freeKick",side,scorer.id);
      if(kind==="header")event("header",side,scorer.id,passer?.id);
+     {const line=playerStats(scorer.id);line.shots=(line.shots??0)+1;line.xg=+((line.xg??0)+resolution.xg).toFixed(3);
+      if(resolution.outcome==="goal"||resolution.outcome==="saved")line.onTarget=(line.onTarget??0)+1;}
+     if(passer&&passer.id!==scorer.id){const line=playerStats(passer.id);line.keyPasses=(line.keyPasses??0)+1;}
+     if(resolution.outcome==="saved"&&keeper){const line=playerStats(keeper.id);line.saves=(line.saves??0)+1;}
      const log:ShotRecord={minute:n.minute,side,player:scorer.id,x:+sx.toFixed(1),y:+sy.toFixed(1),xg:+resolution.xg.toFixed(3),kind,outcome:resolution.outcome};
      if(resolution.outcome==="goal"||resolution.outcome==="saved")n.target[side]++;
      if(resolution.outcome==="goal"){
@@ -310,6 +322,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      n.shotLog=[...(s.shotLog??[]),log];
    }
  }
+ if(n.minute%5===0)n.snapshots=[...(s.snapshots??[]),{minute:n.minute,possession:[...n.possession] as [number,number],xg:[+n.xg[0].toFixed(3),+n.xg[1].toFixed(3)],shots:[...n.shots] as [number,number]}];
  if(n.minute===44){
    n.firstHalfStoppages=n.stoppages??0;
    n.halfEnd=45+Math.min(5,Math.max(1,Math.round(n.firstHalfStoppages/12)));
@@ -345,14 +358,21 @@ export function performance(stats:PlayerMatch|undefined,minutes:number){
    (stats?.assists??0)*.7-(stats?.yellow??0)*.35-(stats?.red?2:0)));
 }
 
-/** Canlı oyuncu puanı: gol/asist/kart üstüne kurtarış, yenilen gol ve skor etkisi. */
+/** Canlı oyuncu puanı: gol/asist/kart, şut kalitesi, kilit pas, kurtarış, faul, yenilen gol ve skor etkisi. */
 export function liveRating(live:Live,player:Career["players"][number],side:0|1){
  const minutes=live.minutes[player.id]??0;
  if(!minutes)return undefined;
- const base=performance(live.players[player.id],minutes);
- const saves=live.timeline.filter(e=>e.kind==="save"&&e.player===player.id).length;
+ const stats=live.players[player.id];
+ const base=performance(stats,minutes);
+ const saves=stats?.saves??live.timeline.filter(e=>e.kind==="save"&&e.player===player.id).length;
  const conceded=live.score[side===0?1:0], diff=live.score[side]-live.score[side===0?1:0];
  const exposure=Math.min(1,minutes/90);
  const defensive=player.position==="KL"?.32:player.position==="DF"?.14:0;
- return Math.max(3,Math.min(10,base+saves*.3-conceded*defensive*exposure+Math.max(-2,Math.min(2,diff))*.12*exposure));
+ // Şut kalitesi ve isabet: beklenen golden fazlası/eksiği ile kaçan fırsatlar dengelenir.
+ const shooting=(stats?.onTarget??0)*.12+(stats?.xg??0)*.5-Math.max(0,(stats?.shots??0)-(stats?.onTarget??0)-1)*.08;
+ const creation=(stats?.keyPasses??0)*.18;
+ const discipline=-(stats?.fouls??0)*.06;
+ // Takımın oyundaki etkinliği oyuncuya oynadığı süre oranında yansır.
+ const teamShare=(live.xg[side]-live.xg[side===0?1:0])*.15*exposure;
+ return Math.max(3,Math.min(10,base+saves*.3+shooting+creation+discipline+teamShare-conceded*defensive*exposure+Math.max(-2,Math.min(2,diff))*.12*exposure));
 }

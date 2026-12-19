@@ -68,10 +68,10 @@ Yapılanlar:
 - Bozuk kayıt tespiti: doğrulanamayan kayıt listede işaretlenir, açılmaz, diğer kayıtları engellemez.
 - Kayıt adlandırma, kayıt türü/tarihi/kulüp önizlemesi, yalnızca yedekler için onaylı silme.
 - Tarayıcı depolama kotası hatası anlaşılır Türkçe mesajla gösterilir; kalıcı depolama izni istenir.
-- Maç ortası çıkışta maç durumunun korunması mevcut sistemle çalışmaya devam eder (uçtan uca testte doğrulandı).
+- ~~Maç ortası çıkışta maç durumunun korunması~~ — yanlış raporlanmıştı; Aşama 2'de eklendi (aşağıya bakın).
 
 ### Testler
-- `npm test`: 14 test dosyası, 68 test (13'ü Aşama 1 için yeni) – hepsi geçiyor.
+- `npm test` (Aşama 1 sonunda): 14 test dosyası, 68 test – hepsi geçiyordu.
 - `scripts/web-smoke.cjs` (gerçek Chrome, masaüstü + mobil): 5/5 başarılı.
 - Eski kariyer kaydı açılıp yeni sistemle bir hafta oynatıldı ve doğrulandı.
 
@@ -81,10 +81,74 @@ Yapılanlar:
 - 2D sahada deplasman takımının sağ/sol kanatları ayna görüntüsü değil (görselleştirme Aşama 3'te).
 - Bu aşamada eklenen sakatlık oranı daha gerçekçi (maç başı ≈0.4); "Sakatlıkta duraklat" açıkken maç daha sık duraklayabilir.
 
-## Aşama 2 – Akıllı yardımcı antrenör ⬜
-Otomatik oyuncu değişikliği, skora göre otomatik taktik, gelişmiş rotasyon, uyarı paneli, rakip yapay zekâsı.
-Altyapı hazır: maç içi kondisyon (`live.condition`), şut kaydı (`live.shotLog`), mevki uyumu (`slotFit`), en iyi ilk 11 (`bestEleven`).
-Mevcut: rakip 60. dakikada gerideyse Gegenpress / 4-3-3; "Az" ve "Tam" rotasyon; sakat/cezalı oyuncu ilk 11'den otomatik çıkarılır.
+## Aşama 2 – Akıllı yardımcı antrenör (0.10.0) ✅
+
+### Yardımcı antrenör (`src/assistant.ts`, `src/AssistantPanel.tsx`, `src/managedMatch.ts`)
+- Üç mod: **Manuel** (yalnızca uyarı), **Öneri** (öneri sunar, kullanıcı onaylar), **Tam otomatik** (izin verilen kararları uygular).
+- Ayrı otomasyon izinleri: oyuncu değişikliği, taktik değişikliği, maç öncesi rotasyon, bildirimler. Ayarlar kariyer bazında kaydedilir;
+  maç öncesi (Maç Merkezi ve Taktik ekranı) ve maç sırasında ("Yardımcı" sekmesi) değiştirilebilir.
+- Değerlendirilen veriler: maç içi kondisyon, birikmiş yorgunluk, sakatlık, sarı/kırmızı kart ve faul sayısı, canlı oyuncu puanı,
+  skor, dakika, rakip gücü, son 10–15 dakikanın topa sahip olma/şut/xG değerleri, rakibin hangi kanattan şut bulduğu,
+  oyuncuların doğal mevkileri, kalan değişiklik hakkı ve penceresi.
+
+### Akıllı otomatik oyuncu değişikliği
+- Ayrı ayrı açılıp kapanan seçenekler: yorgun, sakat, sakatlık riski yüksek, ikinci sarı riski yüksek, düşük performans,
+  skora göre, gençlere süre, yıldızları dinlendir, kaleciyi zorunlu olmadıkça değiştirme, değişiklikten önce onay iste.
+- Ayarlanabilir kondisyon sınırı (%65), performans sınırı (6.0) ve başlangıç dakikası (60′). Sakatlık her dakika değerlendirilir.
+- Yedek seçimi mevki uyumuna göre: en az "alternatif mevki" uyumu şart; sırf dinç diye yanlış mevkideki oyuncu alınmaz.
+- Sarı kartlı her oyuncu çıkarılmaz: mevki, faul sayısı, rakip baskısı ve karar verme yeteneğinden ikinci sarı riski hesaplanır.
+- Düşük performansa en az 30 dakika süre tanınır. Değişiklikler arasında bekleme süresi var; uygun olduğunda son bölüm için
+  bir hak ve son pencere saklanır; 88. dakikadan sonra acil olmayan değişiklik yapılmaz.
+- Kaleci yalnızca sakatlık, ciddi kondisyon düşüşü (%35 altı) veya kırmızı kartta değişir.
+- 5 değişiklik / 3 pencere kuralı; devre arası ve başlama vuruşu pencere hakkı tüketmez; aynı dakikadaki değişiklikler tek pencere sayılır.
+- Kırmızı kart: savunmacı veya kaleci atılırsa bir hücumcu çıkar, boşalan yere uygun yedek girer; diziliş (ör. 4-4-1) anlatıma yazılır.
+- Her otomatik kararın gerekçesi canlı anlatımda: “70′ Yardımcı antrenör · Yiğit Sevim, kondisyonu %79 olduğu için taze güç Oğuz Tuncer ile değiştirildi.”
+
+### Skora göre otomatik taktik
+- Profiller: başlangıç taktiği, geride hücum (60′), beraberlikte güce göre risk veya puanı koruma (70–75′), bir farkla önde kontrollü oyun (75′),
+  üç farkla önde tempo düşürme (70′), son dakika hücumu (85′), 10 kişi düzeni, eksik rakibe baskı, yoğun baskıya karşı savunma dengesi,
+  kapanan rakibe karşı kanat oyunu. Değerler sabit kural değil; rakip gücü ve teknik direktör karakteri eşikleri kaydırır.
+- Erken öne geçince tamamen savunmaya çekilmez. Kararlar arasında 8 dakika bekleme süresi var (kırmızı kart ve son dakika hariç).
+- Kullanıcının elle yaptığı taktik değişikliği otomatik taktiği 15 dakika durdurur. "Başlangıç taktiğine dön" planı ve kilidi sıfırlar.
+
+### Uyarı paneli
+- Kondisyon, sakatlık, sakatlık riski, ikinci sarı, düşük performans, savunma zaafı, rakip taktik değişikliği, orta saha kontrolü,
+  hücum üretkenliği, rakibin etkili olduğu kanat, değişiklik önerisi, diziliş önerisi, skor koruma, kalan değişiklik hakkı.
+- Önem seviyeleri: düşük, orta, yüksek, kritik. "Uygula", "Reddet" ve kritik olmayanlarda "Daha sonra hatırlat" (10 dakika).
+  Reddedilen uyarı tekrar gösterilmez; değişiklik önerisi olan oyuncu için ayrıca bilgi uyarısı çıkmaz.
+
+### Akıllı rotasyon ve otomatik ilk 11 (`src/management.ts`)
+- Seçenekler: rotasyon yok, az, dengeli, tam, genç ağırlıklı, önemli maç kadrosu, otomatik en iyi ilk 11.
+- Maçın önemi (derbi, kupa, güçlü/zayıf rakip, şampiyonluk ve küme yarışı) rotasyon eşiğini değiştirir.
+- "İlk 11'de sabitle" (📌) ile korunan oyuncular rotasyonda dinlendirilmez. Sakat/cezalı oyuncu rotasyon kapalıyken de ilk 11'den çıkar.
+- Her rotasyon değişikliğinin nedeni gösterilir. Kulübe seçilmemişse mevki dağılımına uygun 9 kişilik kulübe (1 KL, 3 DF, 3 OS, 2 FV) kurulur.
+
+### Rakip yapay zekâsı (`src/opponentAI.ts`)
+- Teknik direktör karakterleri: hücumcu, savunmacı, genç odaklı, esnek, dengeli. Karakter ve kadro kalitesi diziliş ve başlangıç planını belirler.
+- Yardımcı antrenörle aynı karar çekirdeği: skora göre taktik, yorgun/sakat oyuncu değişikliği, ikinci sarı riski, kırmızı kart düzeni.
+- Esnek ve dengeli teknik direktörler gözlenen oyuna karşı önlem alır (topa sahip olan rakibe kontratak, yoğun prese uzun top).
+- Rakip yalnızca sahada gözlenebilen veriyi kullanır; kullanıcının gizli taktik ayarlarını bilmez.
+
+### Diğer düzeltmeler
+- **Yarıda kalan maç artık kurtarılıyor.** (Aşama 1 raporunda bu özelliğin çalıştığı yazılmıştı; aslında yalnızca biten maçın
+  sonucu korunuyordu.) Maç 5 dakikada bir, devre arasında ve duraklatıldığında kaydedilir; sayfa yenilenince aynı dakikadan,
+  skor, değişiklik hakları, taktik ve yardımcı antrenör durumuyla duraklatılmış olarak devam eder. "Maçı bırak" kopyayı siler.
+- Maç içi taktik ve değişiklikler kullanıcının kayıtlı ilk 11'ini ve başlangıç taktiğini artık değiştirmiyor.
+- Maç içi kondisyon tüketimi gerçekçi seviyeye çekildi (maç sonu ortalama ≈%78).
+- Canlı oyuncu puanı şut kalitesi, isabet, kilit pas, kurtarış ve faulleri de içeriyor.
+
+### Kalibrasyon (Süper Lig, 3.000 maç, rakip yapay zekâsıyla)
+Gol 2.79/maç · ev %43 · beraberlik %26 (Aşama 1: %29–30) · favori galibiyeti %75 · 7+ gollü maç %2.8.
+
+### Testler
+- `npm test`: 15 test dosyası, 86 test (18'i Aşama 2 için yeni) – hepsi geçiyor.
+- Gerçek Chrome: öneri uyarısı → Uygula, 71′'de sayfa yenileme → aynı dakikadan devam, tam otomatik maç, tarayıcı konsolunda hata yok.
+- `scripts/web-smoke.cjs`: geçiyor.
+
+### Bilinen sınırlar (Aşama 2)
+- Güçleri birbirine yakın liglerde (1. Lig, Premier Lig) beraberlik oranı ≈%30 (gerçek ≈%26–28).
+- Rakip teknik direktörün kişisel geçmişi/ismi yok; karakter kulüp ve teknik direktör değişiminden türetiliyor.
+- Uyarı paneli maç ekranında en fazla 4 bildirim gösterir.
 
 ## Aşama 3 – Taktik ve maç deneyimi ⬜
 Oyuncu rolleri ve görevleri, taktik profilleri (Gegenpress, Tiki-taka vb. kısmen mevcut), özel diziliş kaydı, canlı görselleştirme, VAR, duran top organizasyonları, şut haritası ve analizler.
