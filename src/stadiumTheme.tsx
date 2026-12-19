@@ -27,6 +27,11 @@ const icons:Record<string,string> = {
   Transfer:"M4 8h15l-4-4m5 12H5l4 4m10-12-4 4M5 16l4-4",
   Finans:"M18 5a7 7 0 1 0 0 14M5 10h10M5 14h9",
   Haberler:"M3 5h18v14H3z M4 7l8 7 8-7",
+  Medya:"M9 3h6v9a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8",
+  "Yönetim":"M4 21V9l8-5 8 5v12M9 21v-6h6v6M8 12h2m4 0h2",
+  Kariyer:"M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-5 4-8 8-8s8 3 8 8M12 13l-1 3 1 4 1-4z",
+  "Sağlık":"M9 3h6v6h6v6h-6v6H9v-6H3V9h6z",
+  "İlişkiler":"M8 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM16 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM2 20c0-4 3-6 6-6s6 2 6 6M14 15c1-1 2-1 2-1 3 0 6 2 6 6",
   "Maç Merkezi":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8l4 3-2 5h-4l-2-5zM12 3v5m9 2-5 1m1 8-3-3m-7 3 3-3m-7-6 5 1",
   "Altyapı":"M12 21V10m0 3C6 13 3 9 3 5c6 0 9 2 9 8m0 1c0-6 3-9 9-10 0 6-4 10-9 10",
   "Veritabanı":"M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"
