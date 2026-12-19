@@ -10,6 +10,15 @@ Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası iç
 
 Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
+## Kariyer deneyimi (0.13.0)
+
+- **Basın ve Haberler:** maç öncesi/sonrası basın toplantıları, taraftar göstergeleri (doluluk, kombine, forma, heyecan, derbi), dünya haber akışı.
+- **Gelen kutusu:** 12 kategori, öncelik, okundu/arşiv/filtre, karar gerektiren teklifler.
+- **Finans:** kategorili hareketler, aylık ve yıllık raporlar, forma ve gider kalemleri, yönetimin transfer ve maaş bütçeleri.
+- **Yönetim Kurulu:** güven, uyarı ve görevden alma, ikincil hedefler, bütçe/tesis/stadyum talepleri.
+- **Teknik Direktör:** kariyer profili, kupalar, geçmiş, sözleşme, kulüp ve milli takım teklifleri.
+- **Dinamik dünya:** rakip finansları, sezon içi teknik direktör değişiklikleri, rekor haberleri.
+
 ## Kadro yönetimi (0.12.0)
 
 - **Antrenman:** 7 günlük takvim, 15 seans türü ve yoğunluk; bireysel özellik, mevki ve rol programları; takım uyumu ve taktik alışkanlık.

@@ -1,6 +1,6 @@
 import {focuses,normalWeek} from "./development";
 import type {Focus} from "./development";
-import {clubAction,transferTerms,transferInterest,reserves,assignScout,scoutReport,requestQuote} from "./clubOperations";
+import {transferTerms,transferInterest,reserves,assignScout,scoutReport,requestQuote} from "./clubOperations";
 import type {ContractTerms} from "./clubOperations";
 import {weeklyWage} from "./playerRatings";
 import {contractEnd} from "./calendar";
@@ -11,7 +11,10 @@ import HealthCentre from "./HealthCentre";
 import RelationsView from "./RelationsView";
 import YouthView from "./YouthView";
 import ScoutView from "./ScoutView";
-import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,resign,sell,staffRoles,transferWindow} from "./management";
+import {BoardView,FinanceReports,InboxView,ManagerProfile,MediaView} from "./CareerPages";
+import {sellSeasonTickets} from "./careerActions";
+import {categorize,categoryLabels} from "./finance";
+import {academyIntake,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,sell,staffRoles,transferWindow} from "./management";
 import type {ManagedCareer,StaffRole} from "./management";
 
 const money=(value:number)=>value.toLocaleString("tr-TR")+" €";
@@ -24,7 +27,6 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
  const [wage,setWage]=useState(""),[years,setYears]=useState(2),[position,setPosition]=useState("");
  const [club,setClub]=useState(""),[offset,setOffset]=useState(0),[sort,setSort]=useState("name");
  const [terms,setTerms]=useState<ContractTerms>(()=>transferTerms());
- const [approach,setApproach]=useState(0),[talkPlayer,setTalkPlayer]=useState("");
  const shortlist=m.scoutShortlist??[];
  const [scout,setScout]=useState<number>();
  const [scoutWeeks,setScoutWeeks]=useState(2);
@@ -39,7 +41,8 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
    .sort((a,b)=>sort==="value"?b.value-a.value:sort==="ability"?b.ability-a.ability:a.name.localeCompare(b.name,"tr")):[];
  const observed=c.players.find(p=>p.id===scout);
  const report=observed?scoutReport(m,observed):undefined;
- return <section className="panel"><h1>{page==="Sağlık"?"Sağlık Merkezi":page==="İlişkiler"?"Oyuncu İlişkileri":page}</h1>
+ const titles:Record<string,string>={Sağlık:"Sağlık Merkezi",İlişkiler:"Oyuncu İlişkileri",Haberler:"Gelen Kutusu",Medya:"Basın ve Haberler",Yönetim:"Yönetim Kurulu",Kariyer:"Teknik Direktör"};
+ return <section className="panel"><h1>{titles[page]??page}</h1>
   {page==="Antrenman"&&<>
     <label>Gelişim programı <select disabled={busy} value={m.training} onChange={e=>apply(()=>configure(c,{training:e.target.value}))}>
       {["Dengeli","Dinlenme","Gelişim"].map(x=><option key={x}>{x}</option>)}
@@ -82,9 +85,11 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
     <p>Bakiye {money(c.clubs.find(x=>x.id===c.clubId)!.budget)} · Haftalık sponsor {money(m.sponsor??0)} · Oyun içi simülasyon</p>
     <button disabled={busy||!!m.sponsor} onClick={()=>apply(()=>configure(c,{sponsor:35000}))}>Simülasyon sponsoru ile anlaş</button>
     <div className="deal-grid">
-     <button disabled={busy||m.seasonTickets===c.season} onClick={()=>apply(()=>clubAction(c,m,"kombine"))}>Kombine satışını aç</button>
-     <button disabled={busy||(m.stadiumUpgrade??0)>=4} onClick={()=>apply(()=>clubAction(c,m,"stadyum"))}>Stadyumu geliştir · {m.stadiumUpgrade??0}/4</button>
-     <button disabled={busy||(m.trainingUpgrade??0)>=4} onClick={()=>apply(()=>clubAction(c,m,"tesis"))}>Antrenman tesisini geliştir · {m.trainingUpgrade??0}/4</button>
+     <button disabled={busy||m.seasonTickets===c.season||m.fanState?.seasonTicketSeason===c.season||c.week>c.fixtures.length/2} onClick={()=>apply(()=>sellSeasonTickets(c))}>Kombine satışını başlat</button>
+    </div>
+    <p className="muted">Stadyum ({m.stadiumUpgrade??0}/4) ve antrenman tesisi ({m.trainingUpgrade??0}/4) yatırımları artık Yönetim Kurulu ekranından talep edilir.
+     {m.budgetSeason===c.season&&<> Kalan transfer bütçesi {money(m.transferBudget??0)} · haftalık maaş bütçesi {money(m.wageBudget??0)}.</>}</p>
+    <div>
     </div>
     <h2>Teknik ekip</h2>
     {(Object.keys(staffRoles) as StaffRole[]).map(role=><div className="match" key={role}>
@@ -96,25 +101,16 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       {m.releaseClauses?.[p.id]? ` · Serbest kalma ${money(m.releaseClauses[p.id])}`:""}
       {m.goalBonuses?.[p.id]? ` · Gol primi ${money(m.goalBonuses[p.id])}`:""}</span>
       <button disabled={busy||!!m.loans?.[p.id]} onClick={()=>apply(()=>renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??weeklyWage(p))*1.1),3))}>3 yıl uzat</button>
-    </div>)}<h2>Finans hareketleri</h2>{m.ledger.map((line,i)=><div key={i} className="match"><span>{line.label}</span><b>{money(line.amount)}</b></div>)}
+    </div>)}<FinanceReports c={c}/>
+    <details><summary>Son finans hareketleri</summary>{m.ledger.map((line,i)=><div key={i} className="match"><span>{line.label} <small className="muted">· {categoryLabels[categorize(line)]}{line.season!==undefined?` · ${line.week!+1}. hafta`:line.legacy?" · önceki kayıt":" · bu hafta"}</small></span><b>{money(line.amount)}</b></div>)}</details>
   </>}
   {page==="Altyapı"&&<YouthView c={c} busy={busy} apply={apply}/>}
   {page==="Sağlık"&&<HealthCentre c={c} busy={busy} apply={apply} onPlayer={onPlayer}/>}
   {page==="İlişkiler"&&<RelationsView c={c} busy={busy} apply={apply} onPlayer={onPlayer}/>}
-  {page==="Haberler"&&<>
-    <h2>Kulüp görüşmeleri ve oyun içi basın</h2>
-    <button disabled={busy||m.unemployed} onClick={()=>{if(confirm("Mevcut teknik direktörlük görevinden istifa edilsin mi?"))apply(()=>resign(c));}}>İstifa et</button>
-    <p>Yönetim güveni {m.board??65}/100 · Taraftar {m.fans??65}/100 · Takım içi baskı {m.pressure??25}/100</p>
-    <div className="deal-grid">
-      <label>Yaklaşım<select value={approach} onChange={e=>setApproach(+e.target.value)}><option value={0}>Sakin ve destekleyici</option><option value={1}>Yüksek beklenti</option></select></label>
-      <button disabled={busy||m.meetingWeek===(m.financeWeek??0)} onClick={()=>apply(()=>clubAction(c,m,"basın",approach))}>Basın toplantısı</button>
-      <button disabled={busy||m.meetingWeek===(m.financeWeek??0)} onClick={()=>apply(()=>clubAction(c,m,"konuşma",approach))}>Soyunma odası konuşması</button>
-      <label>Oyuncu<select value={talkPlayer} onChange={e=>setTalkPlayer(e.target.value)}><option value="">Seç</option>{squad.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <button disabled={busy||talkPlayer===""||m.meetingWeek===(m.financeWeek??0)} onClick={()=>apply(()=>clubAction(c,m,"görüşme",approach,+talkPlayer))}>Oyuncuyla görüş</button>
-    </div>
-    {m.unemployed&&<><h2>İş teklifleri</h2>{m.jobOffers?.map(id=>
-      <div className="match" key={id}><span>{name(id)}</span><button disabled={busy} onClick={()=>apply(()=>acceptJob(c,id))}>İşi kabul et</button></div>)}</>}
-    {m.news.length?m.news.map((item,i)=><p key={i}>{item}</p>):<p>Henüz haber yok.</p>}</>}
+  {page==="Haberler"&&<InboxView c={c} busy={busy} apply={apply}/>}
+  {page==="Medya"&&<MediaView c={c} busy={busy} apply={apply}/>}
+  {page==="Yönetim"&&<BoardView c={c} busy={busy} apply={apply}/>}
+  {page==="Kariyer"&&<ManagerProfile c={c} busy={busy} apply={apply}/>}
   <p role="alert">{error}</p>
  </section>;
 }

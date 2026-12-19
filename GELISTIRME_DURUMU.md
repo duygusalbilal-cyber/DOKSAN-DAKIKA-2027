@@ -266,8 +266,65 @@ Gol 2.79/maç · ev %43 · beraberlik %26 (Aşama 1: %29–30) · favori galibiy
 - Transfer listesinde yeteneğe göre sıralama gerçek değeri kullanır; sıra, aralık gösterilen oyuncular için ipucu verebilir.
 - Altyapı antrenörü ve scout görevleri yalnızca kullanıcının kulübü için çalışır; rakip kulüpler altyapı kararı vermez.
 
-## Aşama 5 – Kariyer deneyimi 🟡
-Mevcut: yönetim beklentisi ve değerlendirme, iş teklifleri, finans defteri, taraftar/yönetim göstergeleri, haber akışı.
-Yapılacak: basın toplantıları, taraftar sistemi ayrıntıları, aylık/yıllık finans raporu, teknik direktör profili, dinamik dünya.
+## Aşama 5 – Kariyer deneyimi (0.13.0) ✅
+
+### Finans (`src/finance.ts`, Finans ekranı)
+- Her hareket kategorili ve sezon/hafta damgalı: bilet, kombine, sponsorluk, yayın, forma, turnuva ödülleri, oyuncu satışları;
+  oyuncu maaşları, teknik ekip maaşları, transfer, primler, tesis, stadyum, borç/taksit.
+- Aylık ve yıllık raporlar (aylık defter, kayıt sınırına takılmaz). Haftalık kasa değişimi kayıtlarla birebir eşleşir (testli).
+- Yeni gelir/giderler: forma ve ürün satışları, stadyum ve tesis giderleri, teknik direktör maaşı.
+- Kombine satışı taraftar memnuniyeti ve itibara göre; kombine sahipleri iç saha maçlarında bilet ödemez.
+- Yönetim her sezon transfer ve haftalık maaş bütçesi belirler; transfer ve sözleşme yenileme bu sınırlara uyar. Satış bonservisinin yarısı transfer bütçesine döner.
+
+### Yönetim kurulu (`src/board.ts`, Yönetim Kurulu ekranı)
+- Haftalık güven: sonuç (rakip gücüne göre), lig hedefi, kasa ve zarar, taraftar, baskı.
+- Güven 30'un altına düşünce yazılı uyarı ve 5 haftalık süre; düzelmezse veya güven 10'un altına inerse görevden alma.
+- İkincil sezon hedefleri: sezonu kârla kapatmak, 21 yaş altına 1000 dakika. Sezon sonu değerlendirmesine eklenir.
+- Talepler (sezonda bir kez): transfer bütçesi, maaş bütçesi, antrenman tesisi (8 hafta), stadyum kapasitesi (16 hafta). Reddedilen talep güveni 2 düşürür.
+  Eski doğrudan stadyum/tesis yatırım düğmeleri bu taleplerle değiştirildi.
+
+### Basın, taraftar, haberler (`src/press.ts`, `src/fans.ts`, Basın ve Haberler ekranı)
+- Maç öncesi ve sonrası basın toplantısı: duruma göre 3 soru (performans, derbi, hakem/VAR/penaltı, transfer söylentisi, öne çıkan veya kötü oynayan oyuncu,
+  sakatlıklar, sezon hedefi, taktik, yönetim). Cevaplar moral, taraftar, yönetim, itibar, baskı ve ilgili oyuncunun moralini sınırlı ölçüde etkiler.
+  Yardımcı antrenörü göndermek de mümkün (küçük itibar kaybı).
+- Taraftar: memnuniyet (rakip gücüne göre beklenti, derbide iki kat etki, büyük farklar), tribün doluluğu, kombine, forma satışları,
+  yıldız transfer heyecanı (yıldız satışında tepki), derbi beklentisi, kötü seride protesto ve iyi seride coşku mesajları (tekrarsız).
+- Haber akışı: maç sonuçları, ligdeki öne çıkan skorlar, transferler, sakatlıklar, teknik direktör değişiklikleri, rekorlar, basın ve taraftar.
+
+### Teknik direktör kariyeri (`src/managerCareer.ts`, Teknik Direktör ekranı)
+- Profil: itibar, maç/G/B/M, galibiyet yüzdesi, goller, kupalar, kariyer geçmişi (kulüp, dönem, ayrılış nedeni), favori taktik,
+  en farklı galibiyet/mağlubiyet, derbi performansı, sözleşme, kariyer kazancı.
+- Olaylar: başarılı sezonda sözleşme uzatma teklifi veya %10 maaş artışı; sona eren sözleşme güven düşükse uzatılmaz;
+  hedefini tutan teknik direktöre sezon içinde başka kulüp teklifi (3 hafta süreli); yüksek itibarda milli takım teklifi; istifa; görevden alma.
+- Kulüp değişince futbol dünyası, sezon geçmişi, oyuncu gelişimleri, kariyer kaydı, haberler ve gelen kutusu korunur.
+
+### Dinamik dünya (`src/world.ts`)
+- Rakip kulüpler haftalık gelir/gider ile bütçe yönetir; mali sıkıntıdaki kulüp transfer döneminde en değerli oyuncusunu satar.
+- Ligin son üçünde art arda kaybeden kulüpler sezon içinde teknik direktör değiştirir (yeni ad ve oyun anlayışı). Sezon sonu değişiklikleri de yeni ad alır.
+- Rekor haberleri: sezonun en farklı skoru, 10+ maçlık yenilmezlik serileri, 10/15/20/25/30 gol eşikleri.
+- Mevcut rakip transferleri ve sezon arası oyuncu gelişimi korunur.
+
+### Gelen kutusu (`src/inbox.ts`)
+- 12 kategori, 3 öncelik (bilgi, önemli, karar gerekli). Okundu/okunmadı, arşiv, kategori ve okunmamış filtresi, tümünü okundu say.
+- Karar gerektiren teklifler üstte, Kabul et / Reddet düğmeleriyle. Aynı mesaj 6 hafta içinde tekrar eklenmez.
+- Eski haberler ilk açılışta okunmuş olarak aktarılır.
+
+### Düzeltilen hatalar
+- Türkçe "İ" harfiyle başlayan mesajlar (ör. "İş teklifi") sınıflandırmada yakalanmıyordu.
+
+### Testler
+- `src/phase5.test.ts`: 22 test (kategori/rapor/kasa eşleşmesi, bütçe sınırları, yönetim talepleri ve proje tamamlanması, basın soruları ve etkileri,
+  taraftar etkileri ve tekrarsız protesto, uyarı ve görevden alma, kariyer kaydı, kulüp değişimi, sözleşme ve kupa, rakip TD değişikliği,
+  mali sıkıntı satışı, rekor tekrarı, gelen kutusu, Aşama 5 alanları olmayan eski kayıtla tam sezon ve sezon geçişi).
+- `management.test.ts`'teki haftalık finans testi sabit satır sayısı (5) yerine satır içeriğini kontrol edecek şekilde güncellendi (yeni gider/gelir satırları nedeniyle).
+- `scripts/careerSeason.ts`: gerçek verili kulüple çok sezonluk denetim (finans, taraftar, yönetim, dünya, gelen kutusu, hafta süresi).
+  Galatasaray 2 sezon: rakip bütçeleri sezonda ortalama +1,3 milyon € değişiyor; haftalık ilerleme ~80–90 ms.
+
+### Bilinen sınırlar (Aşama 5)
+- Ekonomi ölçeği Aşama 5 öncesinden gelir: bilet ve yayın gelirleri oyuncu maaşlarına göre yüksektir (maaşlar gerçeğin altında). Kapsamlı yeniden dengeleme ayrı bir iş.
+- Milli takım görevi itibar ve gelir sağlar; milli maçlar ayrıca simüle edilmez.
+- Rakip kulüplerin işletme giderleri tek bir oranla modellenir (gelirin yaklaşık %22'si kasada kalır).
+- Aşama 5 öncesi finans hareketleri raporlara dahil edilmez; eski kariyerlerde teknik direktör istatistikleri yalnızca mevcut sezonun oynanmış maçlarından başlar.
+- Eski "basın toplantısı / soyunma odası / oyuncuyla görüş" düğmeleri kaldırıldı; yerlerini yeni basın toplantıları ile Aşama 4'teki takım konuşmaları ve bireysel görüşmeler aldı.
 
 ## Aşama 6 – Son kontroller ⬜

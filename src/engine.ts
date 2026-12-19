@@ -52,6 +52,8 @@ export interface Club {
   stadiumCapacity?: number;
   coachPlan?: Plan;
   coachSince?: number;
+  /** Teknik direktör adı (sezon içi değişikliklerde atanır). */
+  coach?: string;
 }
 
 export interface Match {
@@ -485,7 +487,7 @@ export function nextSeason(c:Career):Career {
    const change=club.id!==c.clubId&&position>=0&&position>=table.length-3;
    if(change)coachingChanges.push(club.id);
    const coachPlan=change?plans[((plans as readonly string[]).indexOf(club.coachPlan??"Dengeli")+1)%plans.length]:club.coachPlan;
-   return {...club,leagueId:placement.get(club.id)??club.leagueId,coachPlan,coachSince:change?c.season+1:club.coachSince};
+   return {...club,leagueId:placement.get(club.id)??club.leagueId,coachPlan,coachSince:change?c.season+1:club.coachSince,coach:change?undefined:club.coach};
  });
   return {
     ...c,season:c.season+1,week:0,clubs,tournaments:undefined,
