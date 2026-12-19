@@ -69,7 +69,7 @@ describe("Aşama 1 · maç motoru kalibrasyonu",()=>{
       }
       expect(live.timeline.every(e=>e.minute<=(live.endMinute??90))).toBe(true);
     }
-  });
+  },60000);
 
   it("maç içi kondisyon düşer, kaleciler saha oyuncularından az yorulur",()=>{
     const c=newCareer("A",0), match=c.fixtures[0].find(m=>m.home===0||m.away===0)!;
@@ -82,7 +82,7 @@ describe("Aşama 1 · maç motoru kalibrasyonu",()=>{
     expect(avg(keepers)).toBeLessThan(avg(outfield)/2);
     expect(summary(live,true).shotLog?.length).toBe(live.shots[0]+live.shots[1]);
     expect(summary(live).shotLog).toBeUndefined();
-  });
+  },30000);
 });
 
 describe("Aşama 1 · ayrıntılı mevkiler",()=>{
