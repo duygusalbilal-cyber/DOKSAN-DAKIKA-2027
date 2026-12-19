@@ -213,9 +213,58 @@ Gol 2.79/maç · ev %43 · beraberlik %26 (Aşama 1: %29–30) · favori galibiy
 - Pas ağı ve ortalama konum maç boyu ham saha koordinatıdır (devre değişimi için aynalanmaz).
 - 1. Lig'de gol ortalaması gerçeğin biraz altında.
 
-## Aşama 4 – Kadro yönetimi 🟡
-Mevcut: haftalık antrenman günleri, bireysel odak, akademi, transfer (taksit, bonus, kiralık, opsiyon), fizyoterapist/gözlemci.
-Yapılacak: sağlık merkezi ekranı, gelişmiş antrenman takvimi, scout görevleri ve raporları, oyuncu kişiliği ve görüşmeleri.
+## Aşama 4 – Kadro yönetimi (0.12.0) ✅
+
+### Antrenman (`src/training.ts`, `src/TrainingView.tsx`)
+- 7 günlük takvim, 15 seans türü (kondisyon, taktik, bitiricilik, pas, duran top, maç hazırlığı, rejenerasyon, dinlenme…), 4 yoğunluk.
+- Haftalık yük ve dinlenme günü kondisyon/yorgunluk/sakatlık riskine bağlıdır; eski kayıtlardaki gün listesi yeni takvime dönüştürülür.
+- Bireysel program: özellik grubu, yeni mevki (tamamlanınca alternatif mevki olur), yeni rol (tamamlanınca rol uygunluğu artar), dinlenme.
+- Antrenman özellik artışı oyuncu başına en fazla +8; hız yaş, kişilik, antrenör ve tesise bağlı. Haftalık antrenman raporu.
+- **Takım uyumu** ve **taktik alışkanlık** maç motorunu küçük oranda etkiler (pas oyunu/savunma düzeni). Diziliş değişince alışkanlık yarıya iner.
+- Maç hazırlığı ve duran top antrenmanı bir sonraki maçta küçük bonus verir.
+
+### Sağlık merkezi (`src/health.ts`, `src/HealthCentre.tsx`)
+- 8 sakatlık türü (temaslı/temassız), fizyoterapist süreyi ve iyileşmeyi kısaltır, aşırı yük ve yorgunluk sakatlık riskini artırır.
+- Son haftasındaki oyuncu "erken dönüş" ile oynatılabilir; nüksetme olasılığı vardır. Oyuncu başına öneri ve bireysel dinlenme.
+
+### Kişilik ve oyuncu ilişkileri (`src/personality.ts`, `src/relations.ts`, `src/RelationsView.tsx`)
+- 9 kişilik özelliği (1–20): profesyonellik, hırs, liderlik, sadakat, disiplin, baskıya dayanıklılık, takım oyunculuğu, kararlılık, tutarlılık.
+- Kadro statüsü (Yıldız / İlk 11 / Rotasyon / Yedek / Genç) ve beklenen süre; süre, sonuç, statü ve sözler moral ve ilişkiyi etkiler.
+- Oyuncu istekleri (forma, görüşme, sözleşme), bireysel görüşmeler (haftada oyuncu başına bir kez), verilen sözlerin takibi (tutuldu/bozuldu).
+- En fazla 3 doğal lider ve kaptan kötü sonuçlarda takım moralini korur; yeni transferler uyumu geçici düşürür.
+- Takım konuşması: maç öncesi, devre arası ve maç sonu 10 seçenek; tepki oyuncunun kişiliğine ve skora göre değişir.
+
+### Scout (`src/scouting.ts`, `src/ScoutView.tsx`)
+- Bilgi düzeyi: kendi oyuncu %100, aynı lig ~%35, diğerleri ~%10. Bilgi düşükse yetenek, potansiyel ve özellikler aralık olarak görünür
+  (transfer listesi, profil, karşılaştırma). Kişilik ve tam rapor yeterli gözlemden sonra açılır.
+- 8 scout görevi (genç yetenek, ilk 11 seviyesi, ucuz fırsat, sözleşmesi biten, yüksek potansiyel…), mevki/ülke/süre seçimi; görev başına haftalık 4.000 €.
+
+### Altyapı (`src/youth.ts`, `src/YouthView.tsx`)
+- Gizli gelişim eğrisi (erken/normal/geç gelişen, duraklayan), haftalık U19 maçı, gelişim planı ve mentor (26+ yaş A takım oyuncusu).
+- Potansiyel kesin değildir: süre almayan veya profesyonelliği düşük gençlerin potansiyeli aşınabilir.
+- Seçme kalitesi tesis ve altyapı antrenörüne bağlı ve gerçekçi dağılımlıdır; 21 yaş altı oyuncular sezon sonuna kadar kiralık gönderilebilir.
+
+### Transfer görüşmesi (`src/negotiation.ts`, `src/TransferCentre.tsx`)
+- Kulüp teklifinde takas oyuncusu ve satıştan pay; oyuncu teklifinde forma sözü, maç başı ve başarı primi.
+- Satıştan pay, oyuncu sonradan satıldığında kulübe otomatik ödenir; verilen forma sözü İlişkiler ekranında takip edilir.
+
+### Düzeltilen hatalar
+- Haftalık ilerlemede, maç primleri oyuncu süresi hesaplanmadan kullanıldığı için oluşabilecek çökme (Aşama 4 testleri yakaladı).
+- Yaşı kaynak veride bulunmayan (0) oyuncular gelişim, scout ve kiralık hesaplarında 0 yaşında sayılıyordu; artık "bilinmiyor" olarak ele alınır.
+- Kısa sakatlıklarda fizyoterapist etkisi yuvarlama nedeniyle kayboluyordu.
+- Genel `input{width:100%}` kuralı onay kutularını tablo dışına taşıyordu.
+
+### Testler
+- `src/phase4.test.ts`: 13 test (antrenman yükü/takvim/programlar, sakatlık ve erken dönüş, kişilik, moral/söz/istek, takım konuşması,
+  scout bilgi/aralık/görev, takas/satıştan pay/forma sözü, altyapı gelişimi/seçme/kiralık, Aşama 4 alanları olmayan eski kayıt uyumu).
+- Toplam 112 test geçti; derleme, tarayıcı akış testi ve yeni ekranların Chrome görüntü kontrolü yapıldı.
+- Motor (300 maç, Süper Lig): 2,81 gol/maç, %24,7 beraberlik, %39,3 ev galibiyeti — Aşama 3 değerleriyle uyumlu.
+
+### Bilinen sınırlar (Aşama 4)
+- Kişilik kaynak veride olmadığından oyuncunun özelliklerinden kararlı biçimde türetilir; gerçek kişilikle aynı olmayabilir.
+- Diğer kulüplerin oyuncuları için sakatlık geçmişi tutulmaz; sağlık merkezi yalnızca kendi kadroyu kapsar.
+- Transfer listesinde yeteneğe göre sıralama gerçek değeri kullanır; sıra, aralık gösterilen oyuncular için ipucu verebilir.
+- Altyapı antrenörü ve scout görevleri yalnızca kullanıcının kulübü için çalışır; rakip kulüpler altyapı kararı vermez.
 
 ## Aşama 5 – Kariyer deneyimi 🟡
 Mevcut: yönetim beklentisi ve değerlendirme, iş teklifleri, finans defteri, taraftar/yönetim göstergeleri, haber akışı.

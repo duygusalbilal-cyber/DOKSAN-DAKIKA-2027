@@ -30,7 +30,7 @@ const RealCareerSetup=lazy(()=>import("./RealCareerSetup"));
 const DatabaseEditor=lazy(()=>import("./DatabaseEditor"));
 const world=createWorld();
 const pages=[
-  ["Merkez","Ana Sayfa"],["Haberler","Gelen Kutusu"],["Kadro","Kadro"],["Taktik","Taktik"],["Antrenman","Antrenman"],
+  ["Merkez","Ana Sayfa"],["Haberler","Gelen Kutusu"],["Kadro","Kadro"],["Taktik","Taktik"],["Antrenman","Antrenman"],["Sağlık","Sağlık Merkezi"],["İlişkiler","Oyuncu İlişkileri"],
   ["Maç Merkezi","Maç Merkezi"],["Takvim","Fikstür"],["Puan Durumu","Lig Tablosu"],["Sezon","Sezon"],["Transfer","Transfer"],
   ["Karşılaştırma","Karşılaştırma"],["Finans","Finans"],["Altyapı","Altyapı"],["Kulüp","Kulüp Bilgisi"],["Veritabanı","Veritabanı"]
 ] as const;
@@ -298,12 +298,12 @@ function App(){
       </header>
       <div className="status" role="status">{status}</div>
       {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
-      {["Antrenman","Transfer","Finans","Haberler","Altyapı"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
+      {["Antrenman","Transfer","Finans","Haberler","Altyapı","Sağlık","İlişkiler"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
       {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} onOpenRecords={()=>void openLibrary()} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
       {page==="Veritabanı"&&<Suspense fallback={loadingScreen}><DatabaseEditor/></Suspense>}
       {page==="Merkez"&&<Dashboard c={c} leagueTitle={leagueTitle} onPage={setPage} onClub={onClub} onPlayer={onPlayer}/>}
 
-      {page==="Karşılaştırma"&&<ComparePlayers key={compareId??"comparison"} players={c.players} initialId={compareId}/>}
+      {page==="Karşılaştırma"&&<ComparePlayers key={compareId??"comparison"} players={c.players} initialId={compareId} c={c}/>}
       {page==="Kadro"&&<SquadView c={c} players={squad} onPlayer={onPlayer}/>}
       {page==="Sezon"&&<SeasonView c={c} onClub={onClub} onPlayer={onPlayer}/>}
 

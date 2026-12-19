@@ -8,7 +8,9 @@ import {MatchAudio} from "./matchAudio";
 import {clubTheme} from "./stadiumTheme";
 import {plans} from "./matchTactics";
 import type {Plan,TacticalPlan} from "./matchTactics";
-import {standings} from './engine';
+import {standings,squadStrength} from './engine';
+import {teamTalk as runTeamTalk,teamTalkOptions} from './relations';
+import type {TalkMoment,TeamTalk} from './relations';
 import SubstitutionBoard from "./SubstitutionBoard";
 import type {Change} from "./SubstitutionBoard";
 import type {Career,Player} from './engine';
@@ -76,12 +78,6 @@ const shouts=[
  {id:"waste",label:"Zaman geçir",hint:"Oyunu yavaşlat",apply:{waste:70,tempo:-12}}
 ] as const;
 
-const talks=[
- {id:0,label:"Övgü",text:"Harika gidiyorsunuz, böyle devam!",effect:(d:number)=>d>0?7:d===0?2:-4},
- {id:1,label:"Sakinleştir",text:"Sakin olun, planımıza güvenin.",effect:(d:number)=>d<0?3:2},
- {id:2,label:"Daha fazlasını iste",text:"Bu yetmez, daha fazlasını istiyorum!",effect:(d:number)=>d===0?6:d<0?4:-1},
- {id:3,label:"Sert eleştiri",text:"Bu performans kabul edilemez!",effect:(d:number)=>d<0?6:d===0?-2:-7}
-] as const;
 
 function reaction(value:number){
  return value>=6?"Oyuncular motive oldu, sahaya ateşli çıkıyorlar.":value>=2?"Takım konuşmayı olumlu karşıladı.":value>=0?"Konuşma pek etki yaratmadı.":"Oyuncular konuşmadan rahatsız oldu.";
@@ -95,6 +91,8 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const [live,setLive]=useState<Live|null>(recovered?.live??null),[paused,setPaused]=useState(!!recovered&&!matchOver(recovered.live)),[error,setError]=useState(''),[half,setHalf]=useState(recovered?.half??(!!recovered&&recovered.live.minute>(recovered.live.halfEnd??45))),[speed,setSpeed]=useState(350),[tempo,setTempo]=useState(recovered?.tempo??management(c).tempo),[press,setPress]=useState(recovered?.press??management(c).press),[lineup,setLineup]=useState(recovered?.lineup??management(c).lineup),[used,setUsed]=useState<number[]>(recovered?.used??[]),[out,setOut]=useState(0),[incoming,setIncoming]=useState(0);
  const [talk,setTalk]=useState<number>(recovered?.talk??0);
  const [talkDone,setTalkDone]=useState<string>();
+ const [preTalk,setPreTalk]=useState<string>();
+ const [postTalk,setPostTalk]=useState<{text:string;team:number;reactions:{id:number;delta:number}[]}>();
  const [shout,setShout]=useState<string>();
  const [feedFilter,setFeedFilter]=useState<"all"|"key">("all");
  const [board,setBoard]=useState(false);
@@ -283,7 +281,10 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  async function save(){
    try{
      // Kullanıcının seçtiği ilk 11 ve başlangıç taktiği korunur; maç içi değişiklikler ve otomatik kararlar kalıcı ayara yazılmaz.
-     const prepared=configure(c,{assistant:settings});
+     // Maç sonu konuşmasının oyuncu morallerine etkisi (kişiliğe göre, sınırlı).
+     const pm={...mg.playerMorale};
+     for(const r of postTalk?.reactions??[])pm[r.id]=Math.max(5,Math.min(100,(pm[r.id]??mg.morale)+r.delta));
+     const prepared=configure(c,{assistant:settings,...(postTalk?{playerMorale:pm,morale:Math.max(0,Math.min(100,mg.morale+postTalk.team))}:{})});
      if(!pending.current){
        const completed=Object.fromEntries(parallelFixtures.map(other=>{
          let result=parallel[other.home]??startLive();
@@ -340,16 +341,20 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    setError("");
    closeBoard();
  }
- function teamTalk(index:number){
-   if(!live)return;
-   const diff=live.score[own]-live.score[own===0?1:0];
-   const option=talks[index];
-   const value=option.effect(diff);
-   setTalk(value*2);
-   const text=`${option.label}: “${option.text}” ${reaction(value)}`;
-   setTalkDone(text);
-   note(`Devre arası konuşması · ${text}`);
+ /** Takım konuşması: oyuncuların tepkisi kişiliklerine göre değişir; takım etkisi ±6 ile sınırlıdır. */
+ function talkTo(option:TeamTalk,moment:TalkMoment){
+   if(!match)return;
+   const diff=live?live.score[own]-live.score[own===0?1:0]:0;
+   const opponent=own===0?match.away:match.home;
+   const onPitch=squad.filter(p=>lineup.includes(p.id)&&!live?.players[p.id]?.red);
+   const r=runTeamTalk(option,moment,{scoreDiff:diff,opponentRatio:squadStrength(c,c.clubId)/Math.max(1,squadStrength(c,opponent)),reputation:mg.reputation??30,home:own===0},onPitch);
+   const label=teamTalkOptions.find(t=>t.id===option)!;
+   const text=`${label.label}: “${label.text}” ${r.text}`;
+   if(moment==="maç sonu"){setPostTalk({text,team:r.team,reactions:r.reactions});return;}
+   setTalk(t=>moment==="maç öncesi"?r.team*1.5:t+r.team*1.5);
+   if(moment==="maç öncesi")setPreTalk(text);else{setTalkDone(text);note(`Devre arası konuşması · ${text}`);}
  }
+
 
  /* ---------- türetilmiş görünüm verileri ---------- */
  const kits=useMemo(()=>{
@@ -423,7 +428,10 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    {match&&<span className="strip-form">Moral {moraleLabel(mg.morale)}{talk?` · Devre arası etkisi ${talk>0?"+":""}${talk}`:""}</span>}
  </div>}{!live&&match&&<details className="assistant-prematch"><summary>Yardımcı antrenör · {settings.mode==="manuel"?"Manuel":settings.mode==="oneri"?"Öneri modu":"Tam otomatik"}</summary>
    <AssistantSettingsPanel value={settings} onChange={changeSettings} disabled={busy}/></details>}
- {!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(mg.unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c,rotateLineup(c).lineup);}catch(e){setError(String(e));return;}setError('');if(match){audio.current?.reset();setLive(startLive(Math.floor(Math.random()*4294967296)));setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);setTalk(0);setTalkDone(undefined);setShout(undefined);setWindowsUsed(0);setBoard(false);setFormation(mg.formation);const rot=rotateLineup(c);setLineup(rot.lineup);setRotationMsg(rotationNote(rot.changes));
+ {!live&&match&&<details className="team-talk-pre"><summary>Maç öncesi takım konuşması{preTalk?" · yapıldı":""}</summary>
+   {preTalk?<p>{preTalk}</p>:<div className="talk-options">{teamTalkOptions.filter(t=>!["koru","mücadele"].includes(t.id)).map(t=><button key={t.id} disabled={busy} onClick={()=>talkTo(t.id,"maç öncesi")}><b>{t.label}</b><small>{t.text}</small></button>)}</div>}
+ </details>}
+ {!live?<button disabled={busy||c.week>=c.fixtures.length} onClick={()=>{try{if(mg.unemployed)throw Error("Önce bir iş teklifini kabul edin.");if(match)matchLineup(c,rotateLineup(c).lineup);}catch(e){setError(String(e));return;}setError('');if(match){audio.current?.reset();setLive(startLive(Math.floor(Math.random()*4294967296)));setParallel({});setPaused(false);setHalf(false);setUsed([]);setOut(0);setIncoming(0);setTalk(t=>preTalk?t:0);setTalkDone(undefined);setPostTalk(undefined);setShout(undefined);setWindowsUsed(0);setBoard(false);setFormation(mg.formation);const rot=rotateLineup(c);setLineup(rot.lineup);setRotationMsg(rotationNote(rot.changes));
    setMeta({bench:autoBench(squad,mg,rot.lineup),profile:"baslangic"});setAlerts([]);setTacticLog([]);lastAssistMinute.current=0;
    setTempo(mg.tempo);setPress(mg.press);setAttitude(mg.attitude??"Dengeli");setPassing(mg.passing??"Karma");onActive(true)}else void save()}}>{match?'Maçı başlat':'Bay haftayı geç'}</button>:match&&<><div className="live-score" aria-label="Canlı skor">
     <div className="broadcast-clock"><span className="live-indicator"/><b>{displayMinute(live)}′</b>{atHalf&&<em className="half-badge">DEVRE ARASI</em>}{final&&<em className="half-badge">MAÇ SONU</em>}</div>
@@ -473,7 +481,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      <h2>Devre arası · {live.score.join(" - ")}</h2>
      {talkDone?<p>{talkDone}</p>:<>
        <p>Soyunma odasında oyunculara ne söyleyeceksin?</p>
-       <div className="talk-options">{talks.map(t=><button key={t.id} onClick={()=>teamTalk(t.id)}><b>{t.label}</b><small>{t.text}</small></button>)}</div>
+       <div className="talk-options">{teamTalkOptions.map(t=><button key={t.id} onClick={()=>talkTo(t.id,"devre arası")}><b>{t.label}</b><small>{t.text}</small></button>)}</div>
      </>}
      <p className="muted">Hazır olduğunda aşağıdan “İkinci yarıyı başlat”a bas.</p>
    </div>}
@@ -549,6 +557,9 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
      <button aria-pressed={!muted} onClick={()=>void toggleSound()}>{muted?"Sesi aç":"Sesi kapat"}</button>
      <label>Ses seviyesi <input type="range" min="0" max="100" value={volume} onChange={e=>{const next=+e.target.value;setVolume(next);try{localStorage.setItem("dd27-match-volume",String(next));}catch{}}}/></label>
      <button disabled={final} onClick={()=>{setReplay(undefined);setPaused(p=>!p);}}>{paused?'Devam':'Duraklat'}</button> {!final&&<button disabled={busy} onClick={()=>{if(confirm("Oynanan dakikalar bırakılıp maç başa alınsın mı?")){if(document.fullscreenElement===screen.current)void document.exitFullscreen().catch(()=>{});setLive(null);setParallel({});try{localStorage.removeItem(recoveryKey);}catch{}onActive(false);}}}>Maçı bırak</button>} <button className={final?"primary-action":""} disabled={busy||!final} onClick={save}>Sonucu kaydet</button></p></div>
+   {final&&<details className="team-talk-post" open={!postTalk}><summary>Maç sonu takım konuşması{postTalk?" · yapıldı":""}</summary>
+     {postTalk?<p>{postTalk.text}</p>:<div className="talk-options">{teamTalkOptions.map(t=><button key={t.id} disabled={busy} onClick={()=>talkTo(t.id,"maç sonu")}><b>{t.label}</b><small>{t.text}</small></button>)}</div>}
+     <p className="muted">Maç sonu konuşması oyuncuların moralini sonuç kaydedilirken etkiler.</p></details>}
    {final&&<details className="final-report" open><summary>Yardımcı antrenörün maç raporu</summary>
      <MatchAnalysis live={live} own={own} players={matchPlayers} squad={squad} sideOf={id=>{const p=byId.get(id);return p?sideOf(p):undefined;}}
        names={[name(match.home),name(match.away)]} kits={kits} tacticLog={tacticLog}/></details>}

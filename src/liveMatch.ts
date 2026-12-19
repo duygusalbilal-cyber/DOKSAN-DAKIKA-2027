@@ -8,6 +8,7 @@ import type {Career, Match} from './engine';
 import {management,formations,formationRows,bestEleven,slotFit} from './management';
 import {slotRole,dutyEffect,roleSuitability} from './roles';
 import {emptyAnalysis,recordMinute} from './matchStats';
+import {familiarityKey} from './training';
 import type {Analysis} from './matchStats';
 import {aerialEdge,chooseTaker,cornerPlan,defenceFactor,freeKickPlan} from './setPieces';
 import {slotPosition} from './positions';
@@ -165,7 +166,8 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      const instruction=strategy[side].duties[slot]??(side===own?undefined:"Destek");
      const duty=dutyEffect(instruction);
      const attributes=card(p);
-     const suit=roleSuitability(attributes,role);
+     // Bireysel programla öğrenilen rolde uygunluk artar.
+     const suit=Math.min(1.15,roleSuitability(attributes,role)+(p.trainedRoles?.includes(role.id)?.06:0));
      const eff=role.effect;
      strategy[side].offsets[slot]={in:[eff.inPossession[0]+duty.forward,eff.inPossession[1]],out:[eff.outPossession[0]+duty.forward/2,eff.outPossession[1]]};
      if(p===keeper)continue;
@@ -182,6 +184,12 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      defense+=(average(attributes,["defending","marking","tackling","strength","heading","positioning"])+(eff.defense+duty.defense)*suit+(strategy[side].man?1.5:0))*weight;
    }
    strategy[side].press=Math.max(0,Math.min(100,strategy[side].press+pressAdd[side]));
+   // Takım uyumu ve taktik alışkanlık (kullanıcı takımı; rakipler orta seviyede kabul edilir).
+   if(side===own){
+     const fam=mg.familiarity?.key===familiarityKey(mg.formation,mg.plan)?mg.familiarity.value:40;
+     const bonus=Math.max(-2,Math.min(2,((mg.cohesion??60)-60)/20+(fam-55)/25));
+     control+=bonus*10;defense+=bonus*5;
+   }
    return {control:control/10,attack:attack/10,defense:defense/10,
      saves:keeper?average(card(keeper),["goalkeeping","reflexes","positioning","composure"]):22};
  });
@@ -316,7 +324,7 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
  }else{
    const openChance=Math.max(.06,Math.min(.5,(.175+progress*.15)*dayForm[side]+(side===0?venue.homeEdge*1.1:-venue.homeEdge*.35)+(units[side].attack-units[other].defense)/540+
      (strategy[side].tempo-50)/480+attitude-strategy[side].slow/900+(action==="Kontratak"?.07*(strategy[other].onLose==="Geri çekil"?.55:1)+Math.max(0,strategy[other].push-50)/600:0)+
-     (strategy[side].push-50)/1000+(creation[side]-1)*.05));
+     (strategy[side].push-50)/1000+(creation[side]-1)*.05+(side===own?Math.min(2,mg.matchPrep??0)*.004:0)));
    let kind:ShotKind|undefined;
    // Duran top organizasyonu (kullanıcı ayarı; rakip için karışık organizasyon ve karma savunma).
    const orders=side===own?mg.setPieces??{}:{};
@@ -328,7 +336,9 @@ export function tick(s:Live,c:Career,m:Match,tempo:number,press:number,rng=Math.
      const plan=cornerPlan(orders.corner,edgeAir,rng());
      const leftSide=rng()<.5;
      setTakerPick=chooseTaker(attackers,[leftSide?orders.cornerLeft:orders.cornerRight,side===own?mg.corner:undefined],p=>card(p).corners);
-     if(rng()<plan.shot){
+     // Duran top antrenmanı organizasyonun kalitesini artırır.
+     const drilled=side===own?1+Math.min(3,mg.setPieceTraining??0)*.03:1;
+     if(rng()<plan.shot*drilled){
        kind=rng()<plan.headerShare?"header":plan.label==="kısa korner"&&rng()<.5?"longShot":"open";
        setQuality=plan.xg*(kind==="header"?defenceFactor(defence,edgeAir):1);headerRange=plan.depth;
        setLabel=`${leftSide?"Sol":"Sağ"} korner ${plan.label}`;

@@ -6,6 +6,9 @@ import type {ManagedCareer} from "./management";
 import {reserves,scoutReport,transferInterest,transferTerms} from "./clubOperations";
 import {weeklyWage} from "./playerRatings";
 import {RatingStars} from "./CareerViews";
+import {applyExtras,bonusEffect,clubOfferValue,playingTimeEffect,playingTimeOptions,sellOnValue,swapValue} from "./negotiation";
+import type {SquadStatus} from "./relations";
+import {estimate,knowledgeOf} from "./scouting";
 
 const money=(value:number)=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:"EUR",notation:Math.abs(value)>=1e6?"compact":"standard",maximumFractionDigits:Math.abs(value)>=1e6?1:0}).format(value);
 type SortKey="name"|"age"|"position"|"ability"|"potential"|"value"|"interest";
@@ -35,7 +38,8 @@ export function wageDemand(c:ManagedCareer,p:Player){
 }
 
 interface Talks {id:number;stage:"club"|"player"|"done";loan:boolean;fee:number;asking:number;rounds:number;installments:number;obligation:number;
- wage:number;years:number;signing:number;release:number;goalBonus:number;agentFee:number;log:string[];agreedFee?:number;demand?:number}
+ wage:number;years:number;signing:number;release:number;goalBonus:number;agentFee:number;log:string[];agreedFee?:number;demand?:number;
+ sellOn:number;swapId?:number;appearanceBonus:number;successBonus:number;playingTime:SquadStatus}
 
 export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:ManagedCareer;busy:boolean;apply:(action:()=>ManagedCareer)=>void;onPlayer:(id:number)=>void;onScout:(id:number)=>void}){
  const m=management(c);
@@ -67,6 +71,7 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
    const demand=wageDemand(c,p);
    setTalks({id:p.id,stage:p.clubId<0?"player":"club",loan,fee:p.clubId<0?0:Math.round(asking*.85/1000)*1000,asking,rounds:0,installments:1,obligation:0,
      wage:demand,years:loan?1:3,signing:0,release:0,goalBonus:0,agentFee:Math.round(Math.max(10000,p.value)*.04/1000)*1000,demand,
+     sellOn:0,appearanceBonus:0,successBonus:0,playingTime:"Rotasyon",
      log:[p.clubId<0?`${p.name} serbest; doğrudan sözleşme görüşmesine geçildi.`:`${clubById.get(p.clubId)?.name} ${loan?"kiralık bedel":"bonservis"} için ${money(asking)} istiyor.`]});
  }
  const target=talks?c.players.find(p=>p.id===talks.id):undefined;
@@ -74,7 +79,9 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
  function offerClub(){
    if(!talks||!target)return;
    if(!canRelease(c,target.id)){setTalks({...talks,stage:"done",log:[`${clubById.get(target.clubId)?.name} oyuncuyu satmayı reddetti: kadrosu yetersiz kalır.`,...talks.log]});return;}
-   const ratio=talks.fee/talks.asking-(talks.installments-1)*.015;
+   // Etkin değer: bonservis − taksit indirimi + takas oyuncusunun değeri + sonraki satıştan payın beklenen değeri.
+   const swap=c.players.find(p=>p.id===talks.swapId);
+   const ratio=clubOfferValue(c,target,talks.fee,talks.installments,talks.loan?0:talks.sellOn,talks.loan?undefined:swap)/talks.asking;
    if(ratio>=.98){
      setTalks({...talks,stage:"player",agreedFee:talks.fee,log:[`Kulüpler ${money(talks.fee)} bedelde anlaştı${talks.installments>1?` (${talks.installments} taksit)`:""}. Şimdi oyuncuyla görüşme.`,...talks.log]});
    }else if(ratio>=.78&&talks.rounds<3){
@@ -88,7 +95,10 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
  }
  function offerPlayer(){
    if(!talks||!target)return;
-   const interest=transferInterest(c,m,target,talks.wage+talks.signing/Math.max(52,talks.years*52))+(talks.goalBonus>0?2:0)+(talks.agentFee>=target.value*.05?3:0)-(talks.release&&talks.release<target.value*1.5?4:0);
+   const time=playingTimeEffect(c,target,talks.playingTime);
+   const interest=transferInterest(c,m,target,talks.wage+talks.signing/Math.max(52,talks.years*52))+(talks.goalBonus>0?2:0)+(talks.agentFee>=target.value*.05?3:0)-(talks.release&&talks.release<target.value*1.5?4:0)
+     +time.effect+bonusEffect(talks.wage,talks.appearanceBonus,talks.successBonus);
+   if(time.effect<=-10){setTalks({...talks,rounds:talks.rounds+1,log:[`${target.name} “${talks.playingTime}” statüsünü kabul etmiyor; kendini en az “${time.realistic}” olarak görüyor.`,...talks.log]});return;}
    if(interest>=50){
      setTalks({...talks,stage:"done",log:[`${target.name} kişisel şartları kabul etti (istek ${Math.round(interest)}/100). Transferi tamamlayabilirsin.`,...talks.log]});
    }else if(interest>=32&&talks.rounds<6){
@@ -103,8 +113,12 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
    const fee=talks.loan?talks.agreedFee??talks.asking:talks.agreedFee??0;
    apply(()=>{
      const quoted=target.clubId<0?c:configure(c,{transferQuotes:{...m.transferQuotes,[target.id]:{fee,expires:(m.financeWeek??0)+2}}});
-     return buy(quoted,target.id,fee,talks.wage,talks.years,talks.loan,transferTerms({installments:talks.installments,signing:talks.signing,
+     const seller=target.clubId;
+     const bought=buy(quoted,target.id,fee,talks.wage,talks.years,talks.loan,transferTerms({installments:talks.installments,signing:talks.signing,
        release:talks.release,goalBonus:talks.goalBonus,agentFee:talks.agentFee,buyObligation:talks.loan?talks.obligation:0}));
+     // Ek maddeler: takas, sonraki satıştan pay, bonuslar ve forma süresi sözü (takip edilir).
+     return applyExtras(bought,target.id,seller,{sellOn:talks.loan?0:talks.sellOn,swapId:talks.loan?undefined:talks.swapId,
+       appearanceBonus:talks.appearanceBonus,successBonus:talks.successBonus,playingTime:talks.playingTime});
    });
    setTalks(undefined);
  }
@@ -143,7 +157,7 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
        <td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button>{p.nationality?<small> {p.nationality}</small>:null}</td>
        <td>{p.age||"—"}</td><td><span className={`pos pos-${p.position==="?"?"X":p.position}`}>{p.position}</span></td>
        <td>{p.clubId<0?<i>Serbest</i>:<>{clubById.get(p.clubId)?.name}<small className="tc-league">{leagueName(p.clubId)}</small></>}</td>
-       <td><RatingStars value={p.ability}/></td><td>{pot!==undefined?<RatingStars value={pot}/>:<span className="muted" title="Gözlemci raporu gerekli">?</span>}</td>
+       <td>{(()=>{const k=knowledgeOf(c,m,p);if(k>=60)return <RatingStars value={p.ability}/>;const r=estimate(p.ability,k,p.id+7);return <span title={`Bilgi düzeyi %${k} · tahmini aralık`}>{r.low}–{r.high}</span>;})()}</td><td>{pot!==undefined?<RatingStars value={pot}/>:<span className="muted" title="Gözlemci raporu gerekli">?</span>}</td>
        <td>{money(p.value)}</td>
        <td><span className={`tc-interest ${interest>=55?"good":interest>=40?"mid":"bad"}`} title="Oyuncunun kulübünüze ilgisi">{interest}</span></td>
        <td className="tc-actions">
@@ -171,6 +185,13 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
          <label>{talks.loan?"Kiralık bedel":"Bonservis teklifi"}<input type="number" min="0" step="10000" value={talks.fee} onChange={e=>setTalks({...talks,fee:Math.max(0,+e.target.value)})}/></label>
          <div className="tc-quick">{[.8,.9,1,1.1].map(r=><button key={r} className="ghost" onClick={()=>setTalks({...talks,fee:Math.round(talks.asking*r/1000)*1000})}>%{Math.round(r*100)}</button>)}</div>
          {!talks.loan&&<label>Taksit sayısı<select value={talks.installments} onChange={e=>setTalks({...talks,installments:+e.target.value})}>{[1,2,3,4,6].map(n=><option key={n} value={n}>{n===1?"Peşin":`${n} taksit`}</option>)}</select></label>}
+         {!talks.loan&&target.clubId>=0&&<>
+           <label>Sonraki satıştan pay<select value={talks.sellOn} onChange={e=>setTalks({...talks,sellOn:+e.target.value})}>{[0,5,10,15,20,25,30].map(v=><option key={v} value={v}>{v?`%${v}`:"Yok"}</option>)}</select></label>
+           <label>Takas oyuncusu<select value={talks.swapId??""} onChange={e=>setTalks({...talks,swapId:e.target.value===""?undefined:+e.target.value})}>
+             <option value="">Takas yok</option>{c.players.filter(p=>p.clubId===c.clubId&&!m.loans?.[p.id]).sort((a,b)=>b.value-a.value).map(p=><option key={p.id} value={p.id}>{p.name} · {p.position} · {money(p.value)}</option>)}</select></label>
+           {(talks.sellOn>0||talks.swapId!==undefined)&&<p className="muted">Satıcı için etkin değer: {money(Math.round(clubOfferValue(c,target,talks.fee,talks.installments,talks.sellOn,c.players.find(p=>p.id===talks.swapId))))}
+             {talks.swapId!==undefined?` (takas ≈ ${money(swapValue(c,target.clubId,c.players.find(p=>p.id===talks.swapId)))})`:""}{talks.sellOn?` (satıştan pay ≈ ${money(sellOnValue(target,talks.sellOn))})`:""}</p>}
+         </>}
          {talks.loan&&<label>Sezon sonu zorunlu alım bedeli<input type="number" min="0" step="10000" value={talks.obligation} onChange={e=>setTalks({...talks,obligation:Math.max(0,+e.target.value)})}/></label>}
          <button className="primary-action" onClick={offerClub}>Teklifi gönder</button>
        </div>}
@@ -182,6 +203,10 @@ export default function TransferCentre({c,busy,apply,onPlayer,onScout}:{c:Manage
          <label>Gol primi<input type="number" min="0" step="1000" value={talks.goalBonus} onChange={e=>setTalks({...talks,goalBonus:Math.max(0,+e.target.value)})}/></label>
          <label>Serbest kalma bedeli<input type="number" min="0" step="100000" value={talks.release} onChange={e=>setTalks({...talks,release:Math.max(0,+e.target.value)})}/></label>
          <label>Menajer komisyonu<input type="number" min="0" step="1000" value={talks.agentFee} onChange={e=>setTalks({...talks,agentFee:Math.max(0,+e.target.value)})}/></label>
+         <label>Maç başı prim<input type="number" min="0" step="500" value={talks.appearanceBonus} onChange={e=>setTalks({...talks,appearanceBonus:Math.max(0,+e.target.value)})}/></label>
+         <label>Başarı (sezon galibiyet) primi<input type="number" min="0" step="5000" value={talks.successBonus} onChange={e=>setTalks({...talks,successBonus:Math.max(0,+e.target.value)})}/></label>
+         <label>Forma süresi beklentisi<select value={talks.playingTime} onChange={e=>setTalks({...talks,playingTime:e.target.value as SquadStatus})}>{playingTimeOptions.map(v=><option key={v}>{v}</option>)}</select></label>
+         <small className="muted">Bu kadroda gerçekçi statüsü: {playingTimeEffect(c,target,talks.playingTime).realistic}. Verilen forma sözü kaydedilir ve takip edilir.</small>
          <button className="primary-action" onClick={offerPlayer}>Şartları sun</button>
        </div>}
        {talks.stage==="done"&&<div className="tc-form">

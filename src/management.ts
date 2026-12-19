@@ -12,10 +12,17 @@ import {extendCompetitions,recentForm,squadStrength,standings} from './engine';
 import {uniqueName} from "./names";
 import {naturalPosition,positionFit,slotPosition,registerFormationSlots} from "./positions";
 import {injuryRisk,recoverWeek} from "./fitness";
+import {createInjury,earlyReturnAllowed,healWeek,reinjuryChance} from "./health";
+import {familiarityKey,trainWeek,weekSchedule} from "./training";
+import {cohesionWeek,relationsWeek} from "./relations";
+import {scoutWeek} from "./scouting";
+import {intakeQuality,loanDevelopment,youthWeek} from "./youth";
+import {sellOnDue} from "./negotiation";
+import type {InjuryInfo} from "./health";
 import {matchDate} from "./calendar";
 import type {Career,Match} from './engine';
 
-export interface Management extends TacticalPlan,ClubOperations,DevelopmentOptions { lineup:number[]; formation:string; tempo:number; press:number; training:string; fitness:Record<number,number>; assistant?:Partial<import('./assistant').AssistantSettings>; pinned?:number[]; customFormations?:CustomFormation[]; savedTactics?:SavedTactic[]; setPieces?:import('./setPieces').SetPieceOrders; var?:boolean; fatigue?:Record<number,number>; sharpness?:Record<number,number>; morale:number; news:string[]; ledger:{label:string;amount:number}[]; contracts?:Record<number,{wage:number;until:number}>; injuries?:Record<number,number>; sponsor?:number; board?:number; fans?:number; reputation?:number; unemployed?:boolean; jobOffers?:number[]; facilities?:number; staff?:Partial<Record<StaffRole,number>>; academy?:Career['players']; intakeSeason?:number; listed?:number[]; loans?:Record<number,{from:number;until:number;option:number;obligation?:number}>; transferHistory?:{playerId?:number;player:string;from:number;to:number;fee:number;season:number;week:number;kind:string}[]; bench?:number[]; captain?:number; penalty?:number; freeKick?:number; corner?:number; attitude?:string; passing?:string; roles?:Record<number,string>; suspensions?:Record<number,number>; objective?:SeasonObjective; reviews?:SeasonReview[]; rotation?:Rotation }
+export interface Management extends TacticalPlan,ClubOperations,DevelopmentOptions { lineup:number[]; formation:string; tempo:number; press:number; training:string; fitness:Record<number,number>; assistant?:Partial<import('./assistant').AssistantSettings>; pinned?:number[]; customFormations?:CustomFormation[]; sellOn?:Record<number,{club:number;pct:number}>; bonuses?:Record<number,{appearance:number;success:number}>; knowledge?:Record<number,number>; scoutTasks?:import('./scouting').ScoutTask[]; schedule?:import('./training').Session[]; programs?:Record<number,import('./training').Program>; trainingReport?:{week:number;lines:string[]}; cohesion?:number; familiarity?:{key:string;value:number}; matchPrep?:number; setPieceTraining?:number; relationship?:Record<number,number>; recentMinutes?:Record<number,number[]>; promises?:import('./relations').Promise[]; requests?:import('./relations').Request[]; requestCooldown?:Record<number,number>; talkWeek?:Record<number,number>; youthCoach?:number; mentors?:Record<number,number>; youthLoans?:Record<number,{club:number;until:number}>; youthPlans?:Record<number,string>; youthResults?:string[]; injuryInfo?:Record<number,import('./health').InjuryInfo>; injuryCount?:Record<number,number>; earlyReturn?:number[]; savedTactics?:SavedTactic[]; setPieces?:import('./setPieces').SetPieceOrders; var?:boolean; fatigue?:Record<number,number>; sharpness?:Record<number,number>; morale:number; news:string[]; ledger:{label:string;amount:number}[]; contracts?:Record<number,{wage:number;until:number}>; injuries?:Record<number,number>; sponsor?:number; board?:number; fans?:number; reputation?:number; unemployed?:boolean; jobOffers?:number[]; facilities?:number; staff?:Partial<Record<StaffRole,number>>; academy?:Career['players']; intakeSeason?:number; listed?:number[]; loans?:Record<number,{from:number;until:number;option:number;obligation?:number}>; transferHistory?:{playerId?:number;player:string;from:number;to:number;fee:number;season:number;week:number;kind:string}[]; bench?:number[]; captain?:number; penalty?:number; freeKick?:number; corner?:number; attitude?:string; passing?:string; roles?:Record<number,string>; suspensions?:Record<number,number>; objective?:SeasonObjective; reviews?:SeasonReview[]; rotation?:Rotation }
 
 export interface SeasonObjective {season:number;target:number;label:string;teams:number}
 export interface SeasonReview {season:number;position:number;target:number;label:string;verdict:string;board:number}
@@ -107,7 +114,8 @@ export function positionForSlot(formation:string,slot:number){
  return slot===0?"KL":slot<=rows[0]?"DF":slot>10-rows[rows.length-1]?"FV":"OS";
 }
 export function unavailable(m:Management,id:number){
- return (m.injuries?.[id]??0)>0||(m.suspensions?.[id]??0)>0;
+ // Son haftasındaki sakat oyuncu "erken dönüş" işaretlendiyse oynayabilir (nüksetme riskiyle).
+ return ((m.injuries?.[id]??0)>0&&!earlyReturnAllowed(m,id))||(m.suspensions?.[id]??0)>0;
 }
 
 export function selectLineup(c:Career,m:Management){
@@ -274,7 +282,9 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
  const result=match?(match.home===c.clubId?match.hg!-match.ag!:match.ag!-match.hg!):0;
 
  const payment=collectPayments(c,m);
- const bonuses=squad.reduce((sum,p)=>sum+(report?.players[p.id]?.goals??0)*(m.goalBonuses?.[p.id]??0),0);
+ // Primler: gol primi, maç başı (oynadığı maç) ve galibiyet (başarı) primi.
+ const bonuses=squad.reduce((sum,p)=>sum+(report?.players[p.id]?.goals??0)*(m.goalBonuses?.[p.id]??0)+
+   ((match?(minutes?minutes[p.id]??0:m.lineup.includes(p.id)?90:0):0)>0?(m.bonuses?.[p.id]?.appearance??0)+(result>0?Math.round((m.bonuses?.[p.id]?.success??0)/20):0):0),0);
  const wages=squad.reduce((s,p)=>s+(m.contracts?.[p.id]?.wage??weeklyWage(p)),0), staffWages=Object.values(m.staff??{}).reduce((sum,level)=>sum+(level??0)*1500,0), gate=match?.home===c.clubId?matchVenue(c,match,m.fans,m.stadiumUpgrade).gate:0;
  const strength=squad.map(p=>p.ability).sort((a,b)=>b-a).slice(0,11);
  const sportingLevel=strength.reduce((sum,value)=>sum+value,0)/Math.max(1,strength.length);
@@ -297,12 +307,37 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
    fitness[p.id]=next.condition;fatigue[p.id]=next.fatigue;sharpness[p.id]=next.sharpness;
  }
 
- const injuries:Record<number,number>={}; for(const p of squad){const remaining=Math.max(0,(m.injuries?.[p.id]??0)-1);if(remaining)injuries[p.id]=remaining;else if(played(p.id)>0&&rng()<injuryRisk(fitness[p.id],fatigue[p.id]??0,trainingLoad(m,p).intensity,p.age||25)*played(p.id)/90)injuries[p.id]=Math.max(1,1+Math.floor(rng()*4)-Math.floor((m.staff?.physio??0)/2));}
+ // Sağlık: sakatlık türü ve süresi, sağlık ekibi etkisi, erken dönüş riski (nüksetme kesin değil).
+ const physio=m.staff?.physio??0, week=(m.financeWeek??0);
+ const injuries:Record<number,number>={}, injuryInfo:Record<number,InjuryInfo>={...(m.injuryInfo??{})}, injuryCount={...(m.injuryCount??{})};
+ const hurt=(id:number,contact:boolean,minWeeks=1)=>{
+   const p=squad.find(x=>x.id===id)!;
+   const injury=createInjury(rng,{contact,physio,fatigue:fatigue[id]??0,minWeeks});
+   injuries[id]=Math.max(injuries[id]??0,injury.weeks);
+   injuryInfo[id]={type:injury.type,total:injuries[id],since:week};injuryCount[id]=(injuryCount[id]??0)+1;
+   void p;
+ };
+ for(const p of squad){
+   const before=m.injuries?.[p.id]??0;
+   if(before>0&&played(p.id)>0&&rng()<reinjuryChance(played(p.id),physio)){
+     // Erken oynatılan oyuncunun sakatlığı nüksetti.
+     injuries[p.id]=before+2+Math.floor(rng()*3);injuryInfo[p.id]={...(injuryInfo[p.id]??{type:"Sakatlık",total:before,since:week}),total:injuries[p.id],aggravated:true};
+     continue;
+   }
+   const remaining=before>0?healWeek(before,physio,rng):0;
+   if(remaining)injuries[p.id]=remaining;
+   else{
+     if(before>0)delete injuryInfo[p.id];
+     if(played(p.id)>0&&rng()<injuryRisk(fitness[p.id],fatigue[p.id]??0,trainingLoad(m,p).intensity,p.age||25)*played(p.id)/90)hurt(p.id,false);
+     // Antrenman sakatlığı: çok yüksek yükte küçük bir olasılık.
+     else if(trainingLoad(m,p).intensity>7&&rng()<(trainingLoad(m,p).intensity-7)*.006)hurt(p.id,false);
+   }
+ }
 
  const suspensions={...m.suspensions};
  for(const p of squad){
    if(match)suspensions[p.id]=report?.players[p.id]?.red?1:Math.max(0,(suspensions[p.id]??0)-1);
-   if(report?.players[p.id]?.injured)injuries[p.id]=Math.max(2,injuries[p.id]??0);
+   if(report?.players[p.id]?.injured&&!(injuries[p.id]>=2))hurt(p.id,true,2);
  }
  let players=next.players.map(p=>{
    if(p.clubId!==c.clubId||p.retired)return p;
@@ -337,7 +372,7 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
    const stars=Object.entries(report?.players??{}).sort(([,a],[,b])=>(b.goals*3+b.assists)-(a.goals*3+a.assists));
    const star=stars[0];
    if(star&&(star[1].goals||star[1].assists))coverageNews.push(`Maçın öne çıkan futbolcusu · ${players.find(p=>p.id===+star[0])?.name??"Oyuncu"}`);
-   for(const p of squad.filter(p=>report?.players[p.id]?.injured))coverageNews.push(`Sağlık ekibi · ${p.name} için ${injuries[p.id]} hafta tahmini iyileşme.`);
+   for(const p of squad.filter(p=>report?.players[p.id]?.injured))coverageNews.push(`Sağlık ekibi · ${p.name}: ${injuryInfo[p.id]?.type??"sakatlık"}, ${injuries[p.id]} hafta tahmini iyileşme.`);
  }
  const rumors=(m.rumors??[]).slice(0,12);
  const clubName=(id:number)=>c.clubs.find(x=>x.id===id)?.name??"";
@@ -360,17 +395,48 @@ export function advance(c:ManagedCareer,rng=Math.random, liveScore?:[number,numb
      rumors.unshift(`${buyer.name}, ${prospect.name} ile ilgileniyor.`);
    }
  }
- const playerMorale=weeklyMorale(c,m,squad,result,played);
+ // --- Aşama 4: antrenman, takım uyumu, oyuncu ilişkileri, scout ve altyapı ---
+ const nextWeek=(m.financeWeek??0)+1;
+ const famKey=familiarityKey(m.formation,m.plan);
+ const famStart=m.familiarity?.key===famKey?m.familiarity.value:Math.round((m.familiarity?.value??50)*.5);
+ const ownNow=players.filter(p=>p.clubId===c.clubId&&!p.retired);
+ const train=trainWeek(ownNow,weekSchedule(m),m.programs??{},{coach:m.staff?.trainer??0,facilities:(m.trainingUpgrade??0)+(m.facilities??1),
+   intensity:0,minutes:played,injured:id=>(injuries[id]??0)>0},{cohesion:m.cohesion??60,familiarity:famStart});
+ const trainedById=new Map(train.players.map(p=>[p.id,p]));
+ players=players.map(p=>trainedById.get(p.id)??p);
+ const signings=(transferHistory??[]).filter(t=>t.to===c.clubId&&t.season===c.season&&t.week===c.week).length;
+ const cohesion=cohesionWeek(train.cohesion,signings,0);
+ const ratingOf=(id:number)=>{const line=report?.players[id];const mins=played(id);return mins?performance(line,mins):undefined;};
+ const rel=relationsWeek({playerMorale:m.playerMorale,relationship:m.relationship,recentMinutes:m.recentMinutes,promises:m.promises,requests:m.requests,requestCooldown:m.requestCooldown,talkWeek:m.talkWeek},
+   {career:c,squad:ownNow,teamMorale:m.morale,result,played,rating:ratingOf,week:nextWeek,season:c.season,captain:m.captain,fans:m.fans??65,
+    listed:m.listed??[],contractUntil:id=>m.contracts?.[id]?.until,rumors});
+ const playerMorale=rel.state.playerMorale??{};
+ news.unshift(...rel.news);
+ for(const r of rel.state.requests??[])if(r.week===nextWeek)news.unshift(`Oyuncu talebi · ${r.text}`);
+ const scout=scoutWeek({...c,players},m,nextWeek,rng);
+ news.unshift(...scout.news);
+ const activeTasks=(scout.tasks??[]).filter(t=>nextWeek<t.started+t.weeks).length;
+ const scoutCost=activeTasks*4000;
+ if(scoutCost)clubs=clubs.map(x=>x.id===c.clubId?{...x,budget:x.budget-scoutCost}:x);
+ const youth=youthWeek(m.academy??[],{facilities:m.facilities??1,youthCoach:m.youthCoach??0,mentors:m.mentors??{},plans:m.youthPlans??{},seniors:ownNow,week:nextWeek},rng);
+ news.unshift(...youth.news);
+ // Kiralıktaki gençler kiralık kulüpte süre alarak gelişir; sezon sonunda döner.
+ const youthLoans=m.youthLoans??{};
+ players=players.map(p=>youthLoans[p.id]?loanDevelopment(p,players.filter(x=>x.clubId===p.clubId),m.facilities??1,rng):p);
+ const trainingReport={week:nextWeek,lines:train.report};
  const objective=m.objective?.season===c.season?m.objective:seasonObjective(c);
  if(m.objective?.season!==c.season)news.push(`Yönetim beklentisi · ${c.season}/${c.season+1}: ${objective.label}.`);
  const unemployed=board<=10&&c.clubs.length>1;
  const jobOffers=unemployed?offers(c,clubs,players):[];
  if(unemployed)news.unshift("Yönetim teknik direktörün görevine son verdi. Gelen kutusunda iş teklifleri bulunuyor.");
- return {...extendCompetitions(next),players,clubs,management:{...m,fitness,fatigue,sharpness,injuries,suspensions,board,fans,reputation,pressure,rumors,playerMorale,objective,financeWeek:payment.financeWeek,debts:payment.debts,
-   unemployed:unemployed&&jobOffers.length>0,jobOffers,transferHistory,morale:clamp(m.morale+Math.sign(result)*5),
+ return {...extendCompetitions(next),players,clubs,management:{...m,fitness,fatigue,sharpness,injuries,injuryInfo,injuryCount,earlyReturn:(m.earlyReturn??[]).filter(id=>(injuries[id]??0)===1),suspensions,board,fans,reputation,pressure,rumors,playerMorale,objective,financeWeek:payment.financeWeek,debts:payment.debts,
+   unemployed:unemployed&&jobOffers.length>0,jobOffers,transferHistory,morale:clamp(rel.teamMorale),
+   cohesion,familiarity:{key:famKey,value:train.familiarity},matchPrep:train.prep,setPieceTraining:train.setPiece,programs:train.programs,trainingReport,
+   relationship:rel.state.relationship,recentMinutes:rel.state.recentMinutes,promises:rel.state.promises,requests:rel.state.requests,requestCooldown:rel.state.requestCooldown,
+   scoutTasks:scout.tasks,knowledge:scout.knowledge,academy:youth.academy,youthResults:youth.result?[youth.result,...(m.youthResults??[])].slice(0,10):m.youthResults,
    news:news.slice(0,100),ledger:[{label:"Bilet geliri",amount:gate},{label:"Yayın geliri",amount:broadcast},
-   {label:"Galibiyet primi",amount:prize},{label:"Sponsorluk",amount:m.sponsor??0},{label:"Maaş giderleri",amount:-wages-staffWages},
-   ...(bonuses?[{label:"Gol primleri",amount:-bonuses}]:[]),...payment.ledger,...m.ledger].slice(0,200)}};
+   {label:"Galibiyet primi",amount:prize},...(scoutCost?[{label:"Scout görevleri",amount:-scoutCost}]:[]),{label:"Sponsorluk",amount:m.sponsor??0},{label:"Maaş giderleri",amount:-wages-staffWages},
+   ...(bonuses?[{label:"Oyuncu primleri (gol, maç, galibiyet)",amount:-bonuses}]:[]),...payment.ledger,...m.ledger].slice(0,200)}};
 
 }
 
@@ -456,6 +522,8 @@ export function sell(c:ManagedCareer,id:number){
  if(!p||!m.listed?.includes(id)||m.loans?.[id]||!canRelease(c,id))throw Error("Futbolcu satılamıyor. Kadro yeterliliğini kontrol edin.");
  if(!transferWindow(c))throw Error("Transfer dönemi kapalı.");
  const fee=Math.max(10000,Math.round(p.value*.85));
+ // Sonraki satıştan pay: önceki kulübe bonservisin bir yüzdesi ödenir.
+ const share=sellOnDue(m,id,fee);
  const buyer=c.clubs.filter(club=>club.id!==c.clubId&&club.budget>=fee)
    .sort((a,b)=>b.budget-a.budget)[0];
  if(!buyer)throw Error("Bütçesi yeterli alıcı bulunamadı.");
@@ -463,10 +531,10 @@ export function sell(c:ManagedCareer,id:number){
  const releaseClauses={...m.releaseClauses};delete releaseClauses[id];
  const goalBonuses={...m.goalBonuses};delete goalBonuses[id];
  const next={...c,players:c.players.map(player=>player.id===id?{...player,clubId:buyer.id,shirtNumber:undefined}:player),
-   clubs:c.clubs.map(club=>({...club,budget:club.budget+(club.id===buyer.id?-fee:club.id===c.clubId?fee:0)}))};
+   clubs:c.clubs.map(club=>({...club,budget:club.budget+(club.id===buyer.id?-fee:club.id===c.clubId?fee-(share?.amount??0):0)+(club.id===share?.club?share.amount:0)}))};
  return configure(next,{contracts,releaseClauses,goalBonuses,lineup:m.lineup.filter(player=>player!==id),listed:m.listed.filter(player=>player!==id),
    transferHistory:recordTransfer(c,p.id,p.name,c.clubId,buyer.id,fee,"Satış"),news:[`${p.name}, ${buyer.name} kulübüne satıldı.`,...m.news],
-   ledger:[{label:`${p.name} satış geliri`,amount:fee},...m.ledger]});
+   ledger:[{label:`${p.name} satış geliri`,amount:fee},...(share?[{label:`${p.name} sonraki satıştan pay (önceki kulüp)`,amount:-share.amount}]:[]),...m.ledger]});
 }
 
 export function exerciseOption(c:ManagedCareer,id:number){
@@ -486,6 +554,13 @@ export function settleSeason(c:ManagedCareer):ManagedCareer{
  const loans={...m.loans}, contracts={...m.contracts};
  let working=c;
  const messages:string[]=[];
+ // Kiralık gönderilen gençler sezon sonunda döner.
+ const youthLoans={...(m.youthLoans??{})};
+ for(const [id,loan] of Object.entries(youthLoans))if(loan.until<=c.season){
+   working={...working,players:working.players.map(x=>x.id===+id?{...x,clubId:c.clubId}:x)};
+   messages.push(`${c.players.find(p=>p.id===+id)?.name??"Genç oyuncu"} kiralıktan döndü.`);
+   delete youthLoans[+id];
+ }
  for(const p of c.players){
    const loan=loans[p.id];
    if(loan?.obligation&&loan.until<=c.season){
@@ -546,7 +621,7 @@ export function settleSeason(c:ManagedCareer):ManagedCareer{
    }
  }
  working={...working,players:[...working.players,...recruits]};
- return configure(working,{loans,contracts,academy,lineup:m.lineup.filter(id=>ids.has(id)),bench:m.bench?.filter(id=>ids.has(id)),
+ return configure(working,{loans,contracts,academy,youthLoans,lineup:m.lineup.filter(id=>ids.has(id)),bench:m.bench?.filter(id=>ids.has(id)),
    listed:m.listed?.filter(id=>ids.has(id)),news:[...messages,...m.news].slice(0,100)});
 }
 
@@ -563,15 +638,16 @@ export function academyIntake(c:ManagedCareer,rng=Math.random){
  const m=management(c);
  if(m.intakeSeason===c.season)throw Error("Bu sezonun altyapı seçmeleri tamamlandı.");
  const start=Math.max(-1,...c.players.map(p=>p.id),...(m.academy??[]).map(p=>p.id))+1;
- const count=2+(m.facilities??1);
+ const count=2+(m.facilities??1)+Math.floor((m.youthCoach??0)/2);
  const club=c.clubs.find(x=>x.id===c.clubId);
  const country=c.leagues?.find(league=>league.id===club?.leagueId)?.countryId??"TUR";
  const taken=new Set([...c.players,...(m.academy??[])].map(p=>p.name));
  const intake=Array.from({length:count},(_,i)=>{
-   const ability=35+Math.floor(rng()*15)+(m.facilities??1)*2;
+   // Kalite tesis ve altyapı antrenörüne bağlı; potansiyel dağılımı gerçekçi (yıldız adayı nadir).
+   const {ability,potential}=intakeQuality(m.facilities??1,m.youthCoach??0,rng);
    const {name,nationality}=uniqueName(start+i,country,taken,.05);
    return {id:start+i,clubId:c.clubId,name,nationality,age:16+i%3,position:["KL","DF","OS","FV"][i%4],
-     ability,potential:Math.min(97,ability+15+Math.floor(rng()*20)),value:ability**3*3,simulated:true};
+     ability,potential,value:ability**3*3,simulated:true};
  });
  return configure(c,{academy:[...(m.academy??[]),...intake],intakeSeason:c.season});
 }
@@ -728,4 +804,23 @@ export function quickSimulator(c:Career){
      xg:[+lambda[0].toFixed(2),+lambda[1].toFixed(2)],passes:[Math.round(share*900),Math.round((1-share)*900)],shots,
      target,possession}};
  };
+}
+
+/** Genç oyuncuyu sezon sonuna kadar alt seviyedeki bir kulübe kiralık gönderir (süre alması için). */
+export function loanOutYouth(c:ManagedCareer,id:number,clubId:number):ManagedCareer{
+ const m=management(c), p=c.players.find(x=>x.id===id&&x.clubId===c.clubId);
+ const club=c.clubs.find(x=>x.id===clubId);
+ if(!p||!p.age||p.age>21||!club||club.id===c.clubId)throw Error("Yalnızca 21 yaş ve altı A takım oyuncuları kiralık gönderilebilir.");
+ if(!transferWindow(c))throw Error("Transfer dönemi kapalı.");
+ if(!canRelease(c,id))throw Error("Kadro yeterliliği nedeniyle kiralık gönderilemiyor.");
+ return configure({...c,players:c.players.map(x=>x.id===id?{...x,clubId}:x)},{youthLoans:{...m.youthLoans,[id]:{club:clubId,until:c.season}},
+  lineup:m.lineup.filter(x=>x!==id),news:[`${p.name} süre alması için ${club.name} kulübüne kiralandı.`,...m.news]});
+}
+/** Altyapı antrenörü seviyesini artırır (genç gelişimi ve seçme kalitesi). */
+export function hireYouthCoach(c:ManagedCareer):ManagedCareer{
+ const m=management(c), club=c.clubs.find(x=>x.id===c.clubId)!, level=m.youthCoach??0, cost=(level+1)*90000;
+ if(level>=3)throw Error("Altyapı antrenörü en üst seviyede.");
+ if(club.budget-reserves(m,club.id)<cost)throw Error("Kullanılabilir bütçe yetersiz.");
+ return {...c,clubs:c.clubs.map(x=>x.id===club.id?{...x,budget:x.budget-cost}:x),
+  management:{...m,youthCoach:level+1,ledger:[{label:"Altyapı antrenörü",amount:-cost},...m.ledger]}};
 }
