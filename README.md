@@ -10,6 +10,15 @@ Kariyer kayıtları menüsünde birden fazla kayıt açabilir, JSON dosyası iç
 
 Maç haftasını hızlı oynayabilir veya canlı maç merkezine geçebilirsiniz. İki mod aynı maç kurallarını kullanır. Taktik, antrenman, transfer, finans, gelen kutusu, akademi ve sezon arşivi kariyer menüsündedir.
 
+## Kadro yönetimi (0.12.0)
+
+- **Antrenman:** 7 günlük takvim, 15 seans türü ve yoğunluk; bireysel özellik, mevki ve rol programları; takım uyumu ve taktik alışkanlık.
+- **Sağlık merkezi:** sakatlık türleri, iyileşme süreleri, risk ve dinlenme önerileri, riskli erken dönüş.
+- **Oyuncu ilişkileri:** kişilik, kadro statüsü, moral, istekler, bireysel görüşmeler, sözler ve takım konuşmaları.
+- **Scout:** bilgi düzeyine göre aralıklı değerler, scout görevleri ve raporları.
+- **Altyapı:** gelişim eğrisi, U19 maçları, gelişim planı, mentor, kiralık gönderme.
+- **Transfer görüşmesi:** takas, satıştan pay, forma sözü, maç başı ve başarı primi.
+
 ## Taktik ve maç deneyimi (0.11.0)
 
 - **24 oyuncu rolü** ve savunma/destek/hücum görevleri; maç motorunda konum, şut payı, pres ve katkıyı değiştirir.

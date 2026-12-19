@@ -6,6 +6,11 @@ import {weeklyWage} from "./playerRatings";
 import {contractEnd} from "./calendar";
 import {useState} from "react";
 import TransferCentre from "./TransferCentre";
+import TrainingView from "./TrainingView";
+import HealthCentre from "./HealthCentre";
+import RelationsView from "./RelationsView";
+import YouthView from "./YouthView";
+import ScoutView from "./ScoutView";
 import {academyIntake,acceptJob,buy,configure,exerciseOption,hireStaff,invest,listForTransfer,management,promoteAcademy,renew,resign,sell,staffRoles,transferWindow} from "./management";
 import type {ManagedCareer,StaffRole} from "./management";
 
@@ -34,26 +39,12 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
    .sort((a,b)=>sort==="value"?b.value-a.value:sort==="ability"?b.ability-a.ability:a.name.localeCompare(b.name,"tr")):[];
  const observed=c.players.find(p=>p.id===scout);
  const report=observed?scoutReport(m,observed):undefined;
- return <section className="panel"><h1>{page}</h1>
+ return <section className="panel"><h1>{page==="Sağlık"?"Sağlık Merkezi":page==="İlişkiler"?"Oyuncu İlişkileri":page}</h1>
   {page==="Antrenman"&&<>
-    <label>Program <select disabled={busy} value={m.training} onChange={e=>apply(()=>configure(c,{training:e.target.value}))}>
+    <label>Gelişim programı <select disabled={busy} value={m.training} onChange={e=>apply(()=>configure(c,{training:e.target.value}))}>
       {["Dengeli","Dinlenme","Gelişim"].map(x=><option key={x}>{x}</option>)}
-    </select></label><p>Moral {m.morale}/100</p>
-    <details><summary>Haftalık antrenman takvimi</summary><div className="deal-grid">
-     {(m.trainingDays??normalWeek).map((focus,index)=><label key={index}>{["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"][index]}
-       <select disabled={busy} value={focus} onChange={e=>{
-         const days=[...(m.trainingDays??normalWeek)];days[index]=e.target.value as Focus;
-         apply(()=>configure(c,{trainingDays:days}));
-       }}>{focuses.map(option=><option key={option}>{option}</option>)}</select>
-     </label>)}
-    </div></details>
-    <div className="tablewrap"><table><thead><tr><th>Oyuncu</th><th>Kondisyon</th><th>Sağlık</th><th>Ceza</th><th>Bireysel çalışma</th></tr></thead>
-      <tbody>{squad.map(p=><tr key={p.id}><td><button className="text-button" onClick={()=>onPlayer(p.id)}>{p.name}</button></td>
-      <td>{Math.round(m.fitness[p.id]??100)}%</td><td>{m.injuries?.[p.id]?`${m.injuries[p.id]} hafta sakat`:"Sağlıklı"}</td>
-      <td>{m.suspensions?.[p.id]??0}</td><td><select aria-label={p.name+" bireysel çalışma"} value={m.personalTraining?.[p.id]??""} disabled={busy} onChange={e=>{
-         const individual={...m.personalTraining};if(e.target.value)individual[p.id]=e.target.value as Focus;else delete individual[p.id];
-         apply(()=>configure(c,{personalTraining:individual}));
-       }}><option value="">Takımla birlikte</option>{focuses.map(option=><option key={option}>{option}</option>)}</select></td></tr>)}</tbody></table></div>
+    </select></label>
+    <TrainingView c={c} busy={busy} apply={apply} onPlayer={onPlayer}/>
   </>}
   {page==="Transfer"&&<>
     <p className="muted">Fiyatlar, pazarlıklar ve gözlemci değerlendirmeleri oyun içi simülasyondur. Oyuncu kadroları her hafta gerçek kaynaktan güncellenir.</p>
@@ -77,6 +68,7 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       <p>Oyuncu ve menajerinin istek puanı {Math.round(transferInterest(c,m,observed,wage?+wage:weeklyWage(observed)))}/100.</p>
     </section>}
     <TransferCentre c={c} busy={busy} apply={apply} onPlayer={onPlayer} onScout={id=>{setScout(id);window.scrollTo({top:0,behavior:"smooth"});}}/>
+    <ScoutView c={c} busy={busy} apply={apply} onPlayer={onPlayer}/>
     <details><summary>Kadro ve transfer listesi</summary>{squad.map(p=><div className="match" key={p.id}>
       <span>{p.name}</span>{m.loans?.[p.id]?.obligation?<small>Zorunlu alım · {money(m.loans[p.id].obligation!)}</small>:m.loans?.[p.id]?<button disabled={busy||!transferWindow(c)} onClick={()=>apply(()=>exerciseOption(c,p.id))}>Opsiyonu kullan · {money(m.loans![p.id].option)}</button>:
       <><button disabled={busy} onClick={()=>apply(()=>listForTransfer(c,p.id))}>{m.listed?.includes(p.id)?"Listeden çıkar":"Transfer listesine al"}</button>
@@ -106,13 +98,9 @@ export default function ManagementPanel({c,page,commit,busy,onPlayer}:{
       <button disabled={busy||!!m.loans?.[p.id]} onClick={()=>apply(()=>renew(c,p.id,Math.round((m.contracts?.[p.id]?.wage??weeklyWage(p))*1.1),3))}>3 yıl uzat</button>
     </div>)}<h2>Finans hareketleri</h2>{m.ledger.map((line,i)=><div key={i} className="match"><span>{line.label}</span><b>{money(line.amount)}</b></div>)}
   </>}
-  {page==="Altyapı"&&<>
-    <p>Tesis seviyesi {m.facilities??1}/5. Bu ekrandaki gençler oyun tarafından üretilir.</p>
-    <button disabled={busy||(m.facilities??1)>=5} onClick={()=>apply(()=>invest(c))}>Tesisi geliştir · {money((m.facilities??1)*350000)}</button>{" "}
-    <button disabled={busy||m.intakeSeason===c.season} onClick={()=>apply(()=>academyIntake(c))}>Sezon seçmelerini yap</button>
-    {(m.academy??[]).map(p=><div className="match" key={p.id}><span>{p.name} · {p.age} yaş · {p.position} · Yetenek {p.ability} · Potansiyel {p.potential}</span>
-      <button disabled={busy} onClick={()=>apply(()=>promoteAcademy(c,p.id))}>A takıma al ve sözleşme imzala</button></div>)}
-  </>}
+  {page==="Altyapı"&&<YouthView c={c} busy={busy} apply={apply}/>}
+  {page==="Sağlık"&&<HealthCentre c={c} busy={busy} apply={apply} onPlayer={onPlayer}/>}
+  {page==="İlişkiler"&&<RelationsView c={c} busy={busy} apply={apply} onPlayer={onPlayer}/>}
   {page==="Haberler"&&<>
     <h2>Kulüp görüşmeleri ve oyun içi basın</h2>
     <button disabled={busy||m.unemployed} onClick={()=>{if(confirm("Mevcut teknik direktörlük görevinden istifa edilsin mi?"))apply(()=>resign(c));}}>İstifa et</button>

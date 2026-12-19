@@ -102,7 +102,8 @@ export function attributesFor(player:Player):Attributes{
     passing:assists*.6,longPassing:assists*.4,creativity:assists,decisions:experience,composure:experience*.8,
     leadership:experience+Math.min(7,(e.coveredCaptaincies??0)*1.2+(e.priorCaptaincies??0)*.55),teamwork:experience*.5,positioning:experience*.7
   };
-  return Object.fromEntries(keys.map(key=>[key,rating(player.ability+(base[key]??0)+((derived as Partial<Record<Attribute,number>>)[key]??0)+(bonus[key]??0))])) as Attributes;
+  const trained=player.trained??{};
+  return Object.fromEntries(keys.map(key=>[key,rating(player.ability+(base[key]??0)+((derived as Partial<Record<Attribute,number>>)[key]??0)+(bonus[key]??0)+(trained[key]??0))])) as Attributes;
 }
 
 export function roleFit(player:Player,position:string){

@@ -27,6 +27,10 @@ export interface Player {
   detail?: string;
   /** Antrenmanla öğrenilen veya kayıtlı ek mevkiler. */
   altPositions?: string[];
+  /** Antrenmanla kazanılan küçük özellik artışları (özellik başı en fazla +8). */
+  trained?: Partial<Record<import("./playerRatings").Attribute,number>>;
+  /** Bireysel programla öğrenilen roller. */
+  trainedRoles?: string[];
   ability: number;
   potential: number;
   value: number;

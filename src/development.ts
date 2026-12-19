@@ -1,3 +1,5 @@
+import {scheduleLoad,weekSchedule} from "./training";
+import type {TrainingOptions} from "./training";
 import type {Player} from "./engine";
 
 export const focuses=["Kondisyon","Taktik","Duran top","Dinlenme","Rehabilitasyon"] as const;
@@ -7,11 +9,10 @@ export interface DevelopmentOptions {
  trainingDays?:Focus[];
  personalTraining?:Record<number,Focus>;
 }
-export function trainingLoad(options:DevelopmentOptions,player:Player){
- const days=options.trainingDays??normalWeek;
+/** Haftalık antrenman yükü (yeni takvim; eski 5 seçenekli takvim otomatik dönüştürülür). */
+export function trainingLoad(options:DevelopmentOptions&TrainingOptions,player:Player){
+ const load=scheduleLoad(weekSchedule(options));
  const focus=options.personalTraining?.[player.id];
- const active=days.filter(day=>day!=="Dinlenme"&&day!=="Rehabilitasyon").length;
- const rest=days.length-active;
- return {intensity:active+(focus==="Kondisyon"?1:0),recovery:rest+(focus==="Rehabilitasyon"?2:0),
-   technique:days.filter(day=>day==="Taktik"||day==="Duran top").length+(focus==="Taktik"||focus==="Duran top"?1:0)};
+ return {intensity:+(load.intensity+(focus==="Kondisyon"?1:0)).toFixed(2),recovery:+(load.recovery+(focus==="Rehabilitasyon"||focus==="Dinlenme"?2:0)).toFixed(2),
+   technique:+(load.technique+(focus==="Taktik"||focus==="Duran top"?1:0)).toFixed(2)};
 }
