@@ -54,7 +54,7 @@ async function verify(){
     await page.getByRole("heading",{name:"CI Teknik Direktörü"}).waitFor();
     await page.locator("aside .dd27-brand-icon--menu").waitFor();
     const imageCache=await page.evaluate(async()=>{
-      const cache=await caches.open("dd27-v6");
+      const cache=await caches.open((await caches.keys()).find(k=>k.startsWith("dd27-v")));
       const names=(await cache.keys()).map(request=>request.url);
       return ["stadium-night","stadium-turf"].every(name=>names.some(url=>url.includes(name)));
     });
