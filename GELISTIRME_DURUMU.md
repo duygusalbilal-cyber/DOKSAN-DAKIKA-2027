@@ -327,4 +327,19 @@ Gol 2.79/maç · ev %43 · beraberlik %26 (Aşama 1: %29–30) · favori galibiy
 - Aşama 5 öncesi finans hareketleri raporlara dahil edilmez; eski kariyerlerde teknik direktör istatistikleri yalnızca mevcut sezonun oynanmış maçlarından başlar.
 - Eski "basın toplantısı / soyunma odası / oyuncuyla görüş" düğmeleri kaldırıldı; yerlerini yeni basın toplantıları ile Aşama 4'teki takım konuşmaları ve bireysel görüşmeler aldı.
 
-## Aşama 6 – Son kontroller ⬜
+## Aşama 6 – Son kontroller ✅
+
+### 3B maç özeti (`src/Highlight3D.tsx`)
+- Maç duraklayınca veya bitince “3B özeti izle” düğmesi motorun kaydettiği golleri ve kurtarışları sırayla oynatır.
+- Oyuncu konumları, şut noktası, topun yönü, forma renkleri ve golü atan oyuncu maç kaydından gelir. Pas öncesi koşular, kalecinin uçuşu ve sevinç görsel tamamlamadır; sonucu değiştirmez.
+- Yayın kamerasının ardından kale arkasından ağır çekim tekrar gelir. three.js yalnızca özet açılınca yüklenir (yaklaşık 133 kB gzip).
+
+### Sırayla oynama (`src/coop.ts`, `src/CoopView.tsx`)
+- 2–3 teknik direktör aynı takımı aynı kayıttan dönüşümlü yönetir; sıra her maçta ya da 2, 3, 5 maçta bir değişir.
+- Her maçın sonucu o maçı yönetene yazılır, maç başı puana göre sıralama tutulur.
+- Kayıt dosya olarak gönderilebilir. Geri gelen dosya yeni kayıt açmaz, aynı kaydın üstüne yazılır (öncesinde yedek alınır).
+
+### Kontroller
+- Tür denetimi, bütün birim testleri (50 sezonluk dayanıklılık testi dahil) ve üretim derlemesi.
+- Tarayıcıda uçtan uca: yeni kariyer, sırayla oynama, maç, anında sonuç, 3B özet, sonucu kaydetme, sıra devri.
+

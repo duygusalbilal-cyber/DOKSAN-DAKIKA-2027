@@ -21,6 +21,8 @@ import {
 import type {Career} from "./engine";
 import {saveCareer,loadCareer,listCareers,validateCareer,isBackupId,backupKind,renameCareer,deleteBackup,requestPersistentStorage} from "./storage";
 import type {CareerSlot} from "./storage";
+import {coopOf,passTurn} from "./coop";
+import CoopPage,{TurnGate} from "./CoopView";
 import "./style.css";
 import "./stadiumTheme.css";
 import "./fm.css";
@@ -32,7 +34,7 @@ const world=createWorld();
 const pages=[
   ["Merkez","Ana Sayfa"],["Haberler","Gelen Kutusu"],["Medya","Basın ve Haberler"],["Kadro","Kadro"],["Taktik","Taktik"],["Antrenman","Antrenman"],["Sağlık","Sağlık Merkezi"],["İlişkiler","Oyuncu İlişkileri"],
   ["Maç Merkezi","Maç Merkezi"],["Takvim","Fikstür"],["Puan Durumu","Lig Tablosu"],["Sezon","Sezon"],["Transfer","Transfer"],
-  ["Karşılaştırma","Karşılaştırma"],["Finans","Finans"],["Yönetim","Yönetim Kurulu"],["Kariyer","Teknik Direktör"],["Altyapı","Altyapı"],["Kulüp","Kulüp Bilgisi"],["Veritabanı","Veritabanı"]
+  ["Karşılaştırma","Karşılaştırma"],["Finans","Finans"],["Yönetim","Yönetim Kurulu"],["Kariyer","Teknik Direktör"],["Sıra","Sırayla Oyna"],["Altyapı","Altyapı"],["Kulüp","Kulüp Bilgisi"],["Veritabanı","Veritabanı"]
 ] as const;
 const loadingScreen=<main className="real-setup"><p role="status">Futbol veritabanı yükleniyor…</p></main>;
 const recoveryKey=(saved:CareerSlot)=>`dd27-match:${saved.id}:${saved.revision}`;
@@ -99,6 +101,7 @@ function App(){
     window.clearTimeout(pendingSave.current);
     pendingSave.current=undefined;
     const previous=careerRef.current;
+    if(!newSlot)c=passTurn(previous,c);
     if(!quiet){active.current++;setBusy(true);}
     const run=chain.current.then(async ()=>{
       try{
@@ -156,7 +159,15 @@ function App(){
   async function importCareer(file:File){
     try{
       if(file.size>50*1024*1024)throw Error("Kariyer dosyası 50 MB sınırını aşıyor.");
-      if(await commit(await prepareCareer(validateCareer(JSON.parse(await file.text()))),true)){
+      const incoming=await prepareCareer(validateCareer(JSON.parse(await file.text())));
+      // Sırayla oynanan kariyer geri geldiğinde yeni kayıt açılmaz, aynı kaydın üstüne yazılır.
+      const id=coopOf(incoming)?.id,same=id?(await listCareers()).find(s=>!s.corrupt&&!isBackupId(s.id)&&coopOf(s.career)?.id===id):undefined;
+      if(same){
+        const ahead=same.career.season*1000+same.career.week>incoming.season*1000+incoming.week;
+        if(ahead&&!confirm("Bu cihazdaki kayıt gelen dosyadan daha ileride. Yine de dosyayı açmak ister misin?"))return;
+        await backupCareer(same.career);slotRef.current=same;careerRef.current=incoming;
+      }
+      if(await commit(incoming,!same)){
         setPage("Merkez");setInMatch(false);setLibrary(null);
       }
     }catch(e){setStatus(String(e));}
@@ -297,12 +308,14 @@ function App(){
         </div>
       </header>
       <div className="status" role="status">{status}</div>
+      {!inMatch&&<TurnGate c={c} commit={persist}/>}
       {page==="Taktik"&&<CyberTactics c={c} commit={persist} busy={busy} onMatch={()=>setPage("Maç Merkezi")}/>}
       {["Antrenman","Transfer","Finans","Haberler","Altyapı","Sağlık","İlişkiler","Medya","Yönetim","Kariyer"].includes(page)&&<ManagementPanel c={c} page={page} commit={persist} busy={busy} onPlayer={onPlayer}/>}
       {page==="Maç Merkezi"&&<MatchCentre key={`${c.season}-${c.week}`} c={c} commit={commit} busy={busy} onActive={setInMatch} onOpenRecords={()=>void openLibrary()} recoveryKey={slot?recoveryKey(slot):"dd27-match"}/>}
       {page==="Veritabanı"&&<Suspense fallback={loadingScreen}><DatabaseEditor/></Suspense>}
       {page==="Merkez"&&<Dashboard c={c} leagueTitle={leagueTitle} onPage={setPage} onClub={onClub} onPlayer={onPlayer}/>}
 
+      {page==="Sıra"&&<CoopPage c={c} commit={persist}/>}
       {page==="Karşılaştırma"&&<ComparePlayers key={compareId??"comparison"} players={c.players} initialId={compareId} c={c}/>}
       {page==="Kadro"&&<SquadView c={c} players={squad} onPlayer={onPlayer}/>}
       {page==="Sezon"&&<SeasonView c={c} onClub={onClub} onPlayer={onPlayer}/>}

@@ -15,6 +15,7 @@ export function clubTheme(name:string,color:string,color2?:string):CSSProperties
 
 const icons:Record<string,string> = {
   "Ana Sayfa":"M3 10l9-7 9 7v10h-6v-6H9v6H3z",
+  "Sıra":"M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20a6 6 0 0 1 11-3M15 8h6m-3-3 3 3-3 3M21 17h-6m3-3-3 3 3 3",
   Merkez:"M3 10l9-7 9 7v10h-6v-6H9v6H3z",
   Kadro:"M3 5h18v14H3z M6 9h4m3 0h5M6 14h4m3 0h5",
   "Karşılaştırma":"M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4",

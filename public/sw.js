@@ -1,4 +1,4 @@
-const CACHE = "dd27-v6";
+const CACHE = "dd27-v7";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);

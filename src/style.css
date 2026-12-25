@@ -189,3 +189,13 @@ label.check input{width:auto;margin:0;padding:0}
 .finance-reports tr.selected td{background:rgba(255,255,255,.06)}
 @media (max-width:700px){.inbox-item{grid-template-columns:1fr}}
 .media>button,.media h2{margin-top:14px}
+
+.turn-gate{position:fixed;inset:0;z-index:200;background:#04100bf2;display:grid;place-items:center;padding:18px;overflow:auto}
+.turn-gate .panel{max-width:680px;width:100%}.turn-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+.hl3d{position:fixed;inset:0;z-index:300;background:#05090e;display:flex;flex-direction:column}
+.hl3d-stage{position:relative;flex:1;min-height:0;overflow:hidden}.hl3d-stage canvas{display:block;position:absolute;inset:0}
+.hl3d-cap{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top));margin:0;padding:10px 14px;background:#07110dd9;border-left:4px solid #ffd765;color:#fff;font-size:17px}.hl3d-cap small{display:block;opacity:.75}
+.hl3d-slow{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));background:#c8102e;color:#fff;font-weight:800;padding:6px 10px;letter-spacing:.08em;z-index:1}
+.hl3d-bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom));color:#fff}
+.hl3d-err{position:absolute;inset:0;margin:auto;height:2em;text-align:center;color:#fff}

@@ -1,5 +1,5 @@
 import {matchVenue} from "./stadium";
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import type {CSSProperties} from "react";
 import {advance,management,configure,matchLineup,unavailable,moraleLabel,rotateLineup,rotationNote} from './management';
 import {startLive,tick,summary,matchOver,displayMinute,liveRating} from './liveMatch';
@@ -20,6 +20,9 @@ import {careerFor,teamContext} from "./managedMatch";
 import {AssistantAlerts,AssistantSettingsPanel} from "./AssistantPanel";
 import MatchAnalysis from "./MatchAnalysis";
 import type {TacticLogEntry} from "./matchReport";
+
+// three.js yalnızca 3B özet açılınca yüklenir.
+const Highlight3D=lazy(()=>import('./Highlight3D'));
 
 interface PendingMatch {
  live:Live;
@@ -132,6 +135,7 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
  const [full,setFull]=useState(false);
  const [aside,setAside]=useState<"stats"|"players"|"momentum"|"tactics"|"assistant"|"analysis"|"scores"|"table">("stats");
  const [replay,setReplay]=useState<number>();
+ const [show3d,setShow3d]=useState<number>();
  const frame=replay===undefined?live?.pitch:live?.highlights?.[replay]?.frame;
  // İkinci yarıda takımlar saha değiştirir (motor koordinatları aynı kalır, görünüm aynalanır).
  const shownMinute=replay===undefined?live?.minute??0:live?.highlights?.[replay]?.minute??0;
@@ -543,6 +547,10 @@ export default function MatchCentre({c,commit,busy,onActive,recoveryKey,onOpenRe
    </aside>
  </div><div className="ultra-controls"><div className="ultra-subs"><button className="sub-open" disabled={final} onClick={openBoard}>⇄ Oyuncu değişikliği ({used.length}/5)</button>
    <label className="auto-pause"><input type="checkbox" checked={autoPause} onChange={e=>{setAutoPause(e.target.checked);try{localStorage.setItem("dd27-auto-pause",e.target.checked?"on":"off");}catch{}}}/> Sakatlıkta duraklat</label></div>{atHalf&&<button className="primary-action" onClick={()=>{setHalf(true);setPaused(false);}}>İkinci yarıyı başlat</button>}
+   {!!live.highlights?.length&&<button type="button" className="hl3d-open" onClick={()=>{if(!final)setPaused(true);setShow3d(0);}}>▶ 3B özeti izle ({live.highlights.length})</button>}
+   {show3d!==undefined&&!!live.highlights?.length&&<Suspense fallback={<div className="hl3d"><p className="hl3d-err">3B özet yükleniyor…</p></div>}><Highlight3D clips={live.highlights} start={show3d}
+     kits={kits.map(k=>({primary:k?.primary??"#ddd",secondary:k?.secondary??"#222"}))} nameOf={id=>surname(byId.get(id)?.name)} numberOf={id=>byId.get(id)?.shirtNumber}
+     teams={[name(match.home),name(match.away)]} display={minute=>displayMinute({...live,minute})} onClose={()=>setShow3d(undefined)}/></Suspense>}
    {!!live.highlights?.length&&(paused||final)&&<label>Önemli an tekrarı<select value={replay??""} onChange={e=>setReplay(e.target.value===""?undefined:+e.target.value)}>
      <option value="">Canlı görünüm</option>{live.highlights.map((item,index)=><option key={index} value={index}>{item.minute}′ {item.frame.action}</option>)}
    </select></label>}
